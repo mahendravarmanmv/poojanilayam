@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Booking;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class BookingSlotLock extends Model
 
     protected $fillable = [
         'booking_slot_id',
+		'booking_id',
         'user_id',
         'lock_token',
         'locked_at',
@@ -37,4 +39,9 @@ class BookingSlotLock extends Model
     {
         return $this->belongsTo(User::class);
     }
+	
+	public function booking(): BelongsTo
+	{
+    return $this->belongsTo(Booking::class);
+	}
 }

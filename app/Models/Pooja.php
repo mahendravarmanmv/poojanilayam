@@ -97,4 +97,9 @@ class Pooja extends Model
 	{
 	return $this->morphMany(Review::class, 'reviewable');
 	}
+	
+	public function pricings(): HasMany
+	{
+    return $this->hasMany(PoojaPricing::class, 'pooja_id');
+	}
 }

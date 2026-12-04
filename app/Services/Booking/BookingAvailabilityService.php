@@ -4,35 +4,34 @@ namespace App\Services\Booking;
 
 use App\Models\BookingSlot;
 use App\Models\BookingSlotLock;
-use App\Models\TemplePooja;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class BookingAvailabilityService
 {
-    public function slotsForDate(TemplePooja $templePooja, Carbon $date): Collection
-    {
-        return BookingSlot::query()
-            ->whereHas('schedule', function ($query) use ($templePooja, $date) {
-                $query->where('temple_pooja_id', $templePooja->id)
-                    ->where('status', 'active')
-                    ->where(function ($query) use ($date) {
-                        $query->where(function ($q) use ($date) {
-                            $q->where('schedule_type', 'specific')
-                                ->whereDate('schedule_date', $date->toDateString());
-                        })->orWhere(function ($q) use ($date) {
-                            $q->where('schedule_type', 'recurring')
-                                ->where('day_of_week', $date->dayOfWeek);
-                        });
+    public function slotsForDate(int $poojaId, Carbon $date): Collection
+	{
+    return BookingSlot::query()
+        ->whereHas('templePoojaSchedule', function ($query) use ($poojaId, $date) {
+            $query->where('pooja_id', $poojaId)
+                ->where('status', 'active')
+                ->where(function ($query) use ($date) {
+                    $query->where(function ($q) use ($date) {
+                        $q->where('schedule_type', 'specific')
+                            ->whereDate('schedule_date', $date->toDateString());
+                    })->orWhere(function ($q) use ($date) {
+                        $q->where('schedule_type', 'recurring')
+                            ->where('day_of_week', $date->dayOfWeek);
                     });
-            })
-            ->whereDate('slot_date', $date->toDateString())
-            ->where('status', 'available')
-            ->orderBy('start_time')
-            ->get()
-            ->filter(fn (BookingSlot $slot) => $this->remainingCapacity($slot) > 0)
-            ->values();
-    }
+                });
+        })
+        ->whereDate('slot_date', $date->toDateString())
+        ->where('status', 'available')
+        ->orderBy('start_time')
+        ->get()
+        ->filter(fn (BookingSlot $slot) => $this->remainingCapacity($slot) > 0)
+        ->values();
+	}
 
     public function remainingCapacity(BookingSlot $slot): int
     {

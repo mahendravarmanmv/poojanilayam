@@ -69,13 +69,50 @@ import './bootstrap';
             container?.querySelectorAll('.family-member-dependent').forEach(input => input.disabled = !e.target.checked);
         }
     });
-    form.addEventListener('submit', e => { if (!templeSelect?.value || !form.querySelector('.booking-slot:checked')) { e.preventDefault(); alert(!templeSelect?.value ? 'Please select a temple.' : 'Please select an available time slot.'); return; } if (customerNotes) {
-            const instructions = form.querySelector('[name="sankalpam[special_instructions]"]');
+    
+    form.addEventListener('submit', e => {
+        const selectedSlot = form.querySelector('.booking-slot:checked');
+
+        const selectedPackage = form.querySelector(
+            'input[name="pooja_pricing_id"]:checked'
+        );
+
+        // Validate time slot
+        if (!selectedSlot) {
+            e.preventDefault();
+            alert('Please select an available time slot.');
+            return;
+        }
+
+        // Validate Pooja package
+        if (!selectedPackage) {
+            e.preventDefault();
+            alert('Please select a Pooja package.');
+            return;
+        }
+
+        // Validate booking terms
+        const terms = document.getElementById('bookingTerms');
+
+        if (terms && !terms.checked) {
+            e.preventDefault();
+            alert('Please accept the booking terms and policies.');
+            return;
+        }
+
+        // Copy special instructions
+        if (customerNotes) {
+            const instructions = form.querySelector(
+                '[name="sankalpam[special_instructions]"]'
+            );
+
             customerNotes.value = instructions?.value || '';
         }
-        const terms = document.getElementById('bookingTerms'); if (terms && !terms.checked) { e.preventDefault(); alert('Please accept the booking terms and policies.'); } });
+    });
+
     updateSummary();
 })();
+
 
 /* Pooja Go - Phase 4 frontend listing interactions */
 (() => {

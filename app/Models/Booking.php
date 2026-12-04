@@ -16,6 +16,11 @@ class Booking extends Model
     protected $fillable = [
         'customer_profile_id',
         'temple_pooja_id',
+        'pooja_id',
+        'pooja_pricing_id',
+        'package_name',
+        'package_description',
+        'package_includes_samagri',
         'booking_slot_id',
         'currency_id',
         'booking_id',
@@ -23,6 +28,10 @@ class Booking extends Model
         'service_mode',
         'status',
         'booking_date',
+        'devotee_name',
+        'devotee_phone',
+        'devotee_email',
+        'devotee_dob',
         'start_time',
         'end_time',
         'timezone',
@@ -42,6 +51,8 @@ class Booking extends Model
     {
         return [
             'booking_date' => 'date',
+            'devotee_dob' => 'date',
+            'package_includes_samagri' => 'boolean',
             'pooja_amount' => 'decimal:2',
             'extras_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
@@ -57,6 +68,11 @@ class Booking extends Model
     public function customerProfile(): BelongsTo
     {
         return $this->belongsTo(CustomerProfile::class);
+    }
+
+    public function pooja(): BelongsTo
+    {
+        return $this->belongsTo(Pooja::class, 'pooja_id');
     }
 
     public function templePooja(): BelongsTo
@@ -81,7 +97,7 @@ class Booking extends Model
 
     public function slotLocks(): HasMany
     {
-        return $this->hasMany(BookingSlotLock::class, 'booking_slot_id', 'booking_slot_id');
+        return $this->hasMany(BookingSlotLock::class, 'booking_id', 'id');
     }
 
     public function assignments(): HasMany

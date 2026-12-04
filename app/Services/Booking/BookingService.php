@@ -2,6 +2,7 @@
 
 namespace App\Services\Booking;
 
+use App\Models\Tax;
 use App\Models\Address;
 use App\Models\Booking;
 use App\Models\BookingAddress;
@@ -14,9 +15,6 @@ use App\Models\BookingStatusHistory;
 use App\Models\Currency;
 use App\Models\FamilyMember;
 use App\Models\PoojaExtraOption;
-use App\Models\PujariProfile;
-use App\Models\PujariTempleAssignment;
-use App\Models\TemplePooja;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -30,35 +28,56 @@ class BookingService
     public function createPendingBooking(int $userId, array $data): Booking
     {
         return DB::transaction(function () use ($userId, $data) {
-            $user = \App\Models\User::query()->with('customerProfile')->findOrFail($userId);
+            $user = \App\Models\User::query()
+                ->with('customerProfile')
+                ->findOrFail($userId);
+
             $customerProfile = $user->customerProfile;
 
             if (!$customerProfile || !$customerProfile->is_booking_eligible) {
                 throw new \DomainException('Your customer profile must be completed before booking a pooja.');
             }
 
-            $templePooja = TemplePooja::query()
-                ->with(['pooja', 'pricing.currency', 'temple'])
-                ->whereKey((int) $data['temple_pooja_id'])
-                ->where('status', 'active')
-                ->whereHas('temple', function ($query) {
-                    $query->where('status', 'active')
-                        ->where('verification_status', 'approved');
-                })
+            $pooja = \App\Models\Pooja::query()
+                ->whereKey((int) $data['pooja_id'])
+                ->where('is_active', true)
                 ->firstOrFail();
+
+            $currency = $this->resolveCurrency();
+
+            // The selected package must belong to this Pooja and be active,
+            // currently effective, and priced in INR.
+            $pricing = \App\Models\PoojaPricing::query()
+                ->whereKey((int) $data['pooja_pricing_id'])
+                ->where('pooja_id', $pooja->id)
+                ->where('currency_id', $currency->id)
+                ->where('is_active', true)
+                ->where(function ($query) {
+                    $query->whereNull('effective_from')
+                        ->orWhere('effective_from', '<=', now());
+                })
+                ->where(function ($query) {
+                    $query->whereNull('effective_until')
+                        ->orWhere('effective_until', '>=', now());
+                })
+                ->first();
+
+            if (!$pricing) {
+                throw new \DomainException('The selected package is no longer available. Please select another package.');
+            }
 
             $slot = BookingSlot::query()
                 ->whereKey((int) $data['booking_slot_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $slotBelongsToTemplePooja = $slot->schedule()
-                ->where('temple_pooja_id', $templePooja->id)
+            $slotBelongsToPooja = $slot->templePoojaSchedule()
+                ->where('pooja_id', $pooja->id)
                 ->where('status', 'active')
                 ->exists();
 
-            if (!$slotBelongsToTemplePooja) {
-                throw new \DomainException('The selected time slot does not belong to the selected temple pooja.');
+            if (!$slotBelongsToPooja) {
+                throw new \DomainException('The selected time slot does not belong to this pooja.');
             }
 
             if ($slot->slot_date->toDateString() < today()->toDateString()) {
@@ -74,45 +93,47 @@ class BookingService
 
             $this->availability->assertAvailable($slot);
 
-            $currency = $this->resolveCurrency($data['currency_code'] ?? null, $templePooja);
+            $address = $this->resolveAddress($userId, $data);
+            $extraRows = $this->resolveExtras($pooja->id, $data['extras'] ?? [], $currency->id);
 
-            $pujari = null;
-            if (!empty($data['pujari_profile_id'])) {
-                $pujari = PujariProfile::query()
-                    ->whereKey((int) $data['pujari_profile_id'])
-                    ->where('is_active', true)
-                    ->where('verification_status', 'approved')
-                    ->firstOrFail();
+            $regularAmount = (float) $pricing->amount;
+            $packageDiscount = min($regularAmount, (float) $pricing->discount_amount);
+            $poojaAmount = round($regularAmount, 2);
+            $discountedPoojaAmount = round(max(0, $poojaAmount - $packageDiscount), 2);
+            $extrasAmount = round((float) collect($extraRows)->sum('total_price'), 2);
+            $taxableAmount = round($discountedPoojaAmount + $extrasAmount, 2);
 
-                $assigned = PujariTempleAssignment::query()
-                    ->where('pujari_profile_id', $pujari->id)
-                    ->where('temple_id', $templePooja->temple_id)
-                    ->where('status', 'active')
-                    ->where(function ($query) {
-                        $query->whereNull('ended_at')->orWhere('ended_at', '>=', now());
-                    })
-                    ->exists();
+            $taxes = Tax::query()
+                ->where('is_active', true)
+                ->whereHas('modules', function ($query) {
+                    $query->where('module', 'poojas')
+                        ->where('is_enabled', true);
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'percentage']);
 
-                if (!$assigned) {
-                    throw new \DomainException('The selected pujari is not available for this temple.');
-                }
+            $taxAmount = 0;
+            foreach ($taxes as $tax) {
+                $taxAmount += round($taxableAmount * (float) $tax->percentage / 100, 2);
             }
 
-            $address = $this->resolveAddress($userId, $data);
-            $extraRows = $this->resolveExtras($templePooja->pooja_id, $data['extras'] ?? [], $currency->id);
+            $taxAmount = round($taxAmount, 2);
+            $totalAmount = round($taxableAmount + $taxAmount, 2);
 
-            $poojaAmount = $this->resolvePoojaAmount($templePooja, $currency->id);
-            $extrasAmount = collect($extraRows)->sum('total_price');
-            $totalAmount = $poojaAmount + $extrasAmount;
+            $schedule = $slot->templePoojaSchedule;
 
             $booking = Booking::query()->create([
                 'customer_profile_id' => $customerProfile->id,
-                'temple_pooja_id' => $templePooja->id,
+                'temple_pooja_id' => null,
+                'pooja_id' => $pooja->id,
+                'pooja_pricing_id' => $pricing->id,
+                'package_name' => \Illuminate\Support\Str::headline($pricing->pricing_type),
+                'package_description' => $pricing->description,
+                'package_includes_samagri' => (bool) $pricing->includes_samagri,
                 'booking_slot_id' => $slot->id,
                 'currency_id' => $currency->id,
                 'booking_id' => $this->uniqueBookingId(),
                 'reference_id' => $this->uniqueReferenceId(),
-                'service_mode' => $templePooja->service_mode,
                 'status' => 'pending_payment',
                 'booking_date' => $slot->slot_date,
                 'devotee_name' => trim((string) ($data['devotee_name'] ?? '')),
@@ -121,11 +142,11 @@ class BookingService
                 'devotee_dob' => $data['devotee_dob'] ?? null,
                 'start_time' => $slot->start_time,
                 'end_time' => $slot->end_time,
-                'timezone' => $templePooja->temple?->timezone,
+                'timezone' => $schedule?->timezone,
                 'pooja_amount' => $poojaAmount,
                 'extras_amount' => $extrasAmount,
-                'discount_amount' => 0,
-                'tax_amount' => 0,
+                'discount_amount' => $packageDiscount,
+                'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'customer_notes' => $data['customer_notes'] ?? null,
             ]);
@@ -139,15 +160,14 @@ class BookingService
                 'changed_at' => now(),
             ]);
 
-            $lock = BookingSlotLock::query()->create([
+            BookingSlotLock::query()->create([
                 'booking_slot_id' => $slot->id,
+                'booking_id' => $booking->id,
                 'user_id' => $userId,
                 'lock_token' => Str::uuid()->toString(),
                 'locked_at' => now(),
-                'expires_at' => now()->addMinutes(10),
+                'expires_at' => now()->addMinutes(20),
             ]);
-
-            $booking->updateQuietly(['customer_notes' => $booking->customer_notes]);
 
             foreach ($extraRows as $extra) {
                 BookingExtra::query()->create([
@@ -165,56 +185,22 @@ class BookingService
             $this->createSankalpam($booking, $userId, $data['sankalpam'] ?? []);
             $this->createBookingAddress($booking, $address);
 
-            if ($pujari) {
-                \App\Models\BookingAssignment::query()->create([
-                    'booking_id' => $booking->id,
-                    'pujari_profile_id' => $pujari->id,
-                    'assigned_by_user_id' => $userId,
-                    'status' => 'pending',
-                    'is_primary' => true,
-                    'assigned_at' => now(),
-                ]);
-            }
-
             return $booking->fresh(['statusHistories', 'sankalpam', 'extras', 'address', 'assignments']);
         });
     }
 
-    private function resolveCurrency(?string $code, TemplePooja $templePooja): Currency
+    private function resolveCurrency(): Currency
     {
-        if ($code) {
-            $currency = Currency::query()->where('code', strtoupper($code))->where('is_active', true)->first();
-            if ($currency) {
-                return $currency;
-            }
-        }
-
-        $pricing = $templePooja->pricing
+        $currency = Currency::query()
+            ->where('code', 'INR')
             ->where('is_active', true)
-            ->where('is_default', true)
-            ->first()
-            ?? $templePooja->pricing->where('is_active', true)->first();
-
-        if (!$pricing?->currency) {
-            throw new \DomainException('No active currency pricing is configured for this temple pooja.');
-        }
-
-        return $pricing->currency;
-    }
-
-    private function resolvePoojaAmount(TemplePooja $templePooja, int $currencyId): float
-    {
-        $pricing = $templePooja->pricing
-            ->where('currency_id', $currencyId)
-            ->where('is_active', true)
-            ->sortByDesc('is_default')
             ->first();
 
-        if (!$pricing) {
-            throw new \DomainException('Pricing is not available for the selected currency.');
+        if (!$currency) {
+            throw new \DomainException('INR currency is not active or configured.');
         }
 
-        return max(0, (float) $pricing->amount - (float) $pricing->discount_amount);
+        return $currency;
     }
 
     private function resolveExtras(int $poojaId, array $extras, int $currencyId): array

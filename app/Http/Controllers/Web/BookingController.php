@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Models\Tax;
 use App\Models\BookingPayment;
 use App\Models\BookingStatusHistory;
 use App\Services\CashfreePaymentService;
@@ -11,9 +12,8 @@ use App\Models\Currency;
 use App\Models\FamilyMember;
 use App\Models\Language;
 use App\Models\Pooja;
+use App\Models\PoojaPricing;
 use App\Models\PoojaExtra;
-use App\Models\PujariProfile;
-use App\Models\TemplePooja;
 use App\Services\Booking\BookingAvailabilityService;
 use App\Services\Booking\BookingService;
 use Carbon\Carbon;
@@ -40,59 +40,45 @@ class BookingController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $templePooja = TemplePooja::query()->with(['pricing.currency'])->where('pooja_id', $pooja->id)->first();
+        $inrCurrency = Currency::query()
+            ->where('code', 'INR')
+            ->where('is_active', true)
+            ->first();
 
-		$basePoojaPrice = 0;
-		$currencySymbol = '₹';
-		$currencyCode = 'INR';
+        $currencySymbol = $inrCurrency?->symbol ?? '₹';
+        $currencyCode = 'INR';
 
-		if ($templePooja) {
-		$pricing = $templePooja->pricing
-		->where('is_active', true)
-		->where('is_default', true)
-		->first()
-		?? $templePooja->pricing
-			->where('is_active', true)
-			->first();
+        $pricingTiers = PoojaPricing::query()
+            ->where('pooja_id', $pooja->id)
+            ->where('is_active', true)
+            ->when($inrCurrency, fn ($query) => $query->where('currency_id', $inrCurrency->id))
+            ->where(function ($query) {
+                $query->whereNull('effective_from')
+                    ->orWhere('effective_from', '<=', now());
+            })
+            ->where(function ($query) {
+                $query->whereNull('effective_until')
+                    ->orWhere('effective_until', '>=', now());
+            })
+            ->orderByDesc('is_default')
+            ->orderBy('amount')
+            ->get();
 
-		if ($pricing) {
-		$basePoojaPrice = max(
-			0,
-			(float) $pricing->amount - (float) $pricing->discount_amount
-		);
+        $defaultPricing = $pricingTiers->firstWhere('is_default', true) ?? $pricingTiers->first();
+        $basePoojaPrice = $defaultPricing
+            ? max(0, (float) $defaultPricing->amount - (float) $defaultPricing->discount_amount)
+            : 0;
 
-		if ($pricing->currency) {
-			$currencySymbol = $pricing->currency->symbol ?? '₹';
-			$currencyCode = $pricing->currency->code ?? 'INR';
-		}
-		}
-		}
-
-        if (!empty($pooja->starting_price)) {
-            $basePoojaPrice = (float) $pooja->starting_price;
-        } elseif (!empty($pooja->price)) {
-            $basePoojaPrice = (float) $pooja->price;
-        }
-
-        if ($basePoojaPrice <= 0 && method_exists($pooja, 'pricing')) {
-            $pricingRow = $pooja->pricing()->with('currency')->first();
-            if ($pricingRow) {
-                $basePoojaPrice = (float) ($pricingRow->price ?? $pricingRow->base_price ?? $pricingRow->amount ?? 0);
-                if ($pricingRow->currency) {
-                    $currencySymbol = $pricingRow->currency->symbol ?? '₹';
-                    $currencyCode = $pricingRow->currency->code ?? 'INR';
-                }
-            }
-        }
+        // Temple selection and priest selection are not part of the current Pooja booking flow.
+        $templePooja = null;
+        $pujaris = collect();
 
         $date = Carbon::parse($request->query('date', today()->toDateString()));
         $slots = collect();
 
-        if ($templePooja) {
-            $slots = $this->availability->slotsForDate($templePooja, $date);
-        }
+        $slots = $this->availability->slotsForDate($pooja->id, $date);
 
-        $currencies = Currency::query()->where('is_active', true)->orderBy('name')->get();
+        $currencies = Currency::query()->where('code', 'INR')->where('is_active', true)->get();
         $languages = Language::query()->where('is_active', true)->orderBy('name')->get();
 
         $familyMembers = FamilyMember::query()
@@ -110,24 +96,40 @@ class BookingController extends Controller
             ->get();
 
         $extras = PoojaExtra::query()
-            ->with(['options' => function ($query) {
-                $query->where('is_active', true)->orderBy('sort_order')->with('currency');
-            }])
-            ->where('pooja_id', $pooja->id)
-            ->where('is_active', true)
+    ->with(['options' => function ($query) use ($inrCurrency) {
+        $query->where('is_active', true)
+            ->where(function ($currencyQuery) use ($inrCurrency) {
+                if ($inrCurrency) {
+                    $currencyQuery->where('currency_id', $inrCurrency->id)
+                        ->orWhereNull('currency_id');
+                } else {
+                    $currencyQuery->whereNull('currency_id');
+                }
+            })
             ->orderBy('sort_order')
-            ->get();
+            ->with('currency');
+    }])
+    ->where('pooja_id', $pooja->id)
+    ->where('is_active', true)
+    ->orderBy('sort_order')
+    ->get();
 
-        $pujaris = PujariProfile::query()
-            ->where('is_active', true)
-            ->where('verification_status', 'approved')
-            ->orderBy('display_name')
-            ->get(['id', 'pujari_number', 'display_name', 'experience_years', 'bio']);
+        $pujaris = collect();
+
+$poojaTaxes = Tax::query()
+    ->where('is_active', true)
+    ->whereHas('modules', function ($query) {
+        $query->where('module', 'poojas')
+            ->where('is_enabled', true);
+    })
+    ->orderBy('name')
+    ->get(['id', 'name', 'code', 'percentage']);
 
         return view('frontend.poojas.book', compact(
             'pooja',
             'templePooja',
             'basePoojaPrice',
+            'pricingTiers',
             'currencySymbol',
             'currencyCode',
             'date',
@@ -137,7 +139,8 @@ class BookingController extends Controller
             'familyMembers',
             'addresses',
             'extras',
-            'pujaris'
+            'pujaris',
+			'poojaTaxes'
         ));
     }
 
@@ -148,13 +151,9 @@ class BookingController extends Controller
         ]);
 
         $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
-        $templePooja = TemplePooja::query()->where('pooja_id', $pooja->id)->first();
         $date = Carbon::createFromFormat('Y-m-d', $validated['date']);
 
-        $slots = collect();
-        if ($templePooja) {
-            $slots = $this->availability->slotsForDate($templePooja, $date);
-        }
+		$slots = $this->availability->slotsForDate($pooja->id, $date);
 
 		return response()->json([
 		'date' => $validated['date'],
@@ -170,16 +169,15 @@ class BookingController extends Controller
 
     public function store(Request $request, string $slug): RedirectResponse
     {
-        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
-
-        $templePooja = TemplePooja::query()
-            ->where('pooja_id', $pooja->id)
-            ->first();
+        $pooja = Pooja::query()
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
 
         $validated = $request->validate([
             'booking_slot_id' => ['required', 'integer'],
+            'pooja_pricing_id' => ['required', 'integer'],
             'currency_code' => ['nullable', 'string', 'size:3'],
-            'pujari_profile_id' => ['nullable', 'integer'],
             'customer_notes' => ['nullable', 'string', 'max:5000'],
             'devotee_name' => ['required', 'string', 'max:200'],
             'devotee_phone' => ['required', 'string', 'max:30'],
@@ -216,9 +214,9 @@ class BookingController extends Controller
 			'booking_terms' => ['required', 'accepted'],
         ]);
 
-        // Pass the temple_pooja_id required by BookingService
-        $validated['temple_pooja_id'] = $templePooja?->id ?? (int) $request->input('temple_pooja_id');
-        $validated['currency_code'] = $validated['currency_code'] ?? 'INR';
+        // Pass the current Pooja ID; the service verifies the selected package.
+        $validated['pooja_id'] = $pooja->id;
+        $validated['currency_code'] = 'INR';
 
         // Map primary devotee into Sankalpam Self entry
         $validated['sankalpam'] = $validated['sankalpam'] ?? [];
@@ -238,7 +236,7 @@ class BookingController extends Controller
 		'customer_phone' => $validated['devotee_phone'],
 		];
 
-        unset($validated['devotee_name'], $validated['devotee_phone'], $validated['devotee_email'], $validated['devotee_dob'], $validated['booking_date']);
+        unset($validated['booking_date']);
 
         try {
             $booking = $this->bookingService->createPendingBooking(
@@ -250,57 +248,85 @@ class BookingController extends Controller
         }
 
 		// Create Cashfree payment order
-	$gatewayOrderId = 'POOJA_' . $booking->id . '_' . strtoupper(bin2hex(random_bytes(4)));
+$gatewayOrderId = 'POOJA_' . $booking->id . '_' . strtoupper(bin2hex(random_bytes(4)));
 
-	$payment = BookingPayment::create([
-	'booking_id' => $booking->id,
-	'gateway' => 'cashfree',
-	'gateway_order_id' => $gatewayOrderId,
-	'amount' => $booking->total_amount,
-	'currency' => 'INR',
-	'payment_status' => 'pending',
-	]);
+$payment = null;
 
-	try {
+try {
 
-	$returnUrl = route('pooja.booking.payment.return', [
-		'order_id' => $gatewayOrderId,
-	]);
+    $payment = BookingPayment::create([
+        'booking_id' => $booking->id,
+        'gateway' => 'cashfree',
+        'gateway_order_id' => $gatewayOrderId,
+        'amount' => $booking->total_amount,
+        'currency' => 'INR',
+        'payment_status' => 'pending',
+    ]);
 
-	$notifyUrl = route('pooja.booking.cashfree.webhook');
+    $returnUrl = route('pooja.booking.payment.return', [
+        'order_id' => $gatewayOrderId,
+    ]);
 
-	$cashfreeResponse = $this->cashfreePaymentService->createOrder(
-		$gatewayOrderId,
-		(float) $booking->total_amount,
-		$paymentCustomerDetails,
-		$returnUrl,
-		$notifyUrl
-	);
+    $notifyUrl = route('pooja.booking.cashfree.webhook');
 
-	$payment->update([
-		'payment_session_id' => $cashfreeResponse['payment_session_id'],
-		'gateway_response' => $cashfreeResponse,
-	]);
+    $cashfreeResponse = $this->cashfreePaymentService->createOrder(
+        $gatewayOrderId,
+        (float) $booking->total_amount,
+        $paymentCustomerDetails,
+        $returnUrl,
+        $notifyUrl
+    );
 
-	// Payment checkout page will be added in the next step
-	return redirect()->route('pooja.booking.payment.checkout', [
-		'payment' => $payment->id,
-	]);
+    $payment->update([
+        'payment_session_id' => $cashfreeResponse['payment_session_id'],
+        'gateway_response' => $cashfreeResponse,
+    ]);
 
-	} catch (\Throwable $exception) {
+    return redirect()->route('pooja.booking.payment.checkout', [
+        'payment' => $payment->id,
+    ]);
 
-	report($exception);
+} catch (\Throwable $exception) {
 
-	$payment->update([
-		'payment_status' => 'failed',
-		'gateway_response' => [
-			'error' => $exception->getMessage(),
-		],
-	]);
+    report($exception);
 
-	return redirect()
-		->route('dashboard.bookings')
-		->with('error', 'Unable to initiate payment. Please try again.');
+    \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $booking, $exception, $request) {
+
+        if ($payment) {
+            $payment->update([
+                'payment_status' => 'failed',
+                'gateway_response' => [
+                    'error' => $exception->getMessage(),
+                ],
+            ]);
+        }
+
+        $oldStatus = $booking->status;
+
+        $booking->update([
+            'status' => 'payment_failed',
+        ]);
+
+        \App\Models\BookingSlotLock::query()
+            ->where('booking_id', $booking->id)
+            ->whereNull('released_at')
+            ->update([
+                'released_at' => now(),
+            ]);
+
+        BookingStatusHistory::query()->create([
+            'booking_id' => $booking->id,
+            'from_status' => $oldStatus,
+            'to_status' => 'payment_failed',
+            'changed_by_user_id' => $request->user()->id,
+            'remarks' => 'Cashfree payment order creation failed. Booking slot lock released.',
+            'changed_at' => now(),
+        ]);
+    });
+
+    return redirect()
+        ->route('dashboard.bookings')
+        ->with('error', 'Unable to initiate payment. Please try again.');
 	}
     }
 	
@@ -347,9 +373,10 @@ class BookingController extends Controller
     }
 
     $payment = BookingPayment::query()
-        ->where('gateway_order_id', $gatewayOrderId)
-        ->with('booking')
-        ->first();
+    ->where('gateway_order_id', $gatewayOrderId)
+    ->where('gateway', 'cashfree')
+    ->with('booking')
+    ->first();
 
     if (!$payment) {
         return redirect()
@@ -359,10 +386,16 @@ class BookingController extends Controller
 
     // Already processed successfully
     if ($payment->payment_status === 'paid') {
+    if ($payment->booking?->status === 'payment_received_pending_resolution') {
         return redirect()
             ->route('dashboard.bookings')
-            ->with('success', 'Your booking payment has already been confirmed.');
+            ->with('error', 'Payment was received, but your booking requires resolution by our team.');
     }
+
+    return redirect()
+        ->route('dashboard.bookings')
+        ->with('success', 'Your booking payment has already been confirmed.');
+	}
 
     try {
 
@@ -414,59 +447,14 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
 	throw new \RuntimeException('Cashfree payment ID is missing.');
 	}
 
-           \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $cashfreeOrder, $successfulPayment, $gatewayPaymentId) {
+           $confirmationResult = $this->confirmCashfreePayment($payment->id,$cashfreeOrder,$successfulPayment,$gatewayPaymentId);
 
-                $payment = BookingPayment::query()
-                    ->lockForUpdate()
-                    ->findOrFail($payment->id);
+		if ($confirmationResult === 'resolution_required') {
+		return redirect()->route('dashboard.bookings')->with('error', 'Payment received, but the selected slot is no longer available. Our team will contact you to resolve your booking.');
+		}
 
-                // Prevent duplicate confirmation
-                if ($payment->payment_status === 'paid') {
-                    return;
-                }
-
-				$booking = \App\Models\Booking::query()
-				->lockForUpdate()
-				->findOrFail($payment->booking_id);
-
-                $oldStatus = $booking->status;
-				
-				$slot = \App\Models\BookingSlot::query()
-				->lockForUpdate()
-				->findOrFail($booking->booking_slot_id);
-
-				$slot->increment('booked_count');
-
-                $payment->update([
-                    'payment_status' => 'paid',
-					'gateway_payment_id' => $gatewayPaymentId,
-					'gateway_response' => [
-					'order' => $cashfreeOrder,
-					'payment' => $successfulPayment,
-					],
-                    'paid_at' => now(),
-                ]);
-
-                $booking->update([
-                    'status' => 'confirmed',
-                    'payment_confirmed_at' => now(),
-                    'confirmed_at' => now(),
-                ]);
-
-                BookingStatusHistory::query()->create([
-                    'booking_id' => $booking->id,
-                    'from_status' => $oldStatus,
-                    'to_status' => 'confirmed',
-                    'changed_by_user_id' => null,
-                    'remarks' => 'Payment confirmed successfully through Cashfree.',
-                    'changed_at' => now(),
-                ]);
-
-            });
-
-            return redirect()
-                ->route('dashboard.bookings')
-                ->with('success', 'Payment successful! Your pooja booking is confirmed.');
+		return redirect()->route('dashboard.bookings')->with('success', 'Payment successful! Your pooja booking is confirmed.');
+	
         }
 
         // Payment is not yet confirmed
@@ -588,72 +576,27 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
             );
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use (
-            $payment,
-            $cashfreeOrder,
-            $successfulPayment
-        ) {
-            $lockedPayment = BookingPayment::query()
-                ->lockForUpdate()
-                ->findOrFail($payment->id);
+		$gatewayPaymentId = (string) (
+		$successfulPayment['cf_payment_id'] ?? ''
+		);
 
-            // Prevent duplicate webhook processing
-            if ($lockedPayment->payment_status === 'paid') {
-                return;
-            }
+		if ($gatewayPaymentId === '') {
+		throw new \RuntimeException('Cashfree payment ID is missing.');
+		}
 
-            $booking = \App\Models\Booking::query()
-                ->lockForUpdate()
-                ->findOrFail($lockedPayment->booking_id);
+		$confirmationResult = $this->confirmCashfreePayment(
+		$payment->id,
+		$cashfreeOrder,
+		$successfulPayment,
+		$gatewayPaymentId
+		);
 
-            $oldStatus = $booking->status;
-			
-			$slot = \App\Models\BookingSlot::query()
-			->lockForUpdate()
-			->findOrFail($booking->booking_slot_id);
-
-			$slot->increment('booked_count');
-
-            $gatewayPaymentId = (string) (
-                $successfulPayment['cf_payment_id'] ?? ''
-            );
-
-            if ($gatewayPaymentId === '') {
-                throw new \RuntimeException(
-                    'Cashfree payment ID is missing.'
-                );
-            }
-
-            $lockedPayment->update([
-                'gateway_payment_id' => $gatewayPaymentId,
-                'payment_status' => 'paid',
-                'paid_at' => now(),
-                'gateway_response' => [
-                    'order' => $cashfreeOrder,
-                    'payment' => $successfulPayment,
-                ],
-            ]);
-
-            $booking->update([
-                'status' => 'confirmed',
-                'payment_confirmed_at' => now(),
-                'confirmed_at' => now(),
-            ]);
-
-            BookingStatusHistory::query()->create([
-                'booking_id' => $booking->id,
-                'from_status' => $oldStatus,
-                'to_status' => 'confirmed',
-                'changed_by_user_id' => null,
-                'remarks' => 'Payment confirmed successfully through Cashfree webhook.',
-                'changed_at' => now(),
-            ]);
-        });
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Webhook processed successfully.',
-        ]);
+		return response()->json([
+		'success' => true,
+		'message' => $confirmationResult === 'resolution_required'
+		? 'Payment received. Booking requires manual resolution.'
+		: 'Webhook processed successfully.',
+		]);
 
     } catch (\Throwable $exception) {
         report($exception);
@@ -663,5 +606,121 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
             'message' => 'Webhook processing failed.',
         ], 500);
     }
+	}
+	
+	private function confirmCashfreePayment(int $paymentId, array $cashfreeOrder,array $successfulPayment,string $gatewayPaymentId): string {
+    return \Illuminate\Support\Facades\DB::transaction(function () use (
+        $paymentId,
+        $cashfreeOrder,
+        $successfulPayment,
+        $gatewayPaymentId
+    ) {
+        $payment = BookingPayment::query()
+            ->lockForUpdate()
+            ->findOrFail($paymentId);
+
+        $booking = \App\Models\Booking::query()
+            ->lockForUpdate()
+            ->findOrFail($payment->booking_id);
+
+        // Prevent duplicate payment confirmation.
+        if ($payment->payment_status === 'paid') {
+            return $booking->status === 'payment_received_pending_resolution'
+                ? 'resolution_required'
+                : 'confirmed';
+        }
+
+        $slot = \App\Models\BookingSlot::query()
+            ->lockForUpdate()
+            ->findOrFail($booking->booking_slot_id);
+
+        // Find this booking's own slot lock.
+        $slotLock = \App\Models\BookingSlotLock::query()
+            ->where('booking_id', $booking->id)
+            ->where('booking_slot_id', $slot->id)
+            ->whereNull('released_at')
+            ->lockForUpdate()
+            ->first();
+
+        // Count other active locks for this slot.
+        $otherActiveLocks = \App\Models\BookingSlotLock::query()
+            ->where('booking_slot_id', $slot->id)
+            ->where('booking_id', '!=', $booking->id)
+            ->whereNull('released_at')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->count();
+
+        $occupiedCapacity = (int) $slot->booked_count
+            + $otherActiveLocks;
+
+        $capacityAvailable = $occupiedCapacity < (int) $slot->capacity;
+
+        $oldStatus = $booking->status;
+
+        // Record the successful payment in either case.
+        $payment->update([
+            'payment_status' => 'paid',
+            'gateway_payment_id' => $gatewayPaymentId,
+            'gateway_response' => [
+                'order' => $cashfreeOrder,
+                'payment' => $successfulPayment,
+            ],
+            'paid_at' => now(),
+        ]);
+
+        if (!$capacityAvailable) {
+            // Payment received, but the slot cannot be confirmed.
+            $booking->update([
+                'status' => 'payment_received_pending_resolution',
+            ]);
+
+            if ($slotLock) {
+                $slotLock->update([
+                    'released_at' => now(),
+                ]);
+            }
+
+            BookingStatusHistory::query()->create([
+                'booking_id' => $booking->id,
+                'from_status' => $oldStatus,
+                'to_status' => 'payment_received_pending_resolution',
+                'changed_by_user_id' => null,
+                'remarks' => 'Cashfree payment received successfully, but slot capacity was no longer available. Manual resolution is required.',
+                'changed_at' => now(),
+            ]);
+
+            return 'resolution_required';
+        }
+
+        // Confirm the booking when capacity is available.
+        $slot->booked_count = (int) $slot->booked_count + 1;
+        $slot->save();
+
+        if ($slotLock) {
+            $slotLock->update([
+                'released_at' => now(),
+            ]);
+        }
+
+        $booking->update([
+            'status' => 'confirmed',
+            'payment_confirmed_at' => now(),
+            'confirmed_at' => now(),
+        ]);
+
+        BookingStatusHistory::query()->create([
+            'booking_id' => $booking->id,
+            'from_status' => $oldStatus,
+            'to_status' => 'confirmed',
+            'changed_by_user_id' => null,
+            'remarks' => 'Payment confirmed successfully through Cashfree.',
+            'changed_at' => now(),
+        ]);
+
+        return 'confirmed';
+    });
 	}
 }

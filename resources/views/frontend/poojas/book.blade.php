@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Book ' . $pooja->name . ' | Pooja Go')
-@section('meta_description', 'Book your preferred pooja, select date and time, choose a priest, enter Sankalpam details, add services and securely complete your booking with Pooja Go.')
+@section('meta_description', 'Book your Pooja, choose an available date and time, select a package, enter Sankalpam details and securely complete your booking with Pooja Go.')
 
 @section('content')
 
@@ -53,8 +53,20 @@
         }
     }
 
-    // 2. Base Price & Currency
-    $finalBasePrice = (float) ($basePoojaPrice ?? $pooja->starting_price ?? $pooja->price ?? 0);
+    // Pricing tiers are maintained in Admin > Poojas > Pricing.
+	$pricingTiers = collect($pricingTiers ?? [])
+    ->values();
+
+$defaultPricing = $pricingTiers->firstWhere('is_default', true)
+    ?? $pricingTiers->first();
+
+$finalBasePrice = $defaultPricing
+    ? max(
+        0,
+        (float) $defaultPricing->amount -
+        (float) $defaultPricing->discount_amount
+    )
+    : 0;
     $activeCurrencySymbol = $currencySymbol ?? '₹';
     $activeCurrencyCode = $currencyCode ?? 'INR';
 
@@ -64,20 +76,20 @@
         'category' => $poojaCategory,
         'duration' => $pooja->duration_minutes
             ? $pooja->duration_minutes . ' Mins'
-            : ($pooja->duration ?? '40-60 Mins'),
+            : ($pooja->duration ?? 'As per Pooja details'),
         'base_price' => $finalBasePrice,
-        'location' => 'Verified Vedic Pandits / Doorstep / Temple',
     ];
 
     $steps = [
         ['number' => 1, 'title' => 'Date & Time'],
-        ['number' => 2, 'title' => 'Priest'],
+        ['number' => 2, 'title' => 'Package'],
         ['number' => 3, 'title' => 'Devotee & Sankalpam'],
         ['number' => 4, 'title' => 'Add-ons'],
-        ['number' => 5, 'title' => 'Review & Confirmation'],
+        ['number' => 5, 'title' => 'Review & Payment'],
     ];
 
-    $selectedDate = ($date ?? today())->toDateString();
+    $selectedDate = old('booking_date', ($date ?? today())->toDateString());
+    $selectedSlotId = old('booking_slot_id');
 
     // 3. Group Slots by Period
     $slotsByPeriod = collect($slots ?? [])->groupBy(function ($slot) {
@@ -101,14 +113,18 @@
         });
     })->values();
 
-    $paymentMethods = [
-        ['id' => 'upi', 'name' => 'UPI (Google Pay, PhonePe, Paytm)', 'icon' => 'bi-qr-code-scan'],
-        ['id' => 'cards', 'name' => 'Credit / Debit Cards', 'icon' => 'bi-credit-card-2-front'],
-        ['id' => 'netbanking', 'name' => 'Net Banking', 'icon' => 'bi-bank'],
-        ['id' => 'wallet', 'name' => 'Wallets', 'icon' => 'bi-wallet2'],
-    ];
 
-    $resolvedTemplePoojaId = $templePooja?->id ?? $selectedTemplePooja?->id ?? (isset($templePoojas) && $templePoojas->isNotEmpty() ? $templePoojas->first()->id : 1);
+
+	
+	$poojaTaxData = collect($poojaTaxes ?? [])->map(function ($tax) {
+    return [
+        'id' => $tax->id,
+        'name' => $tax->name,
+        'code' => $tax->code,
+        'percentage' => (float) $tax->percentage,
+    ];
+})->values();
+
 @endphp
 
 {{-- ============================================================
@@ -136,7 +152,11 @@
             <div class="col-12 col-md-8">
                 <div class="d-flex align-items-center gap-3">
                     <div class="ratio ratio-1x1 rounded-4 overflow-hidden shadow-sm border border-white flex-shrink-0" style="max-width: 76px;">
-                        <img src="{{ $poojaData['image'] ?? asset('images/home/ganapathi.jpg') }}" class="w-100 h-100 object-fit-cover" alt="{{ $poojaData['name'] }}">
+                        @if($poojaData['image'])
+                            <img src="{{ $poojaData['image'] }}" class="w-100 h-100 object-fit-cover" alt="{{ $poojaData['name'] }}">
+                        @else
+                            <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-pn-beige text-pn-primary"><i class="bi bi-flower1 fs-2"></i></div>
+                        @endif
                     </div>
                     <div>
                         <span class="badge bg-warning-subtle text-pn-brown text-uppercase fw-bold rounded-pill px-3 py-1 mb-1">{{ $poojaData['category'] }}</span>
@@ -150,7 +170,7 @@
                 </div>
             </div>
             <div class="col-12 col-md-4 text-md-end">
-                <span class="text-secondary small d-block">Starting Dakshina</span>
+                <span class="text-secondary small d-block">Starting Price</span>
                 <span class="display-6 font-serif fw-bold text-pn-primary">
                     {{ $activeCurrencySymbol }}{{ number_format($poojaData['base_price'], 2) }}
                 </span>
@@ -168,17 +188,17 @@
 
             {{-- LEFT COLUMN: FORM --}}
             <div class="col-12 col-lg-8">
-                <form id="bookingForm" method="POST" action="{{ route('pooja.book.store', ['slug' => $pooja->slug]) }}"
-                      data-slug="{{ $pooja->slug }}" 
-                      data-booking-base="{{ url('/') }}"
-                      data-slots-url="{{ route('pooja.book.slots', ['slug' => $pooja->slug]) }}"
-                      data-pujaris-url="{{ route('pooja.book.pujaris', ['slug' => $pooja->slug]) }}"
-                      data-base-amount="{{ (float) $poojaData['base_price'] }}"
-                      data-currency-symbol="{{ $activeCurrencySymbol }}">
+                <form id="bookingForm"
+      method="POST"
+      action="{{ route('pooja.book.store', ['slug' => $pooja->slug]) }}"
+      data-slug="{{ $pooja->slug }}"
+      data-booking-base="{{ url('/') }}"
+      data-slots-url="{{ route('pooja.book.slots', ['slug' => $pooja->slug]) }}"
+      data-base-amount="{{ (float) $poojaData['base_price'] }}"
+      data-currency-symbol="{{ $activeCurrencySymbol }}"
+      data-selected-slot-id="{{ $selectedSlotId }}">
                     @csrf
 
-                    {{-- Background Temple ID hidden to satisfy DB relations --}}
-                    <input type="hidden" name="temple_pooja_id" id="templePoojaId" value="{{ $resolvedTemplePoojaId }}">
                     <input type="hidden" name="currency_code" id="currencyCode" value="{{ $activeCurrencyCode }}">
 
                     @if(session('error'))
@@ -227,7 +247,9 @@
                                                 $sRem = is_array($slot) ? ($slot['remaining_capacity'] ?? 1) : ($slot->remaining_capacity ?? 1);
                                             @endphp
                                             <div>
-                                                <input type="radio" class="btn-check booking-slot" name="booking_slot_id" id="slot{{ $slotId }}" value="{{ $slotId }}" data-start="{{ $sStart }}" data-end="{{ $sEnd }}" {{ $sRem <= 0 ? 'disabled' : '' }}>
+                                                <input type="radio" class="btn-check booking-slot" name="booking_slot_id" id="slot{{ $slotId }}" value="{{ $slotId }}" data-start="{{ $sStart }}" data-end="{{ $sEnd }}"
+                                                    {{ (string) $selectedSlotId === (string) $slotId ? 'checked' : '' }}
+                                                    {{ $sRem <= 0 ? 'disabled' : '' }} required>
                                                 <label for="slot{{ $slotId }}" class="btn btn-outline-secondary rounded-pill px-3">{{ \Carbon\Carbon::parse($sStart)->format('h:i A') }}</label>
                                             </div>
                                         @empty
@@ -239,62 +261,70 @@
                         </div>
                     </div>
 
-                    {{-- STEP 2 : SELECT PRIEST --}}
+                    {{-- STEP 2 : SELECT PRICING PACKAGE --}}
                     <div class="card border-0 shadow-sm rounded-4 mb-4">
                         <div class="card-body p-4 p-md-5">
                             <div class="d-flex align-items-center gap-3 mb-4">
                                 <span class="badge rounded-circle bg-pn-beige text-pn-primary p-3 fs-5">
-                                    <i class="bi bi-person-check"></i>
+                                    <i class="bi bi-tags"></i>
                                 </span>
                                 <div>
                                     <span class="text-uppercase small fw-bold text-pn-primary tracking-wide">Step 02</span>
-                                    <h2 class="font-serif h4 text-pn-brown mb-0">Select Priest</h2>
+                                    <h2 class="font-serif h4 text-pn-brown mb-0">Choose Your Package</h2>
+                                    <p class="small text-secondary mb-0">Select one of the packages configured for this Pooja.</p>
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <input type="radio" class="btn-check pujari-option" name="pujari_profile_id" id="priestAny" value="" checked>
-                                <label for="priestAny" class="card border border-warning-subtle rounded-4 p-3 w-100 shadow-sm" style="cursor: pointer;">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="rounded-circle bg-pn-cream text-pn-primary p-3 fs-4 d-flex align-items-center justify-content-center">
-                                            <i class="bi bi-people"></i>
-                                        </div>
-                                        <div>
-                                            <strong class="text-pn-brown d-block">No Preference (Auto Assigned)</strong>
-                                            <small class="text-muted">Let Pooja Go assign an experienced verified Vedic pandit for your pooja.</small>
-                                        </div>
-                                    </div>
-                                </label>
-                            </div>
-
-                            <div class="vstack gap-3" id="pujariOptions">
-                                @forelse($pujaris as $priest)
-                                    <div>
-                                        <input type="radio" class="btn-check pujari-option" name="pujari_profile_id" id="priest{{ $priest->id }}" value="{{ $priest->id }}">
-                                        <label for="priest{{ $priest->id }}" class="card border border-warning-subtle rounded-4 p-3 w-100" style="cursor: pointer;">
-                                            <div class="d-flex flex-column flex-sm-row align-items-start gap-3">
-                                                <div class="rounded-circle bg-pn-beige text-pn-primary p-3 fs-3 flex-shrink-0 d-flex align-items-center justify-content-center">
-                                                    <i class="bi bi-person"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <div class="d-flex flex-wrap align-items-center gap-2">
-                                                        <h5 class="font-serif text-pn-brown mb-0">{{ $priest->display_name }}</h5>
-                                                        <span class="badge rounded-pill bg-success-subtle text-success small">Verified Pandit</span>
+                            @if($pricingTiers->isNotEmpty())
+                                <div class="row g-3" id="poojaPricingOptions">
+                                    @foreach($pricingTiers as $pricing)
+                                        @php
+                                            $regularPrice = (float) $pricing->amount;
+                                            $discountAmount = (float) $pricing->discount_amount;
+                                            $payablePrice = max(0, $regularPrice - $discountAmount);
+                                            $isSelected = (string) old('pooja_pricing_id', $defaultPricing?->id) === (string) $pricing->id;
+                                        @endphp
+                                        <div class="col-12">
+                                            <input type="radio"
+                                                   class="btn-check pricing-option"
+                                                   name="pooja_pricing_id"
+                                                   id="pricing{{ $pricing->id }}"
+                                                   value="{{ $pricing->id }}"
+                                                   data-price="{{ number_format($payablePrice, 2, '.', '') }}"
+                                                   data-regular-price="{{ number_format($regularPrice, 2, '.', '') }}"
+                                                   data-title="{{ $pricing->pricing_type }}"
+                                                   data-includes-samagri="{{ $pricing->includes_samagri ? '1' : '0' }}"
+                                                   {{ $isSelected ? 'checked' : '' }}
+                                                   required>
+                                            <label for="pricing{{ $pricing->id }}" class="card border rounded-4 p-3 h-100 pricing-option-card">
+                                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                    <div>
+                                                        <strong class="text-pn-brown d-block">{{ \Illuminate\Support\Str::headline($pricing->pricing_type) }}</strong>
+                                                        @if($pricing->description)
+                                                            <span class="small text-secondary d-block mt-1">{{ $pricing->description }}</span>
+                                                        @endif
+                                                        @if($pricing->includes_samagri)
+                                                            <span class="badge bg-success-subtle text-success mt-2"><i class="bi bi-check-circle me-1"></i>Samagri Included</span>
+                                                        @else
+                                                            <span class="badge bg-light text-secondary mt-2">Samagri not included</span>
+                                                        @endif
                                                     </div>
-                                                    <div class="small text-secondary mt-1">
-                                                        <i class="bi bi-award me-1"></i>{{ $priest->experience_years ? $priest->experience_years . '+ Years Experience' : 'Vedic Certified' }}
+                                                    <div class="text-end">
+                                                        <strong class="h5 text-pn-primary mb-0 d-block">{{ $activeCurrencySymbol }}{{ number_format($payablePrice, 2) }}</strong>
+                                                        @if($discountAmount > 0)
+                                                            <small class="text-muted text-decoration-line-through">{{ $activeCurrencySymbol }}{{ number_format($regularPrice, 2) }}</small>
+                                                        @endif
                                                     </div>
-                                                    @if($priest->bio)
-                                                        <div class="small text-muted mt-2 border-top pt-2">{{ \Illuminate\Support\Str::limit($priest->bio, 140) }}</div>
-                                                    @endif
                                                 </div>
-                                            </div>
-                                        </label>
-                                    </div>
-                                @empty
-                                    <div class="alert alert-light border rounded-3 mb-0">No specific priests listed. You can proceed with <strong>No Preference</strong>.</div>
-                                @endforelse
-                            </div>
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="alert alert-warning rounded-3 mb-0">
+                                    No active pricing packages are currently configured for this Pooja. Please contact support before proceeding.
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -355,7 +385,7 @@
                                     <select id="bookingAddress" name="address_id" class="form-select form-select-lg rounded-3">
                                         <option value="">Select Address (Optional)</option>
                                         @foreach($addresses as $address)
-                                            <option value="{{ $address->id }}" {{ $address->is_default ? 'selected' : '' }}>
+                                            <option value="{{ $address->id }}" {{ (string) old('address_id', $addresses->firstWhere('is_default', true)?->id) === (string) $address->id ? 'selected' : '' }}>
                                                 {{ $address->recipient_name ?: $address->address_line_1 }} — {{ $address->city?->name ?? $address->city }} ({{ $address->postal_code }})
                                             </option>
                                         @endforeach
@@ -369,14 +399,15 @@
                                 <span class="small text-secondary d-block mb-3">Include saved family members for chanting during Vedic mantras.</span>
                                 <div class="row g-2">
                                     @forelse($familyMembers as $memberIndex => $member)
+                                        @php $isFamilySelected = (string) old('sankalpam.members.' . $memberIndex . '.family_member_id') === (string) $member->id; @endphp
                                         <div class="col-12 col-md-6">
-                                            <input class="btn-check family-member" type="checkbox" id="family{{ $member->id }}" name="sankalpam[members][{{ $memberIndex }}][family_member_id]" value="{{ $member->id }}">
+                                            <input class="btn-check family-member" type="checkbox" id="family{{ $member->id }}" name="sankalpam[members][{{ $memberIndex }}][family_member_id]" value="{{ $member->id }}" {{ $isFamilySelected ? 'checked' : '' }}>
                                             <label for="family{{ $member->id }}" class="btn btn-outline-secondary rounded-3 w-100 text-start py-2 px-3">
                                                 <span class="fw-semibold d-block text-pn-brown">{{ trim($member->first_name . ' ' . $member->last_name) }}</span>
                                                 @if($member->relation?->name)<small class="text-secondary">{{ $member->relation->name }}</small>@endif
                                             </label>
-                                            <input type="hidden" class="family-member-dependent" name="sankalpam[members][{{ $memberIndex }}][name]" value="{{ trim($member->first_name . ' ' . $member->last_name) }}" disabled>
-                                            <input type="hidden" class="family-member-dependent" name="sankalpam[members][{{ $memberIndex }}][relationship]" value="{{ $member->relation?->name ?? '' }}" disabled>
+                                            <input type="hidden" class="family-member-dependent" name="sankalpam[members][{{ $memberIndex }}][name]" value="{{ trim($member->first_name . ' ' . $member->last_name) }}" {{ $isFamilySelected ? '' : 'disabled' }}>
+                                            <input type="hidden" class="family-member-dependent" name="sankalpam[members][{{ $memberIndex }}][relationship]" value="{{ $member->relation?->name ?? '' }}" {{ $isFamilySelected ? '' : 'disabled' }}>
                                         </div>
                                     @empty
                                         <div class="col-12"><div class="alert alert-light border rounded-3 small mb-0">No saved family members found. You can add them in your customer profile.</div></div>
@@ -390,7 +421,7 @@
                                 <div class="row row-cols-2 row-cols-md-3 g-2 mb-3">
                                     @foreach($purposes as $index => $purpose)
                                         <div class="col">
-                                            <input type="radio" class="btn-check" name="sankalpam[purpose_type]" id="purpose{{ $index }}" value="{{ $purpose }}" {{ $index === 0 ? 'checked' : '' }}>
+                                            <input type="radio" class="btn-check" name="sankalpam[purpose_type]" id="purpose{{ $index }}" value="{{ $purpose }}" {{ old('sankalpam.purpose_type', 'Health') === $purpose ? 'checked' : '' }}>
                                             <label for="purpose{{ $index }}" class="btn btn-outline-secondary rounded-3 w-100 py-3 text-center">
                                                 <i class="bi {{ match($purpose) {
                                                     'Health' => 'bi-heart-pulse',
@@ -433,23 +464,62 @@
 
                             <div class="row g-3">
                                 @forelse($addonOptions as $addonIndex => $addon)
-                                    <div class="col-12 col-md-6">
-                                        <input type="checkbox" class="btn-check addon-checkbox" name="extras[{{ $addonIndex }}][pooja_extra_option_id]" id="addon{{ $addon['id'] }}" value="{{ $addon['id'] }}" data-price="{{ $addon['price'] }}">
-                                        <label for="addon{{ $addon['id'] }}" class="card border border-warning-subtle rounded-4 p-3 h-100" style="cursor: pointer;">
-                                            <div class="d-flex align-items-start gap-3">
-                                                <div class="rounded-circle bg-pn-beige text-pn-primary p-2 flex-shrink-0">
-                                                    <i class="bi {{ $addon['icon'] }} fs-5"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <div class="d-flex align-items-start justify-content-between gap-2">
-                                                        <strong class="text-pn-brown small">{{ $addon['name'] }}</strong>
-                                                        <span class="badge bg-pn-primary text-white">+{{ $activeCurrencySymbol }}{{ number_format($addon['price'], 2) }}</span>
-                                                    </div>
-                                                    <p class="small text-secondary mb-0 mt-1">{{ $addon['description'] }}</p>
-                                                </div>
-                                            </div>
-                                        </label>
-                                    </div>
+                                    
+<div class="col-12 col-md-6">
+    <div class="card border border-warning-subtle rounded-4 p-3 h-100">
+
+        <input
+            type="checkbox"
+            class="btn-check addon-checkbox"
+            name="extras[{{ $addonIndex }}][pooja_extra_option_id]"
+            id="addon{{ $addon['id'] }}"
+            value="{{ $addon['id'] }}"
+            data-price="{{ $addon['price'] }}"
+            {{ (string) old('extras.' . $addonIndex . '.pooja_extra_option_id') === (string) $addon['id'] ? 'checked' : '' }}
+        >
+
+        <label for="addon{{ $addon['id'] }}" class="d-block" style="cursor: pointer;">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-circle bg-pn-beige text-pn-primary p-2 flex-shrink-0">
+                    <i class="bi {{ $addon['icon'] }} fs-5"></i>
+                </div>
+
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <strong class="text-pn-brown small">{{ $addon['name'] }}</strong>
+                        <span class="badge bg-pn-primary text-white">
+                            +{{ $activeCurrencySymbol }}{{ number_format($addon['price'], 2) }}
+                        </span>
+                    </div>
+
+                    <p class="small text-secondary mb-0 mt-1">
+                        {{ $addon['description'] }}
+                    </p>
+                </div>
+            </div>
+        </label>
+
+        <div class="mt-3 d-flex align-items-center justify-content-between">
+            <label for="addonQuantity{{ $addon['id'] }}" class="small fw-semibold text-pn-brown mb-0">
+                Quantity
+            </label>
+
+            <input
+                type="number"
+                class="form-control form-control-sm addon-quantity"
+                id="addonQuantity{{ $addon['id'] }}"
+                name="extras[{{ $addonIndex }}][quantity]"
+                value="{{ old('extras.' . $addonIndex . '.quantity', 1) }}"
+                min="1"
+                max="99"
+                style="width: 85px;"
+                {{ (string) old('extras.' . $addonIndex . '.pooja_extra_option_id') === (string) $addon['id'] ? '' : 'disabled' }}
+            >
+        </div>
+
+    </div>
+</div>
+
                                 @empty
                                     <div class="col-12"><div class="alert alert-light border rounded-3 small mb-0">No optional add-ons available for this pooja.</div></div>
                                 @endforelse
@@ -521,7 +591,11 @@
                         <div class="card-body p-4">
                             <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
                                 <div class="ratio ratio-1x1 rounded-3 overflow-hidden" style="max-width: 56px;">
-                                    <img src="{{ $poojaData['image'] ?? asset('images/home/ganapathi.jpg') }}" class="w-100 h-100 object-fit-cover" alt="{{ $poojaData['name'] }}">
+                                    @if($poojaData['image'])
+                            <img src="{{ $poojaData['image'] }}" class="w-100 h-100 object-fit-cover" alt="{{ $poojaData['name'] }}">
+                        @else
+                            <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-pn-beige text-pn-primary"><i class="bi bi-flower1 fs-2"></i></div>
+                        @endif
                                 </div>
                                 <div>
                                     <h6 class="fw-bold text-pn-brown mb-0">{{ $poojaData['name'] }}</h6>
@@ -538,17 +612,13 @@
                                     <span class="text-secondary"><i class="bi bi-clock text-pn-primary me-2"></i>Time:</span>
                                     <strong id="summaryTime">--</strong>
                                 </div>
-                                <div class="d-flex justify-content-between">
-                                    <span class="text-secondary"><i class="bi bi-person-check text-pn-primary me-2"></i>Priest:</span>
-                                    <strong id="summaryPriest">No Preference</strong>
-                                </div>
-                                <div class="d-flex justify-content-between">
-                                    <span class="text-secondary"><i class="bi bi-geo-alt text-pn-primary me-2"></i>Ritual Type:</span>
-                                    <strong class="text-end">Vedic Traditional</strong>
-                                </div>
                             </div>
 
                             <div class="py-3 border-bottom small vstack gap-2">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Selected Package</span>
+                                    <strong id="summaryPackage">{{ $defaultPricing ? \Illuminate\Support\Str::headline($defaultPricing->pricing_type) : 'Not selected' }}</strong>
+                                </div>
                                 <div class="d-flex justify-content-between">
                                     <span class="text-secondary">Pooja Dakshina</span>
                                     <span id="summaryPoojaFee">{{ $activeCurrencySymbol }}{{ number_format($poojaData['base_price'], 2) }}</span>
@@ -557,10 +627,14 @@
                                     <span class="text-secondary">Add-ons</span>
                                     <span id="summaryAddons">{{ $activeCurrencySymbol }}0.00</span>
                                 </div>
-							<div class="d-flex justify-content-between">
-							<span class="text-secondary">Taxes / Charges</span>
-							<span id="summaryTaxes">{{ $activeCurrencySymbol }}0.00</span>
-							</div>
+								<div>
+								<div class="d-flex justify-content-between">
+								<span class="text-secondary">Taxes / Charges</span>
+								<span id="summaryTaxes">{{ $activeCurrencySymbol }}0.00</span>
+								</div>
+
+								<div id="summaryTaxBreakdown" class="mt-2"></div>
+								</div>
                             </div>
 
                             <div class="pt-3 d-flex align-items-center justify-content-between">
@@ -570,7 +644,7 @@
                                         {{ $activeCurrencySymbol }}{{ number_format($poojaData['base_price'], 2) }}
                                     </strong>
                                 </div>
-                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Best Price</span>
+                                <span class="badge bg-light text-secondary rounded-pill px-3 py-2">INR</span>
                             </div>
                         </div>
 
@@ -597,9 +671,9 @@
                         <h6 class="fw-semibold text-pn-brown mb-2">After Booking</h6>
                         <ul class="list-unstyled small text-secondary mb-0 vstack gap-2">
                             <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>Instant booking confirmation</li>
-                            <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>Booking ID & priest assignment</li>
+                            <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>Booking ID and booking details</li>
                             <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>SMS / WhatsApp notification with muhurtham details</li>
-                            <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>Prasadam dispatch tracking</li>
+                            <li class="d-flex gap-2"><i class="bi bi-check-circle-fill text-pn-primary"></i>Updates about your booking</li>
                         </ul>
                     </div>
                 </div>
@@ -633,13 +707,15 @@
                 <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center bg-white text-pn-primary fs-4 mb-3 shadow-sm" style="width: 58px; height: 58px;">
                     <i class="bi bi-person-check"></i>
                 </div>
-                <h6 class="fw-semibold text-pn-brown">Experienced Pandits</h6>
-                <p class="small text-secondary mb-0">Experienced priests verified for expertise in Vedic homams & poojas.</p>
+                <h6 class="fw-semibold text-pn-brown">Booking Support</h6>
+                <p class="small text-secondary mb-0">Pooja details and booking updates in one place.</p>
             </div>
         </div>
     </div>
 </section>
-
+<script type="application/json" id="poojaTaxData">
+    @json($poojaTaxData)
+</script>
 @push('scripts')
 <script>
 (function () {
@@ -651,7 +727,7 @@
     if (!document.getElementById('booking-payment-selection-style')) {
         const style = document.createElement('style');
         style.id = 'booking-payment-selection-style';
-        style.textContent = '#bookingForm input[name="payment_method"]:checked + label { border-color: var(--bs-warning, #b04b2b) !important; box-shadow: 0 0 0 .15rem rgba(176,75,43,.14); background-color: rgba(176,75,43,.035); }';
+        style.textContent = '#bookingForm .pricing-option:checked + .pricing-option-card { border-color: var(--bs-warning, #b04b2b) !important; box-shadow: 0 0 0 .15rem rgba(176,75,43,.14); background-color: rgba(176,75,43,.035); } #bookingForm .pricing-option-card { cursor:pointer; }';
         document.head.appendChild(style);
     }
     form.dataset.bookingIntegrationReady = '1';
@@ -660,10 +736,10 @@
     const slotContainers = Array.from(document.querySelectorAll('.booking-slots'));
     const summaryDate = document.getElementById('summaryDate');
     const summaryTime = document.getElementById('summaryTime');
-    const summaryPriest = document.getElementById('summaryPriest');
     const currencySymbol = () => form.dataset.currencySymbol || '₹';
     const money = (value) => currencySymbol() + Number(value || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const selectedDate = () => calendarInput?.value || '';
+    let preferredSlotId = form.dataset.selectedSlotId || '';
 
     function periodFor(time) {
         const hour = Number(String(time || '00:00').split(':')[0]);
@@ -696,9 +772,15 @@
             container.innerHTML = matching.map(slot => {
                 const id = 'slot' + slot.id;
                 const time = new Date('2000-01-01T' + slot.start_time).toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true});
-                return '<div><input type="radio" class="btn-check booking-slot" name="booking_slot_id" id="' + id + '" value="' + Number(slot.id) + '" data-start="' + slot.start_time + '" data-end="' + slot.end_time + '" ' + (Number(slot.remaining_capacity) <= 0 ? 'disabled' : '') + ' required><label for="' + id + '" class="btn btn-outline-secondary rounded-pill px-3">' + time + '</label></div>';
+                return '<div><input type="radio" class="btn-check booking-slot" name="booking_slot_id" id="' + id + '" value="' + Number(slot.id) + '" data-start="' + slot.start_time + '" data-end="' + slot.end_time + '" ' + (Number(slot.remaining_capacity) <= 0 ? 'disabled' : '') + ' ' + (String(slot.id) === String(preferredSlotId) && Number(slot.remaining_capacity) > 0 ? 'checked' : '') + ' required><label for="' + id + '" class="btn btn-outline-secondary rounded-pill px-3">' + time + '</label></div>';
             }).join('');
         });
+
+        const selectedSlot = form.querySelector('.booking-slot:checked');
+        if (selectedSlot && summaryTime) {
+            summaryTime.textContent = new Date('2000-01-01T' + selectedSlot.dataset.start)
+                .toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true});
+        }
     }
 
     async function refreshSlots() {
@@ -717,16 +799,108 @@
         }
     }
 
-    function updatePriceSummary() {
-        const amount = Number(form.dataset.baseAmount || 0);
-        const addonTotal = Array.from(document.querySelectorAll('.addon-checkbox:checked')).reduce((total, checkbox) => total + Number(checkbox.dataset.price || 0), 0);
-        const fee = document.getElementById('summaryPoojaFee');
-        const addons = document.getElementById('summaryAddons');
-        const total = document.getElementById('summaryTotal');
-        if (fee) fee.textContent = money(amount);
-        if (addons) addons.textContent = money(addonTotal);
-        if (total) total.textContent = money(amount + addonTotal);
+    
+const taxDataElement = document.getElementById('poojaTaxData');
+
+let poojaTaxes = [];
+
+try {
+    poojaTaxes = taxDataElement
+        ? JSON.parse(taxDataElement.textContent || '[]')
+        : [];
+} catch (error) {
+    console.error('Unable to read Pooja tax configuration.', error);
+}
+
+function updatePriceSummary() {
+    const selectedPricing = form.querySelector('.pricing-option:checked');
+    const poojaAmount = selectedPricing
+        ? Number(selectedPricing.dataset.price || 0)
+        : 0;
+
+    const packageSummary = document.getElementById('summaryPackage');
+    if (packageSummary) {
+        packageSummary.textContent = selectedPricing?.dataset.title
+            ? selectedPricing.dataset.title.replace(/[-_]+/g, ' ').replace(/\b\w/g, character => character.toUpperCase())
+            : 'Not selected';
     }
+
+    let addonTotal = 0;
+
+    document.querySelectorAll('.addon-checkbox:checked').forEach(function (checkbox) {
+        const card = checkbox.closest('.card');
+        const quantityInput = card?.querySelector('.addon-quantity');
+
+        const price = Number(checkbox.dataset.price || 0);
+        const quantity = Math.max(
+            1,
+            Math.min(99, Number(quantityInput?.value || 1))
+        );
+
+        addonTotal += Math.round((price * quantity + Number.EPSILON) * 100) / 100;
+    });
+
+    addonTotal = Math.round((addonTotal + Number.EPSILON) * 100) / 100;
+
+    // Taxable amount = Pooja amount + add-ons
+    const taxableAmount = Math.round(
+        (poojaAmount + addonTotal + Number.EPSILON) * 100
+    ) / 100;
+
+    let totalTax = 0;
+
+    const taxBreakdown = document.getElementById('summaryTaxBreakdown');
+
+    if (taxBreakdown) {
+        taxBreakdown.innerHTML = '';
+    }
+
+    poojaTaxes.forEach(function (tax) {
+        const percentage = Number(tax.percentage || 0);
+
+        const taxAmount = Math.round(
+            (taxableAmount * percentage / 100 + Number.EPSILON) * 100
+        ) / 100;
+
+        totalTax += taxAmount;
+
+        if (taxBreakdown) {
+            const row = document.createElement('div');
+            row.className = 'd-flex justify-content-between gap-2 mb-1';
+
+            const name = document.createElement('small');
+            name.className = 'text-secondary';
+            name.textContent = `${tax.name} (${percentage}%)`;
+
+            const amount = document.createElement('small');
+            amount.className = 'text-pn-brown';
+            amount.textContent = money(taxAmount);
+
+            row.appendChild(name);
+            row.appendChild(amount);
+
+            taxBreakdown.appendChild(row);
+        }
+    });
+
+    totalTax = Math.round(
+        (totalTax + Number.EPSILON) * 100
+    ) / 100;
+
+    const grandTotal = Math.round(
+        (taxableAmount + totalTax + Number.EPSILON) * 100
+    ) / 100;
+
+    const fee = document.getElementById('summaryPoojaFee');
+    const addons = document.getElementById('summaryAddons');
+    const taxes = document.getElementById('summaryTaxes');
+    const total = document.getElementById('summaryTotal');
+
+    if (fee) fee.textContent = money(poojaAmount);
+    if (addons) addons.textContent = money(addonTotal);
+    if (taxes) taxes.textContent = money(totalTax);
+    if (total) total.textContent = money(grandTotal);
+}
 
     document.addEventListener('change', function (event) {
         if (event.target.matches('.family-member')) {
@@ -739,15 +913,30 @@
             const label = event.target.dataset.start ? new Date('2000-01-01T' + event.target.dataset.start).toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true}) : '--';
             if (summaryTime) summaryTime.textContent = label;
         }
-        if (event.target.matches('.pujari-option')) {
-            const label = document.querySelector('label[for="' + event.target.id + '"] strong, label[for="' + event.target.id + '"] h5');
-            if (summaryPriest) summaryPriest.textContent = label?.textContent || 'No Preference';
+        if (event.target.matches('.pricing-option')) {
+            updatePriceSummary();
         }
-        if (event.target.matches('.addon-checkbox')) updatePriceSummary();
+        if (event.target.matches('.addon-checkbox')) {
+    const card = event.target.closest('.card');
+    const quantityInput = card?.querySelector('.addon-quantity');
+
+    if (quantityInput) {
+        quantityInput.disabled = !event.target.checked;
+    }
+
+    updatePriceSummary();
+}
+
+if (event.target.matches('.addon-quantity')) {
+    const quantity = Math.max(1, Math.min(99, Number(event.target.value || 1)));
+    event.target.value = quantity;
+    updatePriceSummary();
+}
     });
 
     calendarInput?.addEventListener('change', function () {
         if (!this.value) return;
+        preferredSlotId = '';
         updateDateSummary(this.value);
         refreshSlots();
     });
@@ -762,11 +951,29 @@
             event.preventDefault();
             alert('Please select an available time slot.');
             return;
-        }       
+        }
+        if (!form.querySelector('.pricing-option:checked')) {
+            event.preventDefault();
+            alert('Please select a Pooja package.');
+            return;
+        }
+
+        const submitButtons = document.querySelectorAll(
+            '#bookingForm button[type="submit"], button[form="bookingForm"][type="submit"]'
+        );
+        submitButtons.forEach(function (button) {
+            button.disabled = true;
+            button.dataset.originalText = button.innerHTML;
+            button.innerHTML = 'Redirecting to secure payment…';
+        });
     });
 
     updateDateSummary(selectedDate());
     updatePriceSummary();
+
+    // Refresh availability on page load so stale or previously submitted slots
+    // are not offered as if they were still available.
+    refreshSlots();
 })();
 </script>
 @endpush
