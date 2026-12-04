@@ -11,15 +11,7 @@
 
 @php
 
-    /*
-    |--------------------------------------------------------------------------
-    | Temporary UI Data
-    |--------------------------------------------------------------------------
-    | These arrays are currently used for frontend design/prototyping.
-    | Later these will come from Controllers / Services / Database.
-    |--------------------------------------------------------------------------
-    */
-
+   
     $services = [
         [
             'image' => 'images/services/poojas.png',
@@ -114,17 +106,15 @@
 @endphp
 
 
-{{-- ============================================================
-     HERO
-============================================================ --}}
+{{--   HERO  --}}
 
 <section class="pn-hero d-flex align-items-center">
     <div class="container-md py-4">
         <div class="row align-items-center">
             <div class="col-12 col-lg-7">                
-				<span class="small text-pn-gold fw-bold text-uppercase"><i class="bi bi-stars me-1"></i> A SIMPLER WAY TO EXPERIENCE DEVOTION</span>
+				<span class="small pn-hero-home fw-bold text-uppercase">BRINGING DIVINITY CLOSER TO YOU</span>
 
-                <h1 class="pn-hero-title font-serif fw-normal text-pn-brown mb-3">
+                <h1 class="pn-hero-title font-serif fw-normal text-pn-brown mb-3 mt-3">
                     Your sacred journey,
                     <span class="pn-hero-home d-block fw-semibold">
                         beautifully connected.
@@ -159,67 +149,72 @@
                         <small class="text-center text-white">24/7 Support</small>
                     </div>
                 </div>
+
+                {{-- Quick Navigation --}}
+<div class="row mt-4">
+    <div class="col-12 col-lg-11">
+        <div class="row g-0 warm-cream-background rounded-4 border border-warning overflow-hidden shadow-sm">
+
+            <div class="col text-center py-3 border-end">
+                <a href="#" class="text-decoration-none text-dark d-block">
+                    <img src="{{ asset('images/icons/pooja.webp') }}" alt="Pooja"  width="48"  height="48"  alt="Pooja"  class="img-fluid">
+                    <div class="small fw-semibold mt-1">Pooja</div>
+                </a>
+            </div>
+
+            <div class="col text-center py-3 border-end">
+                <a href="#" class="text-decoration-none text-dark d-block">
+                    <img src="{{ asset('images/icons/priest.webp') }}" alt="Priest"  width="48"  height="48"  alt="Priest"  class="img-fluid">
+                    <div class="small fw-semibold mt-1">Priest</div>
+                </a>
+            </div>
+
+            <div class="col text-center py-3 border-end">
+                <a href="#" class="text-decoration-none text-dark d-block">
+                    <img src="{{ asset('images/icons/temple.webp') }}" alt="Priest"  width="48"  height="48"  alt="Temple"  class="img-fluid">
+                    <div class="small fw-semibold mt-1">Temple</div>
+                </a>
+            </div>
+
+            <div class="col text-center py-3 border-end">
+                <a href="#" class="text-decoration-none text-dark d-block">
+                    <img src="{{ asset('images/icons/astrology.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
+                    <div class="small fw-semibold mt-1">Astrology</div>
+                </a>
+            </div>
+
+            <div class="col text-center py-3">
+                <a href="#" class="text-decoration-none text-dark d-block">
+                    <img src="{{ asset('images/icons/store.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
+                    <div class="small fw-semibold mt-1">Store</div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
             </div>
         </div>
     </div>
 </section>
 
 
-{{-- ============================================================
-     SERVICE CATEGORIES
-============================================================ --}}
-
-<section class="py-1">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3">
-            @foreach($services as $service)
-
-                <div class="col">
-                    <a
-                        href="{{ match (Str::slug($service['title'])) { 'poojas' => route('pooja.index'), 'temples' => route('temple.index'), 'priests' => route('priest.index'), 'digital-pooja' => route('digital-pooja.index'), 'astrology' => route('astrology.index'), 'store' => route('store.index'), default => route('home') } }}"
-                        class="pn-service-card card border-0 rounded-4 bg-white h-100 text-center p-3 text-pn-brown"
-                    >
-
-                        <div class="card-body p-2">
-                            <img
-                                src="{{ asset($service['image']) }}"
-                                alt="{{ $service['title'] }}"
-                                class="service-image d-block mx-auto mb-3"
-                                loading="lazy"
-                            >
-
-                            <h6 class="fw-semibold mb-1">
-                                {{ $service['title'] }}
-                            </h6>
-
-                            <small class="text-secondary">
-                                {{ $service['subtitle'] }}
-                            </small>
-                        </div>
-                    </a>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
-
-{{-- ============================================================
-     POPULAR POOJAS
-============================================================ --}}
+{{--  POPULAR POOJAS --}}
 
 <section class="py-2">
     <div class="container py-lg-4">
         <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
             <div>
-                <h2 class="font-serif display-6 text-pn-brown my-2">
+                <h2 class="font-serif fw-semibold text-pn-red display-6 text-pn-brown my-2">
                     Popular Poojas
                 </h2>
 
-                <div class="pn-divider"></div>
+                
             </div>
 
-            <a href="{{ route('pooja.index') }}" class="btn btn-pn-outline">
+            <a href="{{ route('pooja.index') }}" class="text-pn-primary fw-semibold text-decoration-none">
                 View All
 
                 <i class="bi bi-arrow-right ms-2"></i>
@@ -634,162 +629,6 @@
 
 
 {{-- ============================================================
-     FESTIVAL OFFERS
-============================================================ --}}
-
-{{-- <section class="bg-pn-cream py-5">
-
-    <div class="container">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-6">
-                <span class="badge rounded-pill bg-pn-beige text-pn-primary px-3 py-2">
-                    FESTIVAL SPECIAL
-                </span>
-
-                <h2 class="font-serif display-6 text-pn-brown mt-3">
-                    Celebrate every occasion
-                    with divine blessings.
-                </h2>
-
-                <p class="text-secondary">
-                    Explore special poojas and festive offerings
-                    created for meaningful celebrations.
-                </p>
-
-                <a href="{{ route('festival.index') }}" class="btn btn-pn mt-2">
-                    Explore Festival Poojas
-
-                    <i class="bi bi-arrow-right ms-2"></i>
-                </a>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="rounded-5 overflow-hidden">
-                    <img
-                        src="{{ asset('images/home/festival.jpg') }}"
-                        class="img-fluid w-100"
-                        alt="Festival Pooja"
-                        loading="lazy"
-                    >
-                </div>
-            </div>
-        </div>
-    </div>
-</section> --}}
-
-
-{{-- ============================================================
-     TESTIMONIALS
-============================================================ --}}
-
-<section class="py-5">
-    <div class="container py-lg-4">
-        <div class="text-center mb-5">
-            <span class="pn-section-label text-uppercase text-pn-gold small fw-semibold">
-                Devotee Experiences
-            </span>
-
-            <h2 class="font-serif display-6 text-pn-brown mt-2">
-                What Our Devotees Say
-            </h2>
-
-            <div class="pn-divider mx-auto my-3"></div>
-        </div>
-
-        <div class="row g-4">
-            @foreach($testimonials as $testimonial)
-
-                <div class="col-12 col-md-4">
-                    <article class="card h-100 border border-warning-subtle rounded-4 p-3">
-                        <div class="card-body">
-                            <div class="mb-3">
-                                @for($i = 0; $i < 5; $i++)
-
-                                    <i class="bi bi-star-fill text-pn-gold"></i>
-                                @endfor
-                            </div>
-
-                            <p class="text-secondary">
-                                “{{ $testimonial['text'] }}”
-                            </p>
-
-                            <div class="mt-4">
-                                <strong class="d-block">
-                                    {{ $testimonial['name'] }}
-                                </strong>
-
-                                <small class="text-secondary">
-                                    {{ $testimonial['city'] }}
-                                </small>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
-
-{{-- ============================================================
-     BLOGS
-============================================================ --}}
-
-{{-- <section class="bg-pn-cream py-5">
-
-    <div class="container py-lg-4">
-        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
-            <div>
-                <span class="pn-section-label text-uppercase text-pn-gold small fw-semibold">
-                    Spiritual Knowledge
-                </span>
-
-                <h2 class="font-serif display-6 text-pn-brown my-2">
-                    From Our Blog
-                </h2>
-
-                <div class="pn-divider"></div>
-            </div>
-
-            <a href="{{ route('blog.index') }}" class="btn btn-pn-outline">
-                View All Articles
-            </a>
-        </div>
-
-        <div class="row g-4">
-            @foreach($blogs as $blog)
-
-                <div class="col-12 col-md-4">
-                    <article class="card border-0 rounded-4 overflow-hidden h-100">
-                        <img
-                            src="{{ asset('images/home/' . $blog['image']) }}"
-                            class="pn-pooja-image card-img-top"
-                            alt="{{ $blog['title'] }}"
-                            loading="lazy"
-                        >
-
-                        <div class="card-body p-4">
-                            <small class="text-pn-primary fw-semibold">
-                                {{ $blog['category'] }}
-                            </small>
-
-                            <h5 class="font-serif text-pn-brown mt-2">
-                                {{ $blog['title'] }}
-                            </h5>
-
-                            <span class="small fw-semibold text-pn-primary">
-                            Article coming soon
-                            </span>
-                        </div>
-                    </article>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section> --}}
-
-
-{{-- ============================================================
      FAQ
 ============================================================ --}}
 
@@ -849,9 +688,7 @@
 </section>
 
 
-{{-- ============================================================
-     FINAL CTA
-============================================================ --}}
+{{-- FINAL CTA --}}
 
 <section class="py-5">
     <div class="container py-lg-4">

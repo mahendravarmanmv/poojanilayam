@@ -5,37 +5,30 @@
     --pn-primary: #a8492e;
     --pn-primary-dark: #71321f;
     --pn-gold: #b8893d;
-
     --pn-cream: #fbf6ec;
     --pn-beige: #f3e9d8;
-
     --pn-brown: #38231c;
 }
 
 html {
     scroll-behavior: smooth;
 }
-
 body {
     background: #fff;
     color: var(--pn-brown);
 	font-family: 'Roboto', sans-serif;
 }
-
 .font-serif {
     font-family:
         Georgia,
         "Times New Roman",
         serif;
 }
-
 a {
     text-decoration: none;
 }
 
-/* -------------------------------------------------------
-   Responsive Safety
-------------------------------------------------------- */
+/* Responsive Safety */
 img,
 svg,
 video,
@@ -70,11 +63,7 @@ iframe {
     -webkit-overflow-scrolling: touch;
 }
 
-
-/* -------------------------------------------------------
-   Brand Utilities
-------------------------------------------------------- */
-
+/* Brand Utilities */
 .text-pn-primary {
     color: var(--pn-primary) !important;
 }
@@ -82,34 +71,10 @@ iframe {
 .text-pn-gold {
     color: var(--pn-gold) !important;
 }
-
-/*.text-pn-brown {
-    color: var(--pn-brown) !important;
-}*/
 .text-pn-red {
     color: #880C0A !important;
 }
-
-/*.bg-pn-cream {
-    background-color: var(--pn-cream) !important;
-}*/
-
-/*.bg-pn-beige {
-    background-color: var(--pn-beige) !important;
-}*/
-
-/*.bg-pn-primary {
-    background-color: var(--pn-primary) !important;
-}
-
-.bg-pn-brown {
-    background-color: var(--pn-brown) !important;
-}*/
-
-
-/* -------------------------------------------------------
-   Buttons
-------------------------------------------------------- */
+/*  Buttons */
 .btn-pn {
     --bs-btn-color: #fff;
     --bs-btn-bg: #880C0A;
@@ -122,7 +87,6 @@ iframe {
     border-radius: 0.625rem;
     font-weight: 600;
 }
-
 .btn-pn-outline {
     --bs-btn-color: var(--pn-primary);
     --bs-btn-border-color: var(--pn-primary);
@@ -134,10 +98,7 @@ iframe {
     border-radius: 0.625rem;
     font-weight: 600;
 }
-
-/* -------------------------------------------------------
-   Section Heading
-------------------------------------------------------- */
+/*  Section Heading  */
 .pn-section-label {
     letter-spacing: 0.14em;
 }
@@ -148,9 +109,7 @@ iframe {
     background-color: var(--pn-gold);
 }
 
-/* -------------------------------------------------------
-   Hero
-------------------------------------------------------- */
+/*  Hero */
 .pn-hero {
     min-height: 450px;
 
@@ -164,8 +123,7 @@ iframe {
             rgba(56, 5, 1, 0) 90%
         ),
         url("/images/home/hero.webp")
-        right -53px / /* <-- ADJUST THIS VALUE */
-        cover no-repeat;
+        right -53px / cover no-repeat;
 }
 
 .pn-hero-title {
@@ -179,11 +137,6 @@ iframe {
 .pn-hero-accent {
         color: #880C0A !important;
 }
-
-/* Restores red/terracotta accent color */
-/*.pn-hero-accent {
-    color: var(--pn-primary) !important;
-}*/
 
 /* Astrology */
 .astrology-hero {
@@ -249,9 +202,7 @@ iframe {
         rgba(56, 35, 28, 0.08) !important;
 }
 
-/* -------------------------------------------------------
-   Pooja Cards
-------------------------------------------------------- */
+/* Pooja Cards */
 
 .pn-pooja-card {
     transition:
@@ -272,28 +223,7 @@ iframe {
     object-fit: cover;
 }
 
-/* -------------------------------------------------------
-   Occasion Cards
-------------------------------------------------------- */
-
-/*.pn-occasion-icon {
-    width: 64px;
-    height: 64px;
-} */
-
-
-/* -------------------------------------------------------
-   Temple Images
-------------------------------------------------------- */
-
-/*.pn-temple-image {
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-}*/
-
-/* -------------------------------------------------------
-   Digital Pooja
-------------------------------------------------------- */
+/* Digital Pooja */
 .pn-digital {
     background:
         linear-gradient(
@@ -303,9 +233,7 @@ iframe {
         );
 }
 
-/* -------------------------------------------------------
-   Mobile
-------------------------------------------------------- */
+/*  Mobile */
 
 @media (max-width: 991.98px) {
     .pn-hero {
@@ -327,13 +255,11 @@ iframe {
 }
 
     .pn-hero-title {
-        /*color: #ffffff !important;*/
 		max-width: 60%;
         font-weight: 700 !important;
     }
 
     .pn-hero p {
-        /*color: #ffffff !important;*/
         max-width: 52%;
         text-align: left;
         margin-left: 0;
@@ -409,7 +335,6 @@ iframe {
     .pagination .page-item {
         margin-bottom: 0.15rem;
     }
-
 }
 
 .pn-brand-logo {
@@ -428,25 +353,14 @@ iframe {
     flex-shrink: 0;
 }
 
-/* -------------------------------------------------------
-   Astrology Hero - Mobile Image
-------------------------------------------------------- */
-
 /* Astrology Hero - Mobile */
 @media (max-width: 767.98px) {
-    /*.astrology-hero {
-        background: #380502 !important;
-        min-height: auto;
-    }*/
-
     .astrology-hero::after {
         display: none !important;
     }
 }
 
-/* -------------------------------------------------------
-   PoojaGo Footer
-------------------------------------------------------- */
+/*  PoojaGo Footer  */
 .poojago-footer {
     background: linear-gradient(
         135deg,
@@ -465,9 +379,7 @@ iframe {
     width: 46px;
     height: 46px;
 }
-/* -------------------------------------------------------
-   PoojaGo Header
-------------------------------------------------------- */
+/* PoojaGo Header */
 .poojago-header-bg {
     background-color: #5f1b12;
 }
@@ -487,6 +399,9 @@ iframe {
 
 /* Cart badge: gold so it doesn't disappear into the maroon */
 .poojago-header-bg .badge {
-    background-color: #e8c66d !important;
+    background-color: #fff !important;
     color: #450805 !important;
+}
+.warm-cream-background {
+    background-color: #FDF7EB;
 }

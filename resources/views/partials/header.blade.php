@@ -1,18 +1,18 @@
 <header class="sticky-top">
 
-@php
+    @php
     $headerCartCount = 0;
 
     if (auth()->check()) {
-        $headerCartCount = (int) (
-            \App\Models\Cart::query()
-                ->where('user_id', auth()->id())
-                ->where('status', 'active')
-                ->withSum('items as total_quantity', 'quantity')
-                ->value('total_quantity') ?? 0
-        );
+    $headerCartCount = (int) (
+    \App\Models\Cart::query()
+    ->where('user_id', auth()->id())
+    ->where('status', 'active')
+    ->withSum('items as total_quantity', 'quantity')
+    ->value('total_quantity') ?? 0
+    );
     }
-@endphp
+    @endphp
 
 
     {{-- Main Navigation --}}
@@ -22,16 +22,16 @@
 
 
             {{-- Brand --}}
-<a
-    href="{{ route('home') }}"
-    class="navbar-brand d-flex align-items-center">
+            <a
+                href="{{ route('home') }}"
+                class="navbar-brand d-flex align-items-center">
 
-    <img
-        src="{{ asset('images/logo-white.webp') }}"
-        alt="Pooja Go"
-        class="img-fluid pn-brand-logo">
+                <img
+                    src="{{ asset('images/logo-white.webp') }}"
+                    alt="Pooja Go"
+                    class="img-fluid pn-brand-logo">
 
-</a>
+            </a>
 
 
             {{-- Mobile Actions --}}
@@ -45,22 +45,22 @@
                 <a
                     href="{{ route('search') }}"
                     class="btn btn-sm text-pn-brown">
-                    <i class="bi bi-search fs-5"></i>
+                    <i class="bi bi-search fs-4"></i>
                 </a>
 
                 <a
                     href="{{ route('store.cart') }}"
-                    class="btn btn-sm text-pn-brown position-relative">
+                    class="btn btn-sm text-pn-brown">
 
-                    <i class="bi bi-bag fs-5"></i>
+                    <span class="position-relative d-inline-block">
+                        <i class="bi bi-cart fs-4"></i>
 
-                    
-					<span
-    data-cart-count
-    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
-    {{ $headerCartCount }}
-</span>
-
+                        <span
+                            data-cart-count
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
+                            {{ $headerCartCount }}
+                        </span>
+                    </span>
 
                 </a>
 
@@ -103,8 +103,8 @@
                         </a>
 
                     </li>
-					
-					<li class="nav-item">
+
+                    <li class="nav-item">
 
                         <a
                             href="{{ route('pooja.index') }}"
@@ -121,49 +121,49 @@
 
                         <a
                             href="{{ route('pooja.index') }}"
-                            class="nav-link
-               dropdown-toggle
-               px-xl-3
-               text-pn-brown"
-                            id="poojasDropdown"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                            Poojas
-                        </a>
+                    class="nav-link
+                    dropdown-toggle
+                    px-xl-3
+                    text-pn-brown"
+                    id="poojasDropdown"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    Poojas
+                    </a>
 
-                        <ul
-                            class="dropdown-menu
+                    <ul
+                        class="dropdown-menu
                border-0
                shadow-sm
                rounded-3"
-                            aria-labelledby="poojasDropdown">
+                        aria-labelledby="poojasDropdown">
 
-                            <li>
-                                <a
-                                    href="{{ route('pooja.index') }}"
-                                    class="dropdown-item py-2">
-                                    Popular Poojas
-                                </a>
-                            </li>
+                        <li>
+                            <a
+                                href="{{ route('pooja.index') }}"
+                                class="dropdown-item py-2">
+                                Popular Poojas
+                            </a>
+                        </li>
 
-                            <li>
-                                <a
-                                    href="{{ route('pooja.categories') }}"
-                                    class="dropdown-item py-2">
-                                    Pooja Categories
-                                </a>
-                            </li>
+                        <li>
+                            <a
+                                href="{{ route('pooja.categories') }}"
+                                class="dropdown-item py-2">
+                                Pooja Categories
+                            </a>
+                        </li>
 
-                            <li>
-                                <a
-                                    href="{{ route('pooja.index') }}"
-                                    class="dropdown-item py-2">
-                                    Temple Poojas
-                                </a>
-                            </li>
+                        <li>
+                            <a
+                                href="{{ route('pooja.index') }}"
+                                class="dropdown-item py-2">
+                                Temple Poojas
+                            </a>
+                        </li>
 
-                        </ul>
+                    </ul>
 
                     </li> --}}
 
@@ -172,11 +172,11 @@
 
                         <a
                             href="{{ route('temple.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   text-pn-brown">
-                            Temples
-                        </a>
+                    class="nav-link
+                    px-xl-3
+                    text-pn-brown">
+                    Temples
+                    </a>
 
                     </li> --}}
 
@@ -194,15 +194,15 @@
                     </li>
 
 
-					{{-- <li class="nav-item">
+                    {{-- <li class="nav-item">
 
                         <a
                             href="{{ route('digital-pooja.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   text-pn-brown">
-                            Digital Pooja
-                        </a>
+                    class="nav-link
+                    px-xl-3
+                    text-pn-brown">
+                    Digital Pooja
+                    </a>
 
                     </li> --}}
 
@@ -231,82 +231,64 @@
                         </a>
 
                     </li>
-					
-					
-					<li class="nav-item">
-						<a href="{{ route('donation.index') }}"
-						   class="nav-link px-xl-3 text-pn-brown">
-							Donations
-						</a>
-					</li>
+
+
+                    <li class="nav-item">
+                        <a href="{{ route('donation.index') }}"
+                            class="nav-link px-xl-3 text-pn-brown">
+                            Donations
+                        </a>
+                    </li>
 
 
                 </ul>
 
 
                 {{-- Desktop Actions --}}
-                <div
-                    class="d-none
-                           d-xl-flex
-                           align-items-center
-                           gap-1">
+                <div class="d-none  d-xl-flex align-items-center gap-1">
 
-                   
-
-
-                    <a href="{{ route('store.wishlist') }}" class="text-pn-brown fs-5" aria-label="Wishlist">
-                        <i class="bi bi-heart"></i>
+                    <a href="{{ route('search') }}" class="text-pn-brown fs-5 me-2" aria-label="Search">
+                        <i class="bi bi-search fs-4"></i>
                     </a>
 
+                    <a href="{{ route('store.cart') }}" class="btn btn-sm text-pn-brown">
 
-                    <a
-                        href="{{ route('store.cart') }}"
-                        class="btn btn-sm text-pn-brown position-relative">
+                        <span class="position-relative d-inline-block">
+                            <i class="bi bi-cart fs-4"></i>
 
-                        <i class="bi bi-bag fs-5"></i>
-
-                        
-
-					<span
-						data-cart-count
-						class="position-absolute
-							   top-0
-							   start-100
-							   translate-middle
-							   badge
-							   rounded-pill
-							   bg-pn-primary">
-						{{ $headerCartCount }}
-					</span>
-
-
+                            <span
+                                data-cart-count
+                                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
+                                {{ $headerCartCount }}
+                            </span>
+                        </span>
 
                     </a>
 
 
                     @auth
-                        <a
-                            href="{{ route('dashboard.index') }}"
-                            class="btn btn-pn
+                    <a
+                        href="{{ route('dashboard.index') }}"
+                        class="btn btn-pn
                                    ms-2
                                    px-4">
-                            Dashboard
-                        </a>
+                        Dashboard
+                    </a>
 
-                        <form method="POST" action="{{ route('auth.logout') }}" class="d-inline">
-                            @csrf
-                            <button type="submit" class="btn btn-pn ms-1 px-4">
-                                Logout
-                            </button>
-                        </form>
+                    <form method="POST" action="{{ route('auth.logout') }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-pn ms-1 px-4">
+                            Logout
+                        </button>
+                    </form>
                     @else
-                        <a
-                            href="{{ route('auth.login') }}"
-                            class="btn btn-pn
+                    <a
+                        href="{{ route('auth.login') }}"
+                        class="btn btn-pn
                                    ms-2
                                    px-4">
-                            Login
-                        </a>
+                        Login
+                    </a>
                     @endauth
 
                 </div>
@@ -348,27 +330,27 @@
         <div class="offcanvas-body bg-pn-cream">
 
             @auth
-                <a
-                    href="{{ route('dashboard.index') }}"
-                    class="btn btn-pn-outline
+            <a
+                href="{{ route('dashboard.index') }}"
+                class="btn btn-pn-outline
                            w-100
                            mb-2">
-                    Dashboard
-                </a>
-                <form method="POST" action="{{ route('auth.logout') }}" class="mb-4">
-                    @csrf
-                    <button type="submit" class="btn btn-pn w-100">
-                        Logout
-                    </button>
-                </form>
+                Dashboard
+            </a>
+            <form method="POST" action="{{ route('auth.logout') }}" class="mb-4">
+                @csrf
+                <button type="submit" class="btn btn-pn w-100">
+                    Logout
+                </button>
+            </form>
             @else
-                <a
-                    href="{{ route('auth.login') }}"
-                    class="btn btn-pn
+            <a
+                href="{{ route('auth.login') }}"
+                class="btn btn-pn
                            w-100
                            mb-4">
-                    Login / Register
-                </a>
+                Login / Register
+            </a>
             @endauth
 
 
@@ -376,11 +358,11 @@
 
                 @foreach([
                 ['icon'=>'bi-house', 'name'=>'Home', 'route'=>'home'],
-                ['icon'=>'bi-flower1', 'name'=>'Poojas', 'route'=>'pooja.index'],               
+                ['icon'=>'bi-flower1', 'name'=>'Poojas', 'route'=>'pooja.index'],
                 ['icon'=>'bi-person', 'name'=>'Priests', 'route'=>'priest.index'],
-                ['icon'=>'bi-stars', 'name'=>'Astrology', 'route'=>'astrology.index'],                
-				['icon'=>'bi-shop', 'name'=>'Online Store', 'route'=>'store.index'],
-				['icon'=>'bi-heart', 'name'=>'Donations', 'route'=>'donation.index']
+                ['icon'=>'bi-stars', 'name'=>'Astrology', 'route'=>'astrology.index'],
+                ['icon'=>'bi-shop', 'name'=>'Online Store', 'route'=>'store.index'],
+                ['icon'=>'bi-heart', 'name'=>'Donations', 'route'=>'donation.index']
 
                 ] as $item)
 
