@@ -382,13 +382,7 @@
 
                     <div>
 
-                        <h2
-                            class="font-serif
-                                   text-pn-brown
-                                   mb-1"
-                        >
-                            All Poojas
-                        </h2>
+                        <h2 class="fw-bold text-pn-red mb-0">All Poojas</h2>
 
 
                         <p
@@ -483,66 +477,39 @@
 
                                 {{-- Image --}}
 
-                                <div
-                                    class="position-relative"
-                                >
+                                <div class="ratio ratio-16x9 position-relative overflow-hidden">
 
                                     <img
                                         src="{{ $pooja['image'] ?: asset('images/poojas/pooja_6_primary_1792339607.jpg') }}"
-                                        class="pn-pooja-image
-                                               card-img-top"
+                                        class="w-100 h-100 object-fit-cover"
                                         alt="{{ $pooja['name'] }}"
                                         loading="lazy"
                                     >
 
 
                                     @if($pooja['featured'])
-
-                                        <span
-                                            class="position-absolute
-                                                   top-0
-                                                   start-0
-                                                   m-3
-                                                   badge
-                                                   rounded-pill
-                                                   bg-pn-primary"
-                                        >
-
-                                            <i
-                                                class="bi bi-stars me-1"
-                                            ></i>
-
+                                        <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-pn-primary">
+                                            <i class="bi bi-stars me-1"></i>
                                             Featured
-
                                         </span>
 
                                     @endif
 
-
                                     <button
-                                        type="button"
-                                        class="btn
-                                               btn-light
-                                               rounded-circle
-                                               position-absolute
-                                               top-0
-                                               end-0
-                                               m-3
-                                               shadow-sm"
-                                        style="width:40px;height:40px;"
-                                        aria-label="Add to wishlist"
-                                    >
-
-                                        <i class="bi bi-heart"></i>
-
-                                    </button>
+    type="button"
+    class="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 shadow-sm"
+    style="width:40px;height:40px;"
+    aria-label="Add to wishlist"
+>
+    <i class="bi bi-heart"></i>
+</button>
 
                                 </div>
 
 
                                 {{-- Content --}}
 
-                                <div class="card-body p-4">
+                                <div class="card-body p-3 d-flex flex-column">
 
 
                                     <div
@@ -553,11 +520,7 @@
                                                mb-2"
                                     >
 
-                                        <span
-                                            class="small
-                                                   text-pn-primary
-                                                   fw-semibold"
-                                        >
+                                        <span class="badge bg-warning-subtle text-danger-emphasis fw-normal">
 
                                             {{ $pooja['category'] }}
 
@@ -581,22 +544,17 @@
                                     </div>
 
 
-                                    <h5
-                                        class="font-serif
-                                               text-pn-brown
-                                               fw-semibold
-                                               mb-2"
-                                    >
+                                    <h6 class="font-serif text-pn-brown fw-bold mb-1">
 
                                         {{ $pooja['name'] }}
 
-                                    </h5>
+                                    </h6>
 
 
                                     <p
                                         class="small
                                                text-secondary
-                                               mb-3"
+                                               mb-2"
                                     >
 
                                         {{ $pooja['description'] }}
@@ -606,7 +564,7 @@
 
                                     
 								{{-- Rating --}}
-								<div class="d-flex align-items-center gap-2 mb-3">
+								<div class="d-flex align-items-center gap-2 small mb-2">
 
 									@if(isset($pooja['reviews']) && (int) $pooja['reviews'] > 0)
 
@@ -643,7 +601,7 @@
                                                gap-3
                                                small
                                                text-secondary
-                                               mb-4"
+                                               mb-3"
                                     >
 
                                         <span>
@@ -674,62 +632,65 @@
                                     </div>
 
 
-                                    {{-- Bottom --}}
+                                    {{-- Bottom Price and Details --}}
 
-                                    
+<div class="mt-auto">
 
-								<div class="mt-auto">
+    <div class="d-flex align-items-end justify-content-between gap-2">
 
-									@if($pooja['has_discount'])
+        <div>
 
-										<div class="d-flex justify-content-between align-items-center gap-2">
+            <small class="text-secondary d-block">
+                Starting from
+            </small>
 
-											{{-- Discount percentage - Left --}}
-											<span class="text-success fw-bold text-nowrap">
-												{{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF
-											</span>
+            @if($pooja['has_discount'])
 
-											{{-- Price details - Right --}}
-											<div class="d-flex align-items-center gap-2">
-												<span class="text-secondary text-decoration-line-through small">
-													{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
-												</span>
+                <strong class="fs-5 text-pn-primary">
+                    {{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}
+                </strong>
 
-												<strong class="fs-5 text-pn-primary">
-													{{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}
-												</strong>
-											</div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
 
-										</div>
+                    <span class="small text-secondary text-decoration-line-through">
+                        {{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
+                    </span>
 
-									@elseif($pooja['price'] !== null)
+                    @if($pooja['price'] > 0)
+                        <span class="small text-success fw-semibold">
+                            {{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF
+                        </span>
+                    @endif
 
-										<div class="d-flex justify-content-end">
-											<strong class="fs-5 text-pn-brown">
-												{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
-											</strong>
-										</div>
+                </div>
 
-									@else
+            @elseif($pooja['price'] !== null)
 
-										<div class="d-flex justify-content-end">
-											<strong class="fs-6 text-pn-brown">
-												Contact for pricing
-											</strong>
-										</div>
+                <strong class="fs-5 text-pn-primary">
+                    {{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
+                </strong>
 
-									@endif
+            @else
 
-									{{-- View Details button - Next row --}}
-									<div class="mt-3">
-										<a href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
-										   class="btn btn-pn btn-sm w-100">
-											View Details
-											<i class="bi bi-arrow-right ms-1"></i>
-										</a>
-									</div>
+                <strong class="small text-pn-brown">
+                    Contact for pricing
+                </strong>
 
-								</div>
+            @endif
+
+        </div>
+
+        <a href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
+           class="btn btn-pn btn-sm rounded-3 text-nowrap px-3 py-2">
+
+            View Details
+            <i class="bi bi-arrow-right ms-1"></i>
+
+        </a>
+
+    </div>
+
+</div>
 
 
 

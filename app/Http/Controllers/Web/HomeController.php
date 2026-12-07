@@ -32,7 +32,7 @@ class HomeController extends Controller
             ->where('is_active', true)
             ->where('status', 'active')
             // Featured poojas appear first, but regular active poojas are also shown.
-            ->orderByDesc('is_featured')
+            ->where('is_featured', true)
             ->orderBy('sort_order')
             ->orderBy('name')
             ->limit(8)

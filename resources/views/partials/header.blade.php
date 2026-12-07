@@ -282,11 +282,7 @@
                         </button>
                     </form>
                     @else
-                    <a
-                        href="{{ route('auth.login') }}"
-                        class="btn btn-pn
-                                   ms-2
-                                   px-4">
+                    <a href="{{ route('auth.login') }}" class="btn warm-cream-background text-pn-red fw-semibold ms-2 px-4">
                         Login
                     </a>
                     @endauth

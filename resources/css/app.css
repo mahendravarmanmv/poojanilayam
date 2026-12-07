@@ -405,3 +405,8 @@ iframe {
 .warm-cream-background {
     background-color: #FDF7EB;
 }
+@media (min-width: 992px) {
+    .quick-nav-left {
+        transform: translateX(-5px);
+    }
+}

@@ -10,30 +10,20 @@ class ComingSoonMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $comingSoon = env('COMING_SOON', false);
-
-        // Enable developer preview
-        if ($request->query('preview') === 'developer') {
-            session(['developer_preview' => true]);
-        }
-
-        // Exit developer preview
-        if ($request->query('preview') === 'exit') {
-            session()->forget('developer_preview');
-
-            return redirect('/');
-        }
-
-        // Developer preview
-        if ($request->session()->get('developer_preview') === true) {
+        if (!config('app.coming_soon', false)) {
             return $next($request);
         }
 
-        // Coming Soon
-        if ($comingSoon) {
-            return response()->view('frontend.cms.coming-soon');
+        // Allow authenticated administrators
+        if (auth()->check() && auth()->user()->is_admin) {
+            return $next($request);
         }
 
-        return $next($request);
+        // Block public visitors
+        return response()->view(
+            'frontend.cms.coming-soon',
+            [],
+            503
+        );
     }
 }

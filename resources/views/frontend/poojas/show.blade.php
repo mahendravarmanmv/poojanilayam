@@ -229,9 +229,9 @@
                            rounded-pill
                            bg-pn-beige
                            text-pn-primary
-                           px-3
+                           px-0
                            py-2
-                           mb-3"
+                           mb-0"
                 >
 
                     {{ $pooja['category'] }}
@@ -239,12 +239,10 @@
                 </span>
 
 
-                <h1
-                    class="font-serif
-                           display-5
-                           text-pn-brown
-                           mb-3"
-                >
+                <h1 class="font-serif
+                       display-6
+                       text-pn-brown
+                       mt-1" >
 
                     {{ $pooja['name'] }}
 
@@ -463,9 +461,9 @@
 							{{ $pooja['currency_symbol'] }}{{ number_format($pooja['starting_price'], 2) }}
 						</span>
 
-						<strong class="display-6 text-pn-primary font-serif">
+						<h2 class=" text-pn-primary">
 							{{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 2) }}
-						</strong>
+						</h2>
 
 						<span class="badge bg-success">
 							{{ round((($pooja['starting_price'] - $pooja['discount_price']) / $pooja['starting_price']) * 100) }}% OFF
@@ -1758,13 +1756,9 @@
                                        mb-2"
                             >
 
-                                <span
-                                    class="small
-                                           text-pn-primary
-                                           fw-semibold"
-                                >
-                                    Popular
-                                </span>
+							@if($pooja['is_featured'] ?? false)
+							<span class="badge bg-danger">Popular</span>
+							@endif
 
 
                                 <span class="small">
@@ -1835,14 +1829,7 @@
 							</div>
 
 
-                                <a
-                                    href="{{ route('pooja.show', ['slug' => $related['slug']]) }}"
-                                    class="btn btn-pn btn-sm"
-                                >
-
-                                    View Details
-
-                                </a>
+                           <a href="{{ route('pooja.show', ['slug' => $related['slug']]) }}" class="btn btn-pn btn-sm">View Details</a>
 
                             </div>
 

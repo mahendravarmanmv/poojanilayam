@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+	'coming_soon' => env('COMING_SOON', false),
 
     /*
     |--------------------------------------------------------------------------

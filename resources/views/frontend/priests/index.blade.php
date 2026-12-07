@@ -257,157 +257,116 @@
 {{-- ============================================================
      HOW IT WORKS
 ============================================================ --}}
-<section class="py-5">
-    <div class="container">
-        <div class="text-center mb-5">
-            <span class="small text-pn-gold fw-semibold text-uppercase">Simple Process</span>
-            <h2 class="font-serif display-6 text-pn-brown mt-2">Book a Priest with confidence.</h2>
-            <div class="pn-divider mx-auto my-3"></div>
+
+<section class="py-5" style="background-color:#fffaf3;">
+    <div class="container text-center">
+
+        <!-- Section Label -->
+        <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+            <span class="border-top border-warning w-5"></span>
+            <span class="text-warning-emphasis text-uppercase fw-bold">
+                Simple Process
+            </span>
+            <span class="border-top border-warning w-5"></span>
         </div>
 
-        <div class="row row-cols-1 row-cols-md-3 g-4">
-            <div class="col">
-                <div class="card border border-warning-subtle rounded-4 h-100 text-center">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center bg-pn-cream text-pn-primary fs-4 mb-4" style="width:68px;height:68px;">
-                            01
-                        </div>
-                        <h3 class="font-serif h4 text-pn-brown">Find Your Priest</h3>
-                        <p class="small text-secondary mb-0">
-                            Search by location, language or specialization to find a suitable priest.
-                        </p>
+        <!-- Heading -->
+        <h2 class="display-6 fw-bold text-danger-emphasis mb-4"
+            style="font-family:Georgia,serif;">
+            Book a Priest with Confidence
+        </h2>
+
+        <div class="d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-4 mx-auto">
+        @include('partials.lotus-devider')
+        </div>
+
+        <!-- Steps -->
+        <div class="row justify-content-center g-4 mt-3">
+
+            <!-- Step 1 -->
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+                <div class="position-relative d-flex justify-content-center mb-3">
+
+                    <div class="rounded-circle bg-danger-subtle d-flex
+                                align-items-center justify-content-center"
+                         style="width:100px;height:100px;">
+                        <i class="bi bi-search text-danger"
+                           style="font-size:48px;"></i>
                     </div>
+
+                    <span class="position-absolute top-0 start-50 translate-middle
+                                 badge rounded-circle bg-warning-subtle
+                                 text-dark p-3 border border-white">
+                        01
+                    </span>
                 </div>
+
+                <h5 class="fw-bold text-danger-emphasis">
+                    Find Your Priest
+                </h5>
+
+                <p class="text-secondary small mb-0">
+                    Search by language or specialization to find a suitable priest.
+                </p>
             </div>
 
-            <div class="col">
-                <div class="card border border-warning-subtle rounded-4 h-100 text-center">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center bg-pn-cream text-pn-primary fs-4 mb-4" style="width:68px;height:68px;">
-                            02
-                        </div>
-                        <h3 class="font-serif h4 text-pn-brown">Check Availability</h3>
-                        <p class="small text-secondary mb-0">
-                            Review the priest profile and choose an available booking option.
-                        </p>
+            <!-- Step 2 -->
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+                <div class="position-relative d-flex justify-content-center mb-3">
+
+                    <div class="rounded-circle bg-warning-subtle d-flex
+                                align-items-center justify-content-center"
+                         style="width:100px;height:100px;">
+                        <i class="bi bi-calendar-check text-warning"
+                           style="font-size:48px;"></i>
                     </div>
+
+                    <span class="position-absolute top-0 start-50 translate-middle
+                                 badge rounded-circle bg-warning-subtle
+                                 text-dark p-3 border border-white">
+                        02
+                    </span>
                 </div>
+
+                <h5 class="fw-bold text-danger-emphasis">
+                    Check Availability
+                </h5>
+
+                <p class="text-secondary small mb-0">
+                    Review the priest profile and choose an available booking option.
+                </p>
             </div>
 
-            <div class="col">
-                <div class="card border border-warning-subtle rounded-4 h-100 text-center">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center bg-pn-cream text-pn-primary fs-4 mb-4" style="width:68px;height:68px;">
-                            03
-                        </div>
-                        <h3 class="font-serif h4 text-pn-brown">Book Your Priest</h3>
-                        <p class="small text-secondary mb-0">
-                            Provide the required details and continue with the priest booking.
-                        </p>
+            <!-- Step 3 -->
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+                <div class="position-relative d-flex justify-content-center mb-3">
+
+                    <div class="rounded-circle bg-success-subtle d-flex
+                                align-items-center justify-content-center"
+                         style="width:100px;height:100px;">
+                        <i class="bi bi-clipboard-check text-success"
+                           style="font-size:48px;"></i>
                     </div>
+
+                    <span class="position-absolute top-0 start-50 translate-middle
+                                 badge rounded-circle bg-warning-subtle
+                                 text-dark p-3 border border-white">
+                        03
+                    </span>
                 </div>
+
+                <h5 class="fw-bold text-danger-emphasis">
+                    Book Your Priest
+                </h5>
+
+                <p class="text-secondary small mb-0">
+                    Provide the required details and continue with the booking.
+                </p>
             </div>
+
         </div>
     </div>
 </section>
 
-{{-- ============================================================
-     PRIEST SPECIALIZATIONS
-============================================================ --}}
-{{-- <section class="py-5 bg-pn-cream">
-    <div class="container">
-        <div class="row align-items-center g-5">
-            <div class="col-12 col-lg-5">
-                <span class="small text-pn-gold fw-semibold text-uppercase">Traditional Expertise</span>
-                <h2 class="font-serif display-6 text-pn-brown mt-2 mb-3">Find expertise suited to your occasion.</h2>
-                <div class="pn-divider mb-4"></div>
-                <p class="text-secondary">
-                    Different priests may specialize in different traditional rituals and devotional services. Explore their profiles to find the right fit.
-                </p>
-                <a href="{{ route('priest.index') }}" class="btn btn-pn">
-                    Explore Priests <i class="bi bi-arrow-right ms-2"></i>
-                </a>
-            </div>
-
-            <div class="col-12 col-lg-7">
-                <div class="row row-cols-2 row-cols-sm-3 g-3">
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-fire fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Homam</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-flower1 fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Pooja</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-droplet fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Abhishekam</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-house-heart fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Griha Pooja</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-people fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Marriage Rituals</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="card border border-warning-subtle rounded-4 h-100">
-                            <div class="card-body p-3 p-md-4 text-center">
-                                <i class="bi bi-building fs-3 text-pn-primary"></i>
-                                <h3 class="font-serif h6 text-pn-brown mt-3 mb-0">Temple Poojas</h3>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section> --}}
-
-{{-- ============================================================
-     FINAL CTA
-============================================================ --}}
-{{-- <section class="py-5">
-    <div class="container">
-        <div class="pn-digital rounded-5 overflow-hidden text-white">
-            <div class="p-4 p-md-5 text-center">
-                <i class="bi bi-flower1 display-5 text-warning"></i>
-                <h2 class="font-serif display-6 mt-3">Find someone you can trust with your sacred rituals.</h2>
-                <p class="text-white-50 col-lg-7 mx-auto">
-                    Explore priest profiles, experience, specializations and availability.
-                </p>
-                <a href="{{ route('priest.index') }}" class="btn btn-warning text-dark fw-semibold px-4">
-                    Explore Priests <i class="bi bi-arrow-right ms-2"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</section> --}}
 
 @endsection

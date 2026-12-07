@@ -11,35 +11,6 @@
 
 @php
 
-   
-    $services = [
-        [
-            'image' => 'images/services/poojas.png',
-            'title' => 'Poojas',
-            'subtitle' => 'Book Poojas'
-        ],
-        [
-            'image' => 'images/services/priests.png',
-            'title' => 'Priests',
-            'subtitle' => 'Find Priests'
-        ],
-        [
-            'image' => 'images/services/astrology.png',
-            'title' => 'Astrology',
-            'subtitle' => 'Guidance & More'
-        ],
-        [
-            'image' => 'images/services/store.png',
-            'title' => 'Store',
-            'subtitle' => 'Pooja Samagri'
-        ],
-        [
-            'image' => 'images/services/donations.png',
-            'title' => 'Donations',
-            'subtitle' => 'Support a Cause'
-        ]
-    ];
-
     $astrologyServices = [
         'Horoscope',
         'Kundli',
@@ -109,7 +80,7 @@
 {{--   HERO  --}}
 
 <section class="pn-hero d-flex align-items-center">
-    <div class="container-md py-4">
+    <div class="container-fluid px-4 px-lg-5 py-4">
         <div class="row align-items-center">
             <div class="col-12 col-lg-7">                
 				<span class="small pn-hero-home fw-bold text-uppercase">BRINGING DIVINITY CLOSER TO YOU</span>
@@ -122,10 +93,9 @@
                 </h1>
 
                 <p class="col-lg-10 mb-3 fs-6 text-white">
-                    Discover authentic poojas, trusted priests,
-                    sacred temples and meaningful digital
-                    experiences — all in one place.
-                </p>
+    Discover authentic poojas, trusted priests,<br class="d-none d-xl-block">
+    sacred temples and meaningful digital experiences — all in one place.
+</p>
 
                 {{-- Benefits --}}
                 <div class="d-flex align-items-stretch mt-3">
@@ -151,39 +121,39 @@
                 </div>
 
                 {{-- Quick Navigation --}}
-<div class="row mt-4">
-    <div class="col-12 col-lg-11">
+<div class="row mt-4 mb-1">
+    <div class="col-12 col-lg-9 quick-nav-left">
         <div class="row g-0 warm-cream-background rounded-4 border border-warning overflow-hidden shadow-sm">
 
-            <div class="col text-center py-3 border-end">
+            <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
                     <img src="{{ asset('images/icons/pooja.webp') }}" alt="Pooja"  width="48"  height="48"  alt="Pooja"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Pooja</div>
                 </a>
             </div>
 
-            <div class="col text-center py-3 border-end">
+            <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
                     <img src="{{ asset('images/icons/priest.webp') }}" alt="Priest"  width="48"  height="48"  alt="Priest"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Priest</div>
                 </a>
             </div>
 
-            <div class="col text-center py-3 border-end">
+            <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
                     <img src="{{ asset('images/icons/temple.webp') }}" alt="Priest"  width="48"  height="48"  alt="Temple"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Temple</div>
                 </a>
             </div>
 
-            <div class="col text-center py-3 border-end">
+            <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
                     <img src="{{ asset('images/icons/astrology.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Astrology</div>
                 </a>
             </div>
 
-            <div class="col text-center py-3">
+            <div class="col text-center py-1">
                 <a href="#" class="text-decoration-none text-dark d-block">
                     <img src="{{ asset('images/icons/store.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Store</div>
@@ -200,110 +170,105 @@
     </div>
 </section>
 
+{{-- POPULAR POOJAS --}}
 
-{{--  POPULAR POOJAS --}}
+<section class="py-3">
+    <div class="container-fluid px-4 px-lg-5 py-4">
 
-<section class="py-2">
-    <div class="container py-lg-4">
-        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
-            <div>
-                <h2 class="font-serif fw-semibold text-pn-red display-6 text-pn-brown my-2">
-                    Popular Poojas
-                </h2>
+        {{-- Section Heading --}}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fw-bold text-pn-red mb-0">
+                Popular Poojas
+            </h2>
 
-                
-            </div>
-
-            <a href="{{ route('pooja.index') }}" class="text-pn-primary fw-semibold text-decoration-none">
+            <a href="{{ route('pooja.index') }}"
+               class="text-pn-red fw-semibold text-decoration-none">
                 View All
-
-                <i class="bi bi-arrow-right ms-2"></i>
+                <i class="bi bi-arrow-right ms-1"></i>
             </a>
         </div>
 
-        <div class="row g-4">
+        {{-- Pooja Cards --}}
+        <div class="row g-3">
+
             @forelse($featuredPoojas as $pooja)
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <article class="pn-pooja-card card h-100 border-0 rounded-4 overflow-hidden bg-white">
-                        <img
-                            src="{{ $pooja['image'] ?: asset('images/home/ganapathi.jpg') }}"
-                            class="pn-pooja-image card-img-top"
-                            alt="{{ $pooja['name'] }}"
-                            loading="lazy"
-                        >
 
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="small text-pn-primary fw-semibold">
-                                    {{ $pooja['category'] }}
-                                </span>
+                    <article class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden bg-white">
 
-                                <span class="small">
-                                    @if(isset($pooja['reviews']) && $pooja['reviews'] > 0)
-                                        <i class="bi bi-star-fill text-pn-gold"></i>
-                                        <strong>{{ $pooja['rating'] }}</strong>
+                        {{-- Image --}}
+                        
+                        <div class="position-relative overflow-hidden">
 
-                                        <span class="text-secondary">
-                                            ({{ $pooja['reviews'] }}
-                                            {{ $pooja['reviews'] == 1 ? 'review' : 'reviews' }})
-                                        </span>
-                                    @else
-                                        <span class="text-secondary">
-                                            <i class="bi bi-chat-left-text me-1"></i>
-                                            No reviews yet
-                                        </span>
-                                    @endif
-                                </span>
-                            </div>
+                            <img
+                                src="{{ $pooja['image'] ?: asset('images/home/ganapathi.jpg') }}"
+                                alt="{{ $pooja['name'] }}"
+                                class="img-fluid w-100"
+                                loading="lazy"
+                            >
 
-                            <h5 class="font-serif text-pn-brown fw-semibold">
+                            {{-- Wishlist Icon --}}
+                            <span class="position-absolute top-0 end-0 m-2 rounded-circle bg-dark bg-opacity-50 text-white p-2">
+                                <i class="bi bi-heart fs-6"></i>
+                            </span>
+
+                        </div>
+
+
+                        {{-- Content --}}
+                        <div class="card-body p-3">
+
+                            <h5 class="fw-bold mb-1">
                                 {{ $pooja['name'] }}
                             </h5>
 
-                            <p class="small text-secondary mb-4">
+                            <p class="text-secondary small mb-3">
                                 {{ $pooja['description'] }}
                             </p>
 
-                            <div class="d-flex justify-content-between align-items-end gap-2">
-                                <div>
-                                    <small class="text-secondary d-block">
-                                        From
-                                    </small>
+                            {{-- Price and Details --}}
+                            <div class="d-flex justify-content-between align-items-center">
 
-                                    <strong class="fs-5 text-pn-brown">
-                                        {{ $pooja['price'] }}
+                                <div>
+                                    
+
+                                    <strong class="text-danger fs-5">
+                                        {{ $pooja['price'] }} onwards
                                     </strong>
                                 </div>
 
-                                <div class="text-end">
-                                    <small class="d-block text-secondary mb-2">
-                                        <i class="bi bi-clock me-1"></i>
+                                <a
+                                    href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
+                                    class="btn btn-danger rounded-circle d-flex align-items-center justify-content-center"
+                                    aria-label="View {{ $pooja['name'] }} details"
+                                >
+                                    <i class="bi bi-arrow-right fs-5"></i>
+                                </a>
 
-                                        {{ $pooja['duration'] }}
-                                    </small>
-
-                                    <a
-                                        href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
-                                        class="btn btn-pn btn-sm"
-                                    >
-                                        View Details
-                                    </a>
-                                </div>
                             </div>
+
                         </div>
+
                     </article>
+
                 </div>
+
             @empty
+
                 <div class="col-12">
                     <div class="text-center text-secondary py-4">
                         Popular poojas will be displayed here soon.
                     </div>
                 </div>
+
             @endforelse
+
         </div>
+
     </div>
 </section>
+
 
 
 {{-- ============================================================
@@ -376,16 +341,15 @@
      POPULAR PRIESTS
 ============================================================ --}}
 
-<section class="py-5">
-    <div class="container py-lg-4">
+<section class="py-3">
+    <div class="container-fluid px-4 px-lg-5 py-4">
 	
 	<div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
             <div>
-                <h2 class="font-serif display-6 text-pn-brown my-2">
+                <h2 class="fw-bold text-pn-red mb-0">
                     Our Trusted Priests
                 </h2>
-
-                <div class="pn-divider"></div>
+                
             </div>
 
             <a href="{{ route('priest.index') }}" class="btn btn-pn-outline">
