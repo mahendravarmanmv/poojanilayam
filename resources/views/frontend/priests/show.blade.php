@@ -52,15 +52,7 @@
                     @if($priest['verified'])
 
                         <span
-                            class="position-absolute
-                                   top-0
-                                   start-0
-                                   m-3
-                                   badge
-                                   rounded-pill
-                                   bg-success
-                                   px-3
-                                   py-2"
+                            class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-success px-3 py-2"
                         >
 
                             <i
@@ -127,16 +119,7 @@
                  PROFILE DETAILS
             ================================================== --}}
 
-            <div class="col-12 col-lg-7">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    Priest Profile
-                </span>
+            <div class="col-12 col-lg-7">              
 
 
                 <h1
@@ -243,20 +226,10 @@
                 >
 
                     <span
-                        class="badge
-                               rounded-pill
-                               bg-pn-cream
-                               text-pn-brown
-                               border
-                               border-warning-subtle
-                               px-3
-                               py-2"
+                        class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2"
                     >
 
-                        <i
-                            class="bi bi-award
-                                   text-pn-primary
-                                   me-1"
+                        <i class="bi bi-award text-white me-1"
                         ></i>
 
                         {{ $priest['experience'] }}
@@ -265,19 +238,12 @@
 
 
                     <span
-                        class="badge
-                               rounded-pill
-                               bg-pn-cream
-                               text-pn-brown
-                               border
-                               border-warning-subtle
-                               px-3
-                               py-2"
+                        class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2"
                     >
 
                         <i
                             class="bi bi-mortarboard
-                                   text-pn-primary
+                                   text-white
                                    me-1"
                         ></i>
 
@@ -314,14 +280,7 @@
                         @foreach($priest['languages'] as $language)
 
                             <span
-                                class="badge
-                                       rounded-pill
-                                       bg-white
-                                       text-pn-brown
-                                       border
-                                       border-warning-subtle
-                                       px-3
-                                       py-2"
+                                class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2"
                             >
 
                                 {{ $language }}
@@ -364,14 +323,7 @@
                         )
 
                             <span
-                                class="badge
-                                       rounded-pill
-                                       bg-white
-                                       text-pn-brown
-                                       border
-                                       border-warning-subtle
-                                       px-3
-                                       py-2"
+                                class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2"
                             >
 
                                 {{ $specialization }}

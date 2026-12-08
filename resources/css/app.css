@@ -74,6 +74,9 @@ iframe {
 .text-pn-red {
     color: #880C0A !important;
 }
+.pooja-red-background {
+    background-color: #880C0A !important;;
+}
 /*  Buttons */
 .btn-pn {
     --bs-btn-color: #fff;

@@ -182,7 +182,7 @@
             </h2>
 
             <a href="{{ route('pooja.index') }}"
-               class="text-pn-red fw-semibold text-decoration-none">
+               class="btn btn-pn px-3">
                 View All
                 <i class="bi bi-arrow-right ms-1"></i>
             </a>
@@ -233,17 +233,17 @@
                                 <div>
                                     
 
-                                    <strong class="text-danger fs-5">
+                                    <strong class="text-pn-red fs-5">
                                         {{ $pooja['price'] }} onwards
                                     </strong>
                                 </div>
 
                                 <a
                                     href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
-                                    class="btn btn-danger rounded-circle d-flex align-items-center justify-content-center"
+                                    class="btn pooja-red-background rounded-circle d-flex align-items-center justify-content-center"
                                     aria-label="View {{ $pooja['name'] }} details"
                                 >
-                                    <i class="bi bi-arrow-right fs-5"></i>
+                                    <i class="bi bi-arrow-right text-white fs-5"></i>
                                 </a>
 
                             </div>
@@ -352,7 +352,7 @@
                 
             </div>
 
-            <a href="{{ route('priest.index') }}" class="btn btn-pn-outline">
+            <a href="{{ route('priest.index') }}" class="btn btn-pn px-4">
                 View All Priests
 
                 <i class="bi bi-arrow-right ms-2"></i>
@@ -360,59 +360,76 @@
         </div>	
         
 
-        <div class="row g-4">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
             @forelse($priests as $priest)
-
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <article class="card border border-warning-subtle rounded-4 h-100 text-center p-3">
-                        @if (!empty($priest['image']))
-                            <div class="row g-0 justify-content-center">
-                                <div class="col-5 col-sm-6 col-md-5 col-lg-7 col-xxl-5">
-                                    <div class="ratio ratio-1x1">
-                                        <img
-                                            src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
-                                            class="rounded-circle object-fit-cover"
-                                            alt="{{ $priest['name'] }}"
-                                            loading="lazy"
-                                        >
-                                    </div>
-                                </div>
-                            </div>
-                        @else
-                            <div class="row g-0 justify-content-center">
-                                <div class="col-5 col-sm-6 col-md-5 col-lg-7 col-xxl-5">
-                                    <div
-                                        class="ratio ratio-1x1 rounded-circle bg-pn-cream text-pn-primary"
-                                        aria-label="Priest photo unavailable"
-                                    >
-                                        <div class="d-flex align-items-center justify-content-center">
-                                            <i class="bi bi-person fs-1"></i>
+                <div class="col">
+                    <article class="card border border-warning-subtle rounded-4 shadow-sm h-100 text-center">
+                        <div class="card-body p-4 d-flex flex-column">
+                            {{-- Circular Photo --}}
+                            <div class="row g-0 justify-content-center mb-3">
+                                <div class="col-6 col-md-5 col-lg-7 col-xxl-6">
+                                    <div class="position-relative">
+                                        <div class="ratio ratio-1x1 rounded-circle overflow-hidden border border-4 border-warning-subtle shadow-sm bg-pn-cream">
+                                            @if (!empty($priest['image']))
+                                                <img
+                                                    src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
+                                                    class="object-fit-cover"
+                                                    alt="{{ $priest['name'] }}"
+                                                    loading="lazy"
+                                                >
+                                            @else
+                                                <div class="d-flex align-items-center justify-content-center text-pn-primary" aria-label="Priest photo unavailable">
+                                                    <i class="bi bi-person fs-1"></i>
+                                                </div>
+                                            @endif
                                         </div>
+
+                                        {{-- Verified tick --}}
+                                        <span class="position-absolute bottom-0 end-0 badge rounded-circle bg-success border border-3 border-white p-2 lh-1" title="Verified">
+                                            <i class="bi bi-check-lg"></i>
+                                            <span class="visually-hidden">Verified</span>
+                                        </span>
                                     </div>
                                 </div>
                             </div>
-                        @endif
 
-                        <div class="card-body">
-                            <h5 class="font-serif text-pn-brown">
+                            {{-- Name & Speciality --}}
+                            <h3 class="font-serif h5 text-pn-brown mb-1">
                                 {{ $priest['name'] }}
-                            </h5>
+                            </h3>
 
-                            <p class="small text-secondary mb-2">
+                            <p class="small text-pn-primary fw-semibold mb-3">
                                 {{ $priest['speciality'] }}
                             </p>
 
-                            <span class="badge rounded-pill bg-pn-beige text-pn-primary">
-                                {{ $priest['experience'] }}
-                            </span>
+                            {{-- Experience & Rating --}}
+                            <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
+                                <span class="badge rounded-pill bg-pn-beige text-pn-primary px-3 py-2">
+                                    <i class="bi bi-award me-1"></i> {{ $priest['experience'] }}
+                                </span>
 
-                            <div class="mt-3">
-                                <span class="small">
-                                    <i class="bi bi-star-fill text-pn-gold"></i>
-
-                                    {{ $priest['rating'] ?? '—' }}
+                                <span class="badge rounded-pill bg-light text-secondary border px-3 py-2">
+                                    <i class="bi bi-star-fill text-warning me-1"></i>
+                                    @if ($priest['reviews'] > 0)
+                                        {{ $priest['rating'] }} ({{ $priest['reviews'] }})
+                                    @else
+                                        New
+                                    @endif
                                 </span>
                             </div>
+
+                            {{-- Languages --}}
+                            @if (!empty($priest['languages']))
+                                <p class="small text-secondary mb-3">
+                                    <i class="bi bi-translate text-pn-primary me-1"></i>
+                                    {{ implode(' · ', $priest['languages']) }}
+                                </p>
+                            @endif
+
+                            {{-- Action --}}
+                            <a href="{{ route('priest.show', ['slug' => $priest['slug']]) }}" class="btn btn-pn-outline btn-sm w-100 mt-auto">
+                                View Profile <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
                         </div>
                     </article>
                 </div>
@@ -544,7 +561,7 @@
                 <div class="pn-divider"></div>
             </div>
 
-            <a href="{{ route('store.index') }}" class="btn btn-pn-outline">
+            <a href="{{ route('store.index') }}" class="btn btn-pn px-4">
                 Visit Store
 
                 <i class="bi bi-arrow-right ms-2"></i>

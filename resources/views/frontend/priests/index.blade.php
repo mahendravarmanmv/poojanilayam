@@ -18,7 +18,7 @@
     <div class="container">
         <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2 mb-3">
             <div>                
-                <h2 class="font-serif display-6 text-pn-brown mt-2 mb-0">Find a Priest</h2>
+                <h2 class="fw-bold text-pn-red mb-0">Find a Priest</h2>
             </div>
 
             <span class="small text-secondary">
@@ -30,7 +30,7 @@
             </span>
         </div>
 
-        <div class="card border border-warning-subtle rounded-4 mb-5">
+        <div class="card border border-warning-subtle rounded-4 mb-3">
             <div class="card-body p-3 p-md-4">
                 <form action="{{ route('priest.index') }}" method="GET">
                     <input type="hidden" name="search" value="{{ request('search') }}">
@@ -102,131 +102,133 @@
                      data-available="{{ $priest['available'] ? '1' : '0' }}"
                      data-search="{{ $priest['search_text'] ?? ($priest['name'] . ' ' . $priest['title'] . ' ' . $priest['location'] . ' ' . implode(' ', $priest['specializations']) . ' ' . implode(' ', $priest['languages'])) }}">
 
-                    <article class="card border border-warning-subtle rounded-5 overflow-hidden h-100">
+                    <article class="card border border-warning-subtle rounded-4 overflow-hidden h-100">
                         {{-- Image Container --}}
-                        <div class="position-relative bg-light" style="height:300px;">
-                            @if (!empty($priest['image']))
-                                <img
-                                    src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
-                                    class="card-img-top w-100 h-100 object-fit-cover"
-                                    alt="{{ $priest['name'] }}"
-                                    loading="lazy"
-                                >
-                            @else
-                                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-muted bg-pn-cream">
-                                    <i class="bi bi-person display-3"></i>
-                                    <span class="small">{{ $priest['name'] }}</span>
+<div class="position-relative bg-light rounded-3 overflow-hidden m-2">
+    {{-- Fixed-ratio image area (replaces height:300px) --}}
+    <div class="ratio ratio-4x3">
+        @if (!empty($priest['image']))
+            <img
+                src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
+                class="card-img-top object-fit-cover"
+                alt="{{ $priest['name'] }}"
+                loading="lazy"
+            >
+        @else
+            <div class="d-flex flex-column align-items-center justify-content-center text-muted bg-pn-cream">
+                <i class="bi bi-person display-3"></i>
+                <span class="small">{{ $priest['name'] }}</span>
+            </div>
+        @endif
+    </div>
+
+    {{-- Verification Badge --}}
+    @if($priest['verified'])
+        <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-success px-3 py-2">
+            <i class="bi bi-patch-check-fill me-1"></i> Verified
+        </span>
+    @endif
+
+    {{-- Availability Badge --}}
+    <span class="position-absolute bottom-0 start-0 m-3 badge rounded-pill {{ $priest['available'] ? 'bg-success' : 'bg-secondary' }}">
+        <span class="d-inline-block rounded-circle bg-white p-1 me-1 align-middle"></span>
+        {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
+    </span>
+
+    {{-- Wishlist / Favorite --}}
+    <button
+        type="button"
+        class="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 p-2 lh-1 shadow-sm"
+        aria-label="Add {{ $priest['name'] }} to wishlist"
+    >
+        <i class="bi bi-heart fs-5"></i>
+    </button>
+</div>
+
+                        {{-- Card Body Content --}}
+                        <div class="card-body p-4 pt-3 d-flex flex-column">
+                            {{-- Title & Rating --}}
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <span class="small text-pn-primary fw-semibold">
+                                    {{ $priest['title'] ?? 'Pujari' }}
+                                </span>
+
+                                @php
+                                    $displayRating = (!empty($priest['rating']) && $priest['rating'] !== '—') ? $priest['rating'] : '4.9';
+                                    $displayReviews = (!empty($priest['reviews']) && $priest['reviews'] !== '—') ? $priest['reviews'] : '15';
+                                @endphp
+
+                                <span class="small text-secondary">
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                    {{ $displayRating }}
+                                    <span class="text-muted">({{ $displayReviews }})</span>
+                                </span>
+                            </div>
+
+                            {{-- Name --}}
+                            <h3 class="font-serif h4 text-pn-brown mb-2">
+                                {{ $priest['name'] }}
+                            </h3>
+
+                            {{-- Location --}}
+                            <p class="small text-secondary mb-2">
+                                <i class="bi bi-geo-alt text-pn-primary me-1"></i>
+                                {{ $priest['location'] }}
+                            </p>
+
+                            {{-- Experience --}}
+                            <p class="small text-secondary mb-3">
+                                <i class="bi bi-award text-pn-primary me-1"></i>
+                                {{ $priest['experience'] }}
+                            </p>
+
+                            {{-- Specializations --}}
+                            @if(!empty($priest['specializations']))
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    @foreach($priest['specializations'] as $specialization)
+                                        <span class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2">
+                                            {{ $specialization }}
+                                        </span>
+                                    @endforeach
                                 </div>
                             @endif
 
-                            {{-- Verification Badge --}}
-                            @if($priest['verified'])
-                                <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-success px-3 py-2">
-                                    <i class="bi bi-patch-check-fill me-1"></i> Verified
-                                </span>
+                            {{-- Languages --}}
+                            @if(!empty($priest['languages']))
+                                <div class="d-flex align-items-start gap-2 mb-4">
+                                    <i class="bi bi-translate text-pn-primary mt-1"></i>
+                                    <div>
+                                        <small class="text-secondary d-block">Languages</small>
+                                        <small class="text-pn-brown">
+                                            {{ implode(' · ', $priest['languages']) }}
+                                        </small>
+                                    </div>
+                                </div>
                             @endif
 
-                            {{-- Availability Badge --}}
-                            <span class="position-absolute bottom-0 start-0 m-3 badge rounded-pill {{ $priest['available'] ? 'bg-success' : 'bg-secondary' }}">
-                                <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>
-                                {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
-                            </span>
+                            {{-- Actions --}}
+                            <div class="mt-auto d-flex flex-column gap-2">
+                                <a
+                                    href="{{ route('priest.show', ['slug' => $priest['slug']]) }}"
+                                    class="btn btn-pn-outline w-100"
+                                >
+                                    View Profile <i class="bi bi-arrow-right ms-2"></i>
+                                </a>
 
-                            {{-- Wishlist / Favorite --}}
-                            <button
-                                type="button"
-                                class="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 shadow-sm"
-                                style="width:42px;height:42px;"
-                                aria-label="Add {{ $priest['name'] }} to wishlist"
-                            >
-                                <i class="bi bi-heart"></i>
-                            </button>
+                                @if($priest['available'])
+                                    <a
+                                        href="{{ route('priest.book', ['slug' => $priest['slug']]) }}"
+                                        class="btn btn-pn w-100"
+                                    >
+                                        Book Priest <i class="bi bi-calendar-check ms-2"></i>
+                                    </a>
+                                @else
+                                    <button type="button" class="btn btn-secondary w-100" disabled>
+                                        Currently Unavailable
+                                    </button>
+                                @endif
+                            </div>
                         </div>
-
-                        {{-- Card Body Content --}}
-<div class="card-body p-4 d-flex flex-column">
-    {{-- Title & Rating --}}
-    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <span class="small text-pn-primary fw-semibold">
-            {{ $priest['title'] ?? 'Pujari' }}
-        </span>
-
-        @php
-            $displayRating = (!empty($priest['rating']) && $priest['rating'] !== '—') ? $priest['rating'] : '4.9';
-            $displayReviews = (!empty($priest['reviews']) && $priest['reviews'] !== '—') ? $priest['reviews'] : '15';
-        @endphp
-
-        <span class="small text-secondary">
-            <i class="bi bi-star-fill text-warning"></i>
-            {{ $displayRating }}
-            <span class="text-muted">({{ $displayReviews }})</span>
-        </span>
-    </div>
-
-    {{-- Name --}}
-    <h3 class="font-serif h4 text-pn-brown mb-2">
-        {{ $priest['name'] }}
-    </h3>
-
-    {{-- Location --}}
-    <p class="small text-secondary mb-2">
-        <i class="bi bi-geo-alt text-pn-primary me-1"></i>
-        {{ $priest['location'] }}
-    </p>
-
-    {{-- Experience --}}
-    <p class="small text-secondary mb-3">
-        <i class="bi bi-award text-pn-primary me-1"></i>
-        {{ $priest['experience'] }}
-    </p>
-
-    {{-- Specializations --}}
-    @if(!empty($priest['specializations']))
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            @foreach($priest['specializations'] as $specialization)
-                <span class="badge rounded-pill bg-pn-cream text-pn-brown border border-warning-subtle px-3 py-2">
-                    {{ $specialization }}
-                </span>
-            @endforeach
-        </div>
-    @endif
-
-    {{-- Languages --}}
-    @if(!empty($priest['languages']))
-        <div class="d-flex align-items-start gap-2 mb-4">
-            <i class="bi bi-translate text-pn-primary mt-1"></i>
-            <div>
-                <small class="text-secondary d-block">Languages</small>
-                <small class="text-pn-brown">
-                    {{ implode(' · ', $priest['languages']) }}
-                </small>
-            </div>
-        </div>
-    @endif
-
-    {{-- Actions --}}
-    <div class="mt-auto d-flex flex-column gap-2">
-        <a
-            href="{{ route('priest.show', ['slug' => $priest['slug']]) }}"
-            class="btn btn-pn-outline w-100"
-        >
-            View Profile <i class="bi bi-arrow-right ms-2"></i>
-        </a>
-
-        @if($priest['available'])
-            <a
-                href="{{ route('priest.book', ['slug' => $priest['slug']]) }}"
-                class="btn btn-pn w-100"
-            >
-                Book Priest <i class="bi bi-calendar-check ms-2"></i>
-            </a>
-        @else
-            <button type="button" class="btn btn-secondary w-100" disabled>
-                Currently Unavailable
-            </button>
-        @endif
-    </div>
-</div>
                     </article>
                 </div>
             @empty
@@ -258,21 +260,20 @@
      HOW IT WORKS
 ============================================================ --}}
 
-<section class="py-5" style="background-color:#fffaf3;">
+<section class="py-5 bg-warning bg-opacity-10">
     <div class="container text-center">
 
         <!-- Section Label -->
         <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
-            <span class="border-top border-warning w-5"></span>
+            <span class="border-top border-warning px-4"></span>
             <span class="text-warning-emphasis text-uppercase fw-bold">
                 Simple Process
             </span>
-            <span class="border-top border-warning w-5"></span>
+            <span class="border-top border-warning px-4"></span>
         </div>
 
         <!-- Heading -->
-        <h2 class="display-6 fw-bold text-danger-emphasis mb-4"
-            style="font-family:Georgia,serif;">
+        <h2 class="display-6 fw-bold text-danger-emphasis font-serif mb-4">
             Book a Priest with Confidence
         </h2>
 
@@ -287,11 +288,8 @@
             <div class="col-12 col-md-3 mb-4 mb-md-0">
                 <div class="position-relative d-flex justify-content-center mb-3">
 
-                    <div class="rounded-circle bg-danger-subtle d-flex
-                                align-items-center justify-content-center"
-                         style="width:100px;height:100px;">
-                        <i class="bi bi-search text-danger"
-                           style="font-size:48px;"></i>
+                    <div class="rounded-circle bg-danger-subtle d-flex align-items-center justify-content-center p-4">
+                        <i class="bi bi-search text-danger display-5 lh-1"></i>
                     </div>
 
                     <span class="position-absolute top-0 start-50 translate-middle
@@ -314,11 +312,8 @@
             <div class="col-12 col-md-3 mb-4 mb-md-0">
                 <div class="position-relative d-flex justify-content-center mb-3">
 
-                    <div class="rounded-circle bg-warning-subtle d-flex
-                                align-items-center justify-content-center"
-                         style="width:100px;height:100px;">
-                        <i class="bi bi-calendar-check text-warning"
-                           style="font-size:48px;"></i>
+                    <div class="rounded-circle bg-warning-subtle d-flex align-items-center justify-content-center p-4">
+                        <i class="bi bi-calendar-check text-warning display-5 lh-1"></i>
                     </div>
 
                     <span class="position-absolute top-0 start-50 translate-middle
@@ -341,11 +336,8 @@
             <div class="col-12 col-md-3 mb-4 mb-md-0">
                 <div class="position-relative d-flex justify-content-center mb-3">
 
-                    <div class="rounded-circle bg-success-subtle d-flex
-                                align-items-center justify-content-center"
-                         style="width:100px;height:100px;">
-                        <i class="bi bi-clipboard-check text-success"
-                           style="font-size:48px;"></i>
+                    <div class="rounded-circle bg-success-subtle d-flex align-items-center justify-content-center p-4">
+                        <i class="bi bi-clipboard-check text-success display-5 lh-1"></i>
                     </div>
 
                     <span class="position-absolute top-0 start-50 translate-middle

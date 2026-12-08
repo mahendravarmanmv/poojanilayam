@@ -77,10 +77,24 @@ class HomeController extends Controller
 
         // Reuse the same public visibility rules as PriestController.
         $priests = PujariProfile::query()
+            ->withAvg([
+                'reviews as published_rating' => fn ($query) => $query
+                    ->where('customer_visible', true)
+                    ->whereNotNull('published_at')
+                    ->whereNull('hidden_at')
+                    ->whereIn('status', ['approved', 'published']),
+            ], 'rating')
+            ->withCount([
+                'reviews as published_reviews_count' => fn ($query) => $query
+                    ->where('customer_visible', true)
+                    ->whereNotNull('published_at')
+                    ->whereNull('hidden_at')
+                    ->whereIn('status', ['approved', 'published']),
+            ])
             ->where('is_active', true)
             ->where('profile_status', '!=', 'incomplete')
             ->where('verification_status', 'approved')
-            ->with(['user.profile', 'experiences'])
+            ->with(['user.profile', 'experiences', 'languages.language'])
             ->orderByDesc('experience_years')
             ->orderBy('display_name')
             ->limit(4)
@@ -99,8 +113,17 @@ class HomeController extends Controller
                     'experience' => $priest->experience_years !== null
                         ? $priest->experience_years . '+ Years'
                         : 'Experience not specified',
-                    // The existing PriestController has no real rating data.
-                    'rating' => '—',
+                    'rating' => $priest->published_rating !== null
+                        ? number_format((float) $priest->published_rating, 1)
+                        : '—',
+                    'reviews' => (int) ($priest->published_reviews_count ?? 0),
+                    'languages' => $priest->languages
+                        ->map(fn ($item) => $item->language?->name)
+                        ->filter()
+                        ->values()
+                        ->all(),
+                    // Same slug PriestController uses for priest.show.
+                    'slug' => $priest->display_name,
                     'image' => $profile?->profile_photo,
                 ];
             })
