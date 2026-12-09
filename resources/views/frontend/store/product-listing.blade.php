@@ -10,108 +10,131 @@
 @section('content')
 
 
-{{-- ============================================================
-     PRODUCT LISTING
-============================================================ --}}
+<section class="store-hero d-flex align-items-center">
+    <div class="container-fluid px-3 px-md-4 px-lg-5 position-relative py-3" style="z-index: 1;">
+        <div class="row">
+            <div class="col-12 col-sm-8 col-md-6 col-lg-5 astrology-hero-content text-start">               
 
-<section
-    id="products"
-    class="py-3"
->
-
-    <div class="container">
-
-        {{-- Section Header --}}
-
-        <div
-            class="row
-                   align-items-end
-                   g-3
-                   mb-4"
-        >
-
-            <div class="col-12 col-lg-7">             
-
-
-                <h2
-                    class="font-serif
-                           display-6
-                           text-pn-brown
-                           mt-2
-                           mb-2"
-                >
-
+                <h1 class="font-serif lh-1 fw-semibold text-pn-brown pn-hero-accent mt-0 mb-2">
                     Sacred products for every occasion
+                </h1>
 
-                </h2>
-
-
-                <p
-                    class="text-secondary
-                           mb-0"
-                >
-
-                    Browse our collection of devotional products
-                    and pooja essentials.
-
+                <p class="text-dark fs-6 mb-3">
+                    Bring home divine products and pooja essentials for a more meaningful worship experience.
                 </p>
 
-            </div>
+                <a href="#products" class="btn btn-pn btn-sm px-4 py-2 rounded-3 d-inline-flex align-items-center gap-3">
+                    Explore Collection
+                    <i class="bi bi-arrow-right"></i>
+                </a>
 
-
-            <div class="col-12 col-lg-5">
-
-                <div
-                    class="d-flex
-                           gap-2
-                           justify-content-lg-end"
-                >
-
-                    <button
-                        type="button"
-                        class="btn
-                               btn-pn-outline
-                               d-lg-none"
-                        data-bs-toggle="offcanvas"
-                        data-bs-target="#productFilters"
-                        aria-controls="productFilters"
-                    >
-
-                        <i class="bi bi-funnel me-1"></i>
-
-                        Filters
-
-                    </button>
-
-
-                    <div
-                        class="input-group
-                               flex-grow-1
-                               flex-lg-grow-0"
-                        style="max-width:340px;"
-                    >
-
-                        <span class="input-group-text bg-white">
-
-                            <i class="bi bi-search"></i>
-
-                        </span>
-
-
-                        <input
-                            type="search"
-                            class="form-control"
-                            placeholder="Search products..."
-                            aria-label="Search products"
-                        >
-
+                <div class="d-flex align-items-stretch gap-5 mt-4">
+                    <!-- Quality Assured -->
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check fs-2 pn-hero-accent"></i>
+                        <small class="text-dark lh-sm">Quality<br>Assured</small>
                     </div>
 
+                    <!-- Secure Delivery -->
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-truck fs-2 pn-hero-accent"></i>
+                        <small class="text-dark lh-sm">Secure<br>Delivery</small>
+                    </div>
+
+                    <!-- Trusted Pooja Essentials -->
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-flower2 fs-2 pn-hero-accent"></i>
+                        <small class="text-dark lh-sm">Trusted<br>Pooja Essentials</small>
+                    </div>
                 </div>
 
             </div>
-
         </div>
+    </div>
+</section>
+
+<section class="bg-white border-bottom pb-0 pt-3">
+    <div class="container-fluid px-4 px-lg-5 py-4">
+      <div class="d-flex justify-content-start align-items-start gap-5 overflow-x-auto pb-1">
+
+        <!-- All (active) -->
+        <a href="#" class="text-decoration-none text-center flex-shrink-0 px-1">
+          <div class="d-inline-flex rounded-circle pooja-red-background border border-2 border-danger p-3">
+            <i class="bi bi-grid text-white fs-1 lh-1"></i>
+          </div>
+          <div class="mt-2 fw-bold text-danger-emphasis">
+            <span class="d-inline-block border-bottom border-3 border-danger-emphasis pb-1">All</span>
+          </div>
+        </a>
+		
+		
+
+        <!-- Pooja Essentials -->
+		
+		@php
+		$storeMenuCategories = [
+		[
+		'title' => 'Pooja Essentials',
+		'icon' => 'diya-icon.webp',
+		'alt' => 'Diya'
+		],
+		[
+		'title' => 'Samagri',
+		'icon' => 'samagri-icon.webp',
+		'alt' => 'Pooja Samagri'
+		],
+		[
+		'title' => 'Idols',
+		'icon' => 'idol-icon.webp',
+		'alt' => 'God Idols'
+		],
+		[
+		'title' => 'Pooja Kits',
+		'icon' => 'pooja-kits-icon.webp',
+		'alt' => 'Pooja Kits'
+		],
+		[
+		'title' => 'Home Decor',
+		'icon' => 'home-decor.webp',
+		'alt' => 'Home Decor'
+		],
+		[
+		'title' => 'Books',
+		'icon' => 'books-icon.webp',
+		'alt' => 'Books'
+		]
+		];
+		@endphp
+		
+		@foreach($storeMenuCategories as $category)
+		<a href="#" class="text-decoration-none text-center flex-shrink-0 px-1">
+		<div class="d-inline-flex rounded-circle warm-cream-background border border-2 pooja-red-border p-2">
+			<img src="{{ asset('images/icons/' . $category['icon']) }}"
+				 alt="{{ $category['alt'] }}"
+				 width="65"
+				 height="65"
+				 class="object-fit-contain">
+		</div>
+
+		<div class="mt-2 small fw-medium text-danger-emphasis lh-sm">
+			{{ $category['title'] }}
+		</div>
+		</a>
+		@endforeach
+      </div>
+    </div>
+  </section>
+
+
+{{-- PRODUCT LISTING --}}
+
+<section id="products" class="py-2">
+
+    <div class="container-fluid px-4 px-lg-5 py-4">
+
+        {{-- Section Header --}}
+
+        
 
 
         <div class="row g-4">
@@ -370,72 +393,50 @@
 
             <div class="col-12 col-lg-9">
 
-                <div
-                    class="d-flex
-                           align-items-center
-                           justify-content-between
-                           gap-3
-                           mb-4"
-                >
+                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
 
-                    <small class="text-secondary">
+    {{-- Product Count --}}
+    <div class="text-secondary">
+        Showing <strong>{{ $products->count() }}</strong> products
+    </div>
 
-                        Showing
-                        <strong class="text-pn-brown" data-pn-product-count>
-                            {{ count($products) }}
-                        </strong>
-                        products
+    {{-- Search Products --}}
+    <div class="input-group flex-grow-1" style="max-width:400px;">
 
-                    </small>
+        <span class="input-group-text bg-white">
+            <i class="bi bi-search"></i>
+        </span>
 
+        <input type="search"
+               class="form-control"
+               id="productSearch"
+               placeholder="Search products..."
+               aria-label="Search products">
 
-                    <div class="d-flex align-items-center gap-2">
+    </div>
 
-                        <label
-                            for="sortProducts"
-                            class="small
-                                   text-secondary
-                                   d-none
-                                   d-sm-block"
-                        >
+    {{-- Sort By --}}
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
 
-                            Sort by
+        <label for="sortProducts"
+               class="small text-secondary text-nowrap">
+            Sort by
+        </label>
 
-                        </label>
+        <select id="sortProducts"
+                class="form-select form-select-sm"
+                style="width:180px;">
 
+            <option value="recommended">Recommended</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="newest">Newest</option>
 
-                        <select
-                            id="sortProducts"
-                            class="form-select
-                                   form-select-sm"
-                            style="width:auto;"
-                        >
+        </select>
 
-                            <option selected>
-                                Recommended
-                            </option>
+    </div>
 
-                            <option>
-                                Newest
-                            </option>
-
-                            <option>
-                                Price: Low to High
-                            </option>
-
-                            <option>
-                                Price: High to Low
-                            </option>
-
-                            <option>
-                                Top Rated
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                </div>
+</div>
 
 
                 <div
@@ -477,16 +478,16 @@
                                     class="position-relative"
                                 >
 
-                                    <div class="ratio ratio-1x1">
+								<div class="ratio ratio-16x9">
 
-                                        <img
-                                            src="{{ asset($product['image'] ?: 'images/home/hero.webp') }}"
-                                            class="object-fit-cover"
-                                            alt="{{ $product['name'] }}"
-                                            loading="lazy"
-                                        >
+								<img
+								src="{{ asset($product['image'] ?: 'images/home/hero.webp') }}"
+								class="w-100 h-100 object-fit-cover"
+								alt="{{ $product['name'] }}"
+								loading="lazy"
+								>
 
-                                    </div>
+								</div>
 
 
                                     @if($product['badge'])
@@ -533,12 +534,7 @@
 
                                 {{-- Product Content --}}
 
-                                <div
-                                    class="card-body
-                                           p-4
-                                           d-flex
-                                           flex-column"
-                                >
+                                <div class="card-body p-3 d-flex flex-column">
 
                                     <small
                                         class="text-pn-primary
@@ -655,7 +651,7 @@
                                                        flex-grow-1"
                                             >
 
-                                                View
+                                                View Details
 
                                             </a>
 

@@ -77,6 +77,9 @@ iframe {
 .pooja-red-background {
     background-color: #880C0A !important;;
 }
+.pooja-red-border {
+    border-color: #880C0A !important;;
+}
 /*  Buttons */
 .btn-pn {
     --bs-btn-color: #fff;
@@ -179,6 +182,13 @@ iframe {
 .thankyou-hero {
     min-height: 450px;
     background: url("/images/donations.webp") right -20px / cover no-repeat;
+}
+/* store */
+.store-hero {
+    min-height: 300px;
+    background:
+        url("/images/store.webp") right center / auto 100% no-repeat,
+        linear-gradient(180deg, #fcefdf 0%, #fdf2dc 50%, #fcecd1 100%);
 }
 
 /* Search */
@@ -300,6 +310,24 @@ iframe {
             rgba(252, 240, 215, 0) 90%
         ),
         url("/images/donations.webp")
+        right center /
+        cover
+        no-repeat;
+	}
+	
+	.store-hero {
+    min-height: 360px;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(252, 240, 215, 0.98) 0%,
+            rgba(252, 240, 215, 0.95) 40%,
+            rgba(252, 240, 215, 0.75) 47%,
+            rgba(252, 240, 215, 0.35) 70%,
+            rgba(252, 240, 215, 0) 90%
+        ),
+        url("/images/store.webp")
         right center /
         cover
         no-repeat;

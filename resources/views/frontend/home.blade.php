@@ -127,35 +127,35 @@
 
             <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
-                    <img src="{{ asset('images/icons/pooja.webp') }}" alt="Pooja"  width="48"  height="48"  alt="Pooja"  class="img-fluid">
+                    <img src="{{ asset('images/icons/pooja.webp') }}" alt="Pooja"  width="48"  height="48" class="img-fluid">
                     <div class="small fw-semibold mt-1">Pooja</div>
                 </a>
             </div>
 
             <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
-                    <img src="{{ asset('images/icons/priest.webp') }}" alt="Priest"  width="48"  height="48"  alt="Priest"  class="img-fluid">
+                    <img src="{{ asset('images/icons/priest.webp') }}" alt="Priest"  width="48"  height="48" class="img-fluid">
                     <div class="small fw-semibold mt-1">Priest</div>
                 </a>
             </div>
 
             <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
-                    <img src="{{ asset('images/icons/temple.webp') }}" alt="Priest"  width="48"  height="48"  alt="Temple"  class="img-fluid">
+                    <img src="{{ asset('images/icons/temple.webp') }}" width="48"  height="48"  alt="Temple"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Temple</div>
                 </a>
             </div>
 
             <div class="col text-center py-1 border-end">
                 <a href="#" class="text-decoration-none text-dark d-block">
-                    <img src="{{ asset('images/icons/astrology.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
+                    <img src="{{ asset('images/icons/astrology.webp') }}" width="48"  height="48"  alt="Astrology"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Astrology</div>
                 </a>
             </div>
 
             <div class="col text-center py-1">
                 <a href="#" class="text-decoration-none text-dark d-block">
-                    <img src="{{ asset('images/icons/store.webp') }}" alt="Priest"  width="48"  height="48"  alt="Astrology"  class="img-fluid">
+                    <img src="{{ asset('images/icons/store.webp') }}" width="48"  height="48"  alt="Store"  class="img-fluid">
                     <div class="small fw-semibold mt-1">Store</div>
                 </a>
             </div>
