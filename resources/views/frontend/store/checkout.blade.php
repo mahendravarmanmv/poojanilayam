@@ -1,462 +1,270 @@
-@extends('layouts.app')
+@extends('frontend.store.layout')
 
-@section('title', 'Checkout | Pooja Go')
-@section('meta_description', 'Complete your Pooja Go order with secure checkout and delivery details.')
+@section('title', 'Checkout | Pooja Go Store')
 
-@section('content')
-{{-- Breadcrumb --}}
-<section class="bg-pn-cream border-bottom">
-    <div class="container py-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-pn-primary">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('store.index') }}" class="text-pn-primary">Store</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('store.cart') }}" class="text-pn-primary">Cart</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Checkout</li>
-            </ol>
-        </nav>
+@push('head')<meta name="robots" content="noindex">@endpush
+
+@php
+    $money = fn ($amount) => $cart['currency_symbol'] . number_format((float) $amount, 2);
+    $selectedServiceable = $serviceability['serviceable'] ?? false;
+    $defaultMethod = old('payment_method', $paymentOptions['online'] ? 'cashfree' : ($paymentOptions['cod'] ? 'cod' : null));
+    $noAddresses = $addresses->isEmpty();
+@endphp
+
+@section('store')
+<div class="container py-4 py-lg-5">
+    <div class="st-steps mb-4" aria-label="Checkout progress">
+        <a href="{{ route('store.cart') }}" class="st-step is-done text-reset"><span class="st-step-dot"><i class="bi bi-check" aria-hidden="true"></i></span> Cart</a>
+        <span class="st-step-line" aria-hidden="true"></span>
+        <span class="st-step is-current" aria-current="step"><span class="st-step-dot">2</span> Address & payment</span>
+        <span class="st-step-line" aria-hidden="true"></span>
+        <span class="st-step"><span class="st-step-dot">3</span> Confirmation</span>
     </div>
-</section>
 
-{{-- Checkout Header --}}
-<section class="bg-pn-cream py-5">
-    <div class="container">
-        <div class="row">
-            <div class="col-12 col-lg-8">
-                <span class="small text-pn-gold fw-semibold text-uppercase">Secure Checkout</span>
-                <h1 class="font-serif display-4 text-pn-brown mt-2 mb-3">Complete your order</h1>
-                <p class="lead text-secondary mb-0">Confirm your contact details, delivery address and order before proceeding to payment.</p>
-            </div>
-        </div>
-    </div>
-</section>
+    <form method="post" action="{{ route('store.checkout.store') }}" id="checkoutForm" novalidate>
+        @csrf
+        <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+        <input type="hidden" name="expected_total" value="{{ number_format($cart['total'], 2, '.', '') }}">
 
-{{-- Checkout Progress --}}
-<section class="py-4 border-bottom">
-    <div class="container">
-        <div class="d-flex align-items-center justify-content-center">
-            <div class="d-flex align-items-center gap-2">
-                <span class="rounded-circle bg-pn-primary text-white d-inline-flex align-items-center justify-content-center p-2 lh-1">
-                    <i class="bi bi-check fs-6"></i>
-                </span>
-                <small class="fw-semibold text-pn-primary d-none d-sm-inline">Cart</small>
-            </div>
-            <div class="bg-pn-primary mx-2 mx-sm-3 p-0 border-top border-2" role="separator"></div>
-
-            <div class="d-flex align-items-center gap-2">
-                <span class="rounded-circle bg-pn-primary text-white d-inline-flex align-items-center justify-content-center px-2 py-1 small lh-1">2</span>
-                <small class="fw-semibold text-pn-primary d-none d-sm-inline">Checkout</small>
-            </div>
-            <div class="bg-secondary-subtle mx-2 mx-sm-3 p-0 border-top border-2" role="separator"></div>
-
-            <div class="d-flex align-items-center gap-2">
-                <span class="rounded-circle border border-secondary text-secondary d-inline-flex align-items-center justify-content-center px-2 py-1 small lh-1">3</span>
-                <small class="text-secondary d-none d-sm-inline">Payment</small>
-            </div>
-        </div>
-    </div>
-</section>
-
-{{-- Checkout Content --}}
-<section class="py-5">
-    <div class="container">
-        <form action="{{ route('store.checkout.store') }}" method="POST" id="checkoutForm">
-            @csrf
-
-            @if ($errors->any())
-                <div class="alert alert-danger" role="alert">
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
-            @endif
-
-            <div class="row g-4 g-xl-5">
-                {{-- LEFT — CUSTOMER & DELIVERY --}}
-                <div class="col-12 col-lg-7">
-                    {{-- Contact Information --}}
-                    <div class="card border border-warning-subtle rounded-5 mb-4">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
-                                <div>
-                                    <span class="small text-pn-gold fw-semibold text-uppercase">Step 1</span>
-                                    <h2 class="font-serif h3 text-pn-brown mt-1 mb-1">Contact Information</h2>
-                                    <p class="small text-secondary mb-0">Enter the details we can use for order communication.</p>
-                                </div>
-                                <i class="bi bi-person-circle text-pn-primary fs-3"></i>
-                            </div>
-
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <label for="customerName" class="form-label small fw-semibold text-pn-brown">Full Name <span class="text-danger">*</span></label>
-                                    <input type="text" id="customerName" name="name" class="form-control form-control-lg" value="{{ $customer['name'] }}" placeholder="Enter your full name" autocomplete="name" required>
-                                </div>
-                                <div class="col-12 col-sm-6">
-                                    <label for="customerEmail" class="form-label small fw-semibold text-pn-brown">Email Address <span class="text-danger">*</span></label>
-                                    <input type="email" id="customerEmail" name="email" class="form-control form-control-lg" value="{{ $customer['email'] }}" placeholder="you@example.com" autocomplete="email" required>
-                                </div>
-                                <div class="col-12 col-sm-6">
-                                    <label for="customerPhone" class="form-label small fw-semibold text-pn-brown">Mobile Number <span class="text-danger">*</span></label>
-                                    <div class="input-group input-group-lg">
-                                        <span class="input-group-text">+91</span>
-                                        <input type="tel" id="customerPhone" name="phone" class="form-control" value="{{ $customer['phone'] }}" placeholder="Enter mobile number" autocomplete="tel" required>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                {{-- Address --}}
+                <section class="st-card p-3 p-md-4 mb-4" aria-labelledby="addressHeading">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h1 class="st-title h4 mb-0" id="addressHeading"><span class="st-muted fs-6 me-2">1</span>Delivery address</h1>
+                        <button class="btn btn-sm st-btn st-btn-outline" type="button" data-bs-toggle="collapse" data-bs-target="#newAddress" aria-expanded="{{ $noAddresses ? 'true' : 'false' }}" aria-controls="newAddress">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add address
+                        </button>
                     </div>
 
-                    {{-- Delivery Address --}}
-                    <div class="card border border-warning-subtle rounded-5 mb-4">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
-                                <div>
-                                    <span class="small text-pn-gold fw-semibold text-uppercase">Step 2</span>
-                                    <h2 class="font-serif h3 text-pn-brown mt-1 mb-1">Delivery Address</h2>
-                                    <p class="small text-secondary mb-0">Where should we deliver your order?</p>
-                                </div>
-                                <i class="bi bi-geo-alt text-pn-primary fs-3"></i>
-                            </div>
-
-                            @foreach($addresses as $address)
-                                <div class="mb-4">
-                                    <label for="address{{ $address['id'] }}"
-                                           class="checkout-address-option border border-warning-subtle rounded-4 p-4 w-100 text-start d-block"
-                                           style="cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease;">
-                                        <input type="radio"
-                                               class="form-check-input checkout-address-radio"
-                                               name="delivery_address"
-                                               required
-                                               id="address{{ $address['id'] }}"
-                                               value="{{ $address['id'] }}"
-                                               @checked($address['selected'])
-                                               style="float: right; margin-left: 1rem;">
-                                        <div class="d-flex align-items-start gap-3">
-                                            <div class="rounded-circle bg-pn-cream text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0 p-3">
-                                                <i class="bi bi-house fs-5"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex align-items-center flex-wrap gap-2">
-                                                    <strong class="text-pn-brown">{{ $address['type'] }}</strong>
-                                                    <span class="badge bg-success-subtle text-success rounded-pill checkout-address-selected-badge {{ $address['selected'] ? '' : 'd-none' }}">Selected</span>
-                                                </div>
-                                                <div class="mt-2">
-                                                    <strong class="d-block small text-pn-brown">{{ $address['name'] }}</strong>
-                                                    <small class="text-secondary d-block">{{ $address['phone'] }}</small>
-                                                    <small class="text-secondary d-block mt-1">{{ $address['address'] }}</small>
-                                                    <small class="text-secondary">{{ $address['city'] }}, {{ $address['state'] }} - {{ $address['pincode'] }}</small>
-                                                </div>
-                                            </div>
-                                        </div>
+                    @if ($noAddresses)
+                        <p class="st-muted small">Add the address where you would like your order delivered.</p>
+                    @else
+                        <div class="row g-3" role="radiogroup" aria-labelledby="addressHeading">
+                            @foreach ($addresses as $address)
+                                <div class="col-md-6">
+                                    <label class="st-option {{ $address['serviceable'] ? '' : 'is-disabled' }}">
+                                        <input class="form-check-input" type="radio" name="delivery_address" value="{{ $address['id'] }}" data-address-url="{{ $address['url'] }}" @checked($address['selected']) @disabled(! $address['serviceable'])>
+                                        <span class="d-flex justify-content-between align-items-start gap-2">
+                                            <strong>{{ $address['name'] }}</strong>
+                                            <span class="badge rounded-pill text-bg-light border">{{ $address['type'] }}</span>
+                                        </span>
+                                        <span class="d-block small st-muted mt-1">{{ $address['line'] }}</span>
+                                        <span class="d-block small st-muted">{{ $address['city'] }}, {{ $address['state'] }} {{ $address['pincode'] }}</span>
+                                        <span class="d-block small mt-1">{{ $address['phone'] }}</span>
+                                        @unless ($address['serviceable'])
+                                            <span class="d-block small text-danger mt-2">{{ $address['serviceability_message'] }}</span>
+                                        @endunless
                                     </label>
                                 </div>
                             @endforeach
+                        </div>
+                    @endif
 
-                            <button type="button" class="btn btn-pn-outline w-100" data-bs-toggle="collapse" data-bs-target="#newAddressForm" aria-expanded="false" aria-controls="newAddressForm">
-                                <i class="bi bi-plus-circle me-2"></i> Add New Address
-                            </button>
-
-                            <div class="collapse mt-4" id="newAddressForm">
-                                <div class="border border-warning-subtle rounded-4 bg-pn-cream p-4">
-                                    <h3 class="font-serif h4 text-pn-brown mb-4">Add New Address</h3>
-                                    <div class="row g-3">
-                                        <div class="col-12">
-                                            <label for="newAddressName" class="form-label small fw-semibold">Address Name</label>
-                                            <input type="text" id="newAddressName" class="form-control" placeholder="Home / Office">
+                    {{-- New address --}}
+                    <div class="collapse {{ $noAddresses ? 'show' : '' }} mt-4" id="newAddress">
+                        <div class="border rounded-3 p-3 p-md-4 bg-light-subtle" data-address-form>
+                            <h2 class="h6 fw-semibold mb-3">New address</h2>
+                            <div class="alert alert-danger small d-none" data-address-error role="alert"></div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="addrName" class="form-label small fw-semibold">Full name</label>
+                                    <input type="text" id="addrName" data-field="name" class="form-control" value="{{ $customer['name'] }}" autocomplete="name" maxlength="150">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="addrPhone" class="form-label small fw-semibold">Mobile number</label>
+                                    <input type="tel" id="addrPhone" data-field="phone" class="form-control" value="{{ $customer['phone'] }}" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile">
+                                </div>
+                                <div class="col-12">
+                                    <label for="addrLine1" class="form-label small fw-semibold">House / flat, street</label>
+                                    <input type="text" id="addrLine1" data-field="address_line_1" class="form-control" autocomplete="address-line1" maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="addrLine2" class="form-label small fw-semibold">Area / locality <span class="st-muted fw-normal">(optional)</span></label>
+                                    <input type="text" id="addrLine2" data-field="address_line_2" class="form-control" autocomplete="address-line2" maxlength="255">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="addrLandmark" class="form-label small fw-semibold">Landmark <span class="st-muted fw-normal">(optional)</span></label>
+                                    <input type="text" id="addrLandmark" data-field="landmark" class="form-control" maxlength="255">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="addrPincode" class="form-label small fw-semibold">Pincode</label>
+                                    <input type="text" id="addrPincode" data-field="postal_code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="postal-code">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="addrCity" class="form-label small fw-semibold">City</label>
+                                    <input type="text" id="addrCity" data-field="city" class="form-control" autocomplete="address-level2" maxlength="100">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="addrState" class="form-label small fw-semibold">State</label>
+                                    <select id="addrState" data-field="state" class="form-select" autocomplete="address-level1">
+                                        <option value="">Choose…</option>
+                                        @foreach ($states as $state)<option>{{ $state }}</option>@endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <span class="form-label small fw-semibold d-block">Save as</span>
+                                    @foreach (['home' => 'Home', 'office' => 'Office', 'other' => 'Other'] as $value => $label)
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="new_address_type" id="type-{{ $value }}" value="{{ $value }}" @checked($value === 'home')>
+                                            <label class="form-check-label" for="type-{{ $value }}">{{ $label }}</label>
                                         </div>
-                                        <div class="col-12">
-                                            <label for="newAddressLine" class="form-label small fw-semibold">Address</label>
-                                            <textarea id="newAddressLine" class="form-control" rows="3" placeholder="House / Flat number, street, area"></textarea>
-                                        </div>
-                                        <div class="col-12 col-sm-6">
-                                            <label for="newAddressCity" class="form-label small fw-semibold">City</label>
-                                            <input type="text" id="newAddressCity" class="form-control" placeholder="City">
-                                        </div>
-                                        <div class="col-12 col-sm-6">
-                                            <label for="newAddressState" class="form-label small fw-semibold">State</label>
-                                            <select id="newAddressState" class="form-select">
-                                                <option selected>Select State</option>
-                                                <option>Telangana</option>
-                                                <option>Andhra Pradesh</option>
-                                                <option>Karnataka</option>
-                                                <option>Tamil Nadu</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-12 col-sm-6">
-                                            <label for="newAddressPincode" class="form-label small fw-semibold">Pincode</label>
-                                            <input type="text" id="newAddressPincode" class="form-control" placeholder="Pincode" inputmode="numeric">
-                                        </div>
-                                        <div class="col-12 col-sm-6">
-                                            <label for="newAddressPhone" class="form-label small fw-semibold">Contact Number</label>
-                                            <input type="tel" id="newAddressPhone" class="form-control" placeholder="Mobile number">
-                                        </div>
-                                        <div class="col-12">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="saveAddress">
-                                                <label class="form-check-label small" for="saveAddress">Save this address for future orders</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-12">
-                                            <div id="checkoutAddressMessage" class="alert d-none mb-3" role="alert"></div>
-                                            <button type="button" class="btn btn-pn" id="saveCheckoutAddressButton" data-url="{{ route('store.checkout.address.store') }}">Save Address</button>
-                                        </div>
-                                    </div>
+                                    @endforeach
                                 </div>
                             </div>
+                            <button type="button" class="btn st-btn st-btn-primary mt-4" data-save-address data-url="{{ route('store.checkout.address.store') }}">Save and deliver here</button>
                         </div>
                     </div>
+                </section>
 
-                    {{-- Delivery Information --}}
-                    <div class="card border border-warning-subtle rounded-5 mb-4">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="d-flex align-items-start gap-3">
-                                <div class="rounded-circle bg-pn-cream text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0 p-3">
-                                    <i class="bi bi-truck fs-5"></i>
+                {{-- Payment --}}
+                <section class="st-card p-3 p-md-4 mb-4" aria-labelledby="paymentHeading">
+                    <h2 class="st-title h4 mb-3" id="paymentHeading"><span class="st-muted fs-6 me-2">2</span>Payment method</h2>
+                    @if (! $paymentOptions['online'] && ! $paymentOptions['cod'])
+                        <div class="alert alert-warning mb-0">Payments are temporarily unavailable. Please try again later or contact support.</div>
+                    @else
+                        <div class="row g-3" role="radiogroup" aria-labelledby="paymentHeading">
+                            @if ($paymentOptions['online'])
+                                <div class="col-md-6">
+                                    <label class="st-option">
+                                        <input class="form-check-input" type="radio" name="payment_method" value="cashfree" @checked($defaultMethod === 'cashfree')>
+                                        <strong class="d-block">Pay online</strong>
+                                        <span class="small st-muted">UPI, cards, net banking and wallets via Cashfree</span>
+                                        <span class="d-block mt-2 st-text-gold"><i class="bi bi-phone me-1"></i><i class="bi bi-credit-card me-1"></i><i class="bi bi-bank"></i></span>
+                                    </label>
                                 </div>
-                                <div>
-                                    <h2 class="font-serif h4 text-pn-brown mb-1">Delivery Information</h2>
-                                    <p class="small text-secondary mb-3">Delivery availability and charges will be confirmed based on your delivery location.</p>
-                                    <div class="alert alert-success rounded-4 mb-0">
-                                        <div class="d-flex align-items-start gap-2">
-                                            <i class="bi bi-check-circle-fill"></i>
-                                            <small>Estimated delivery details will be displayed once the delivery address is confirmed.</small>
-                                        </div>
-                                    </div>
-                                </div>
+                            @endif
+                            <div class="col-md-6">
+                                <label class="st-option {{ $paymentOptions['cod'] ? '' : 'is-disabled' }}">
+                                    <input class="form-check-input" type="radio" name="payment_method" value="cod" @checked($defaultMethod === 'cod') @disabled(! $paymentOptions['cod'])>
+                                    <strong class="d-block">Cash on delivery</strong>
+                                    <span class="small st-muted">{{ $paymentOptions['cod'] ? 'Pay in cash or UPI when your order arrives' : 'Not available for this address' }}</span>
+                                </label>
                             </div>
                         </div>
+                    @endif
+
+                    <div class="mt-4">
+                        <label for="orderNotes" class="form-label small fw-semibold">Delivery instructions <span class="st-muted fw-normal">(optional)</span></label>
+                        <textarea id="orderNotes" name="order_notes" class="form-control" rows="2" maxlength="1000" placeholder="For example: call before delivery">{{ old('order_notes') }}</textarea>
                     </div>
-
-                    {{-- Order Notes --}}
-                    <div class="card border border-warning-subtle rounded-5">
-                        <div class="card-body p-4 p-md-5">
-                            <h2 class="font-serif h4 text-pn-brown mb-3">Order Notes</h2>
-                            <p class="small text-secondary">Optional instructions for your order.</p>
-                            <textarea class="form-control" rows="4" name="order_notes" maxlength="2000" placeholder="Add any special instructions...">{{ old('order_notes') }}</textarea>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- RIGHT — ORDER SUMMARY --}}
-                <div class="col-12 col-lg-5">
-                    <aside class="card border border-warning-subtle rounded-5 sticky-lg-top top-0 pt-lg-5">
-                        <div class="card-body p-4 p-md-5">
-                            <h2 class="font-serif h3 text-pn-brown mb-4">Your Order</h2>
-
-                            <div class="vstack gap-3 mb-4">
-                                @foreach($cartItems as $item)
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="position-relative flex-shrink-0">
-                                            <div class="rounded-3 overflow-hidden ratio ratio-1x1 w-auto" style="width: 4rem;">
-                                                <img src="{{ !empty($item['image']) && \Illuminate\Support\Str::startsWith($item['image'], ['http://', 'https://']) ? $item['image'] : asset($item['image'] ?: 'images/home/hero.webp') }}" class="w-100 h-100 object-fit-cover" alt="{{ $item['name'] }}" loading="lazy">
-                                            </div>
-                                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
-                                                {{ $item['quantity'] }}
-                                            </span>
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <strong class="d-block small text-pn-brown">{{ $item['name'] }}</strong>
-                                            <small class="text-secondary">{{ $item['category'] }}</small>
-                                        </div>
-                                        <strong class="small text-pn-brown">{{ $currencySymbol }}{{ number_format($item['price'] * $item['quantity'], 2) }}</strong>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                            <hr class="border-warning-subtle">
-
-                            <div class="d-flex justify-content-between gap-3 mb-3">
-                                <span class="text-secondary">Subtotal</span>
-                                <strong class="text-pn-brown">{{ $currencySymbol }}{{ number_format($subtotal, 2) }}</strong>
-                            </div>
-                            <div class="d-flex justify-content-between gap-3 mb-3">
-                                <span class="text-secondary">Discount</span>
-                                <strong class="text-success">- {{ $currencySymbol }}{{ number_format($discount, 2) }}</strong>
-                            </div>
-                            <div class="d-flex justify-content-between gap-3 mb-3">
-                                <span class="text-secondary">Delivery</span>
-                                <span class="text-success">FREE</span>
-                            </div>
-                            <div class="d-flex justify-content-between gap-3 mb-3">
-                                <span class="text-secondary">Taxes</span>
-                                <span class="text-secondary">{{ $currencySymbol }}{{ number_format($tax, 2) }}</span>
-                            </div>
-
-                            <hr class="border-warning-subtle">
-
-                            <div class="d-flex align-items-center justify-content-between gap-3 py-2 mb-4">
-                                <strong class="font-serif h4 text-pn-brown mb-0">Order Total</strong>
-                                <strong class="fs-3 text-pn-primary">{{ $currencySymbol }}{{ number_format($total, 2) }}</strong>
-                            </div>
-
-                            <div class="mb-4">
-                                <label for="checkoutCoupon" class="form-label small fw-semibold text-pn-brown">Coupon Code</label>
-                                <div class="input-group">
-                                    <input type="text" id="checkoutCoupon" class="form-control" placeholder="Enter coupon code">
-                                    <button type="button" class="btn btn-outline-secondary">Apply</button>
-                                </div>
-                            </div>
-
-                            <div class="d-grid">
-                                <button type="submit" form="checkoutForm" class="btn btn-pn btn-lg">
-                                    Continue to Payment
-                                    <i class="bi bi-arrow-right ms-2"></i>
-                                </button>
-                            </div>
-
-                            <div class="border border-warning-subtle rounded-4 bg-pn-cream p-3 mt-4">
-                                <div class="d-flex align-items-start gap-2">
-                                    <i class="bi bi-shield-lock text-pn-primary fs-5"></i>
-                                    <div>
-                                        <strong class="small d-block text-pn-brown">Secure Checkout</strong>
-                                        <small class="text-secondary">Your information is protected during checkout.</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </aside>
-                </div>
-            </div>
-        </form>
-    </div>
-</section>
-
-{{-- Checkout Features / Information --}}
-<section class="py-5 bg-pn-cream">
-    <div class="container">
-        <div class="row row-cols-1 row-cols-md-3 g-4">
-            <div class="col">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="rounded-circle bg-white text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0 p-3">
-                        <i class="bi bi-shield-check fs-5"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-pn-brown">Secure Checkout</strong>
-                        <small class="text-secondary">Your checkout information is handled securely.</small>
-                    </div>
-                </div>
+                </section>
             </div>
 
-            <div class="col">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="rounded-circle bg-white text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0 p-3">
-                        <i class="bi bi-truck fs-5"></i>
+            {{-- Summary --}}
+            <div class="col-lg-4">
+                <aside class="st-card st-summary p-4" aria-label="Order summary">
+                    <h2 class="st-title h5 mb-3">Order summary</h2>
+                    <ul class="list-unstyled mb-3">
+                        @foreach ($cart['lines'] as $line)
+                            <li class="d-flex gap-3 align-items-center mb-3">
+                                <span class="st-line-thumb st-thumb-sm position-relative flex-shrink-0">
+                                    @if ($line['image'])<img src="{{ asset($line['image']) }}" alt="" width="56" height="56" loading="lazy">@endif
+                                </span>
+                                <span class="flex-grow-1 small min-w-0">
+                                    <span class="d-block text-truncate fw-semibold">{{ $line['name'] }}</span>
+                                    <span class="st-muted">Qty {{ $line['quantity'] }}</span>
+                                </span>
+                                <span class="small fw-semibold text-nowrap">{{ $money($line['line_subtotal']) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <hr class="st-divider">
+                    <div class="st-summary-row"><span class="st-muted">Subtotal</span><span>{{ $money($cart['subtotal']) }}</span></div>
+                    @if ($cart['tax'] > 0)
+                        <div class="st-summary-row"><span class="st-muted">Tax{{ $cart['tax_labels'] ? ' (' . implode(', ', array_keys($cart['tax_labels'])) . ')' : '' }}</span><span>{{ $money($cart['tax']) }}</span></div>
+                    @endif
+                    <div class="st-summary-row">
+                        <span class="st-muted">Delivery{{ $serviceability ? ' to ' . $serviceability['pincode'] : '' }}</span>
+                        <span>{{ $cart['shipping'] > 0 ? $money($cart['shipping']) : 'Free' }}</span>
                     </div>
-                    <div>
-                        <strong class="d-block text-pn-brown">Reliable Delivery</strong>
-                        <small class="text-secondary">Delivery details are confirmed before payment.</small>
+                    @if ($selectedServiceable)
+                        @php [$dMin, $dMax] = $serviceability['days']; @endphp
+                        <p class="small st-success mb-0 text-success"><i class="bi bi-truck me-1" aria-hidden="true"></i>Arrives by {{ now()->addWeekdays($dMax)->format('D, d M') }}</p>
+                    @endif
+                    <div class="st-summary-total">
+                        <span class="fw-semibold">Total</span>
+                        <span class="st-amount">{{ $money($cart['total']) }}</span>
                     </div>
-                </div>
-            </div>
 
-            <div class="col">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="rounded-circle bg-white text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0 p-3">
-                        <i class="bi bi-headset fs-5"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-pn-brown">Need Help?</strong>
-                        <small class="text-secondary">Customer support can assist with your shopping experience.</small>
-                    </div>
-                </div>
+                    <button type="submit" class="btn st-btn st-btn-primary w-100 mt-4" data-place-order @disabled($noAddresses || ! $selectedServiceable || (! $paymentOptions['online'] && ! $paymentOptions['cod']))>
+                        <span data-label-online @class(['d-none' => $defaultMethod !== 'cashfree'])>Pay {{ $money($cart['total']) }} securely</span>
+                        <span data-label-cod @class(['d-none' => $defaultMethod === 'cashfree'])>Place order</span>
+                    </button>
+                    @if ($noAddresses)
+                        <p class="small st-muted text-center mt-2 mb-0">Add a delivery address to continue.</p>
+                    @elseif (! $selectedServiceable)
+                        <p class="small text-danger text-center mt-2 mb-0">{{ $serviceability['message'] ?? 'Choose an address we deliver to.' }}</p>
+                    @endif
+                    <p class="small st-muted text-center mt-3 mb-0">By placing your order you agree to our <a href="{{ route('refund') }}" class="st-text-maroon">refund policy</a>.</p>
+                </aside>
             </div>
         </div>
-    </div>
-</section>
+    </form>
+</div>
+@endsection
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // Keep the selected address card and its badge in sync with the actual radio input.
-    const addressRadios = document.querySelectorAll('input[name="delivery_address"]');
-    const updateSelectedAddress = () => {
-        addressRadios.forEach((radio) => {
-            const label = document.querySelector('label[for="' + radio.id + '"]');
-            if (!label) return;
+(() => {
+    const form = document.getElementById('checkoutForm');
+    if (!form) return;
 
-            label.style.borderColor = radio.checked ? 'var(--bs-primary, #a9472d)' : '';
-            label.style.boxShadow = radio.checked ? '0 0 0 2px rgba(169, 71, 45, 0.12)' : '';
+    // Choosing another address reloads totals for that pincode.
+    form.querySelectorAll('input[name="delivery_address"]').forEach(input => {
+        input.addEventListener('change', () => { window.location.href = input.dataset.addressUrl; });
+    });
 
-            const badge = label.querySelector('.checkout-address-selected-badge');
-            if (badge) badge.classList.toggle('d-none', !radio.checked);
+    form.querySelectorAll('input[name="payment_method"]').forEach(input => {
+        input.addEventListener('change', () => {
+            const online = input.value === 'cashfree';
+            form.querySelector('[data-label-online]')?.classList.toggle('d-none', !online);
+            form.querySelector('[data-label-cod]')?.classList.toggle('d-none', online);
         });
-    };
+    });
 
-    addressRadios.forEach((radio) => radio.addEventListener('change', updateSelectedAddress));
-    updateSelectedAddress();
-
-    const saveButton = document.getElementById('saveCheckoutAddressButton');
-    if (!saveButton) return;
-
-    const messageBox = document.getElementById('checkoutAddressMessage');
-    const showMessage = (message, type = 'danger') => {
-        messageBox.textContent = message;
-        messageBox.className = 'alert alert-' + type + ' mb-3';
-    };
-
-    saveButton.addEventListener('click', async function () {
-        const addressType = document.getElementById('newAddressName').value.trim();
-        const addressLine = document.getElementById('newAddressLine').value.trim();
-        const city = document.getElementById('newAddressCity').value.trim();
-        const state = document.getElementById('newAddressState').value.trim();
-        const pincode = document.getElementById('newAddressPincode').value.trim();
-        const phone = document.getElementById('newAddressPhone').value.trim();
-        const customerName = document.getElementById('customerName').value.trim();
-
-        if (!addressType || !addressLine || !city || !state || state === 'Select State' || !pincode || !phone || !customerName) {
-            showMessage('Please fill in Address Name, Address, City, State, Pincode, Contact Number, and Full Name before saving.');
+    // One submit only.
+    form.addEventListener('submit', event => {
+        const button = form.querySelector('[data-place-order]');
+        if (!form.querySelector('input[name="payment_method"]:checked')) {
+            event.preventDefault();
+            alert('Please choose a payment method.');
             return;
         }
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border st-spinner me-2" aria-hidden="true"></span>Placing your order…';
+    });
 
-        saveButton.disabled = true;
-        const originalText = saveButton.textContent;
-        saveButton.textContent = 'Saving...';
-
+    // Save a new address.
+    const box = form.querySelector('[data-address-form]');
+    box?.querySelector('[data-save-address]')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const error = box.querySelector('[data-address-error]');
+        const payload = { address_type: form.querySelector('input[name="new_address_type"]:checked')?.value || 'home' };
+        box.querySelectorAll('[data-field]').forEach(el => { payload[el.dataset.field] = el.value.trim(); el.classList.remove('is-invalid'); });
+        error.classList.add('d-none');
+        button.disabled = true;
         try {
-            const csrfInput = document.querySelector('#checkoutForm input[name="_token"]');
-            const response = await fetch(saveButton.dataset.url, {
+            const response = await fetch(button.dataset.url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfInput ? csrfInput.value : ''
-                },
-                body: JSON.stringify({
-                    address_type: addressType,
-                    address_line_1: addressLine,
-                    city: city,
-                    state: state,
-                    postal_code: pincode,
-                    phone: phone,
-                    name: customerName,
-                    save_for_future: document.getElementById('saveAddress').checked ? 1 : 0
-                })
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                body: JSON.stringify(payload),
             });
-
-            const data = await response.json().catch(() => ({}));
+            const data = await response.json();
             if (!response.ok || !data.success) {
-                const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
-                throw new Error(firstError || data.message || 'Unable to save this address. Please check the details and try again.');
+                Object.keys(data.errors || {}).forEach(field => box.querySelector(`[data-field="${field}"]`)?.classList.add('is-invalid'));
+                error.textContent = data.message || 'Please check the highlighted fields.';
+                error.classList.remove('d-none');
+                return;
             }
-
-            showMessage(data.message || 'Address saved successfully. Refreshing checkout...', 'success');
-            window.location.href = data.redirect || window.location.href;
-        } catch (error) {
-            showMessage(error.message || 'Unable to save this address. Please try again.');
+            window.location.href = data.redirect;
+        } catch (e) {
+            error.textContent = 'Could not save the address. Please try again.';
+            error.classList.remove('d-none');
         } finally {
-            saveButton.disabled = false;
-            saveButton.textContent = originalText;
+            button.disabled = false;
         }
     });
-});
+})();
 </script>
 @endpush
-
-@endsection

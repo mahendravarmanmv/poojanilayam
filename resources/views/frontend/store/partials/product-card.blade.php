@@ -1,0 +1,69 @@
+@php
+    /** @var array $product from StoreCatalog::card() */
+    $saved = in_array($product['id'], $wishlistIds ?? [], true);
+    $badgeClass = match (true) {
+        $product['stock_status'] === 'out_of_stock' => 'st-badge-soldout',
+        str_ends_with((string) $product['badge'], 'off') => 'st-badge-sale',
+        $product['badge'] === 'New' => 'st-badge-new',
+        default => '',
+    };
+@endphp
+<article class="st-product-card" @isset($wishlistCard) data-wishlist-card @endisset>
+    <a href="{{ $product['url'] }}" class="st-product-media" tabindex="-1" aria-hidden="true">
+        @if ($product['image'])
+            <img src="{{ asset($product['image']) }}" alt="" loading="lazy" width="400" height="400">
+        @else
+            <span class="st-placeholder"><i class="bi bi-flower2"></i></span>
+        @endif
+    </a>
+
+    @if ($product['badge'])
+        <span class="st-badge {{ $badgeClass }}">{{ $product['badge'] }}</span>
+    @endif
+
+    <button type="button"
+            class="st-icon-btn st-wish {{ $saved ? 'is-active' : '' }}"
+            data-wishlist
+            data-product-id="{{ $product['id'] }}"
+            aria-pressed="{{ $saved ? 'true' : 'false' }}"
+            aria-label="{{ $saved ? 'Remove from wishlist' : 'Save to wishlist' }}">
+        <i class="bi {{ $saved ? 'bi-heart-fill' : 'bi-heart' }}" aria-hidden="true"></i>
+    </button>
+
+    <div class="st-product-body">
+        <div class="st-product-category">{{ $product['category'] }}</div>
+        <h3 class="st-product-name"><a href="{{ $product['url'] }}">{{ $product['name'] }}</a></h3>
+
+        @if ($product['reviews'] > 0)
+            <div class="st-rating mb-1" aria-label="Rated {{ $product['rating'] }} out of 5">
+                <i class="bi bi-star-fill" aria-hidden="true"></i> {{ number_format($product['rating'], 1) }}
+                <span>({{ $product['reviews'] }})</span>
+            </div>
+        @endif
+
+        <div class="d-flex align-items-baseline flex-wrap mt-1">
+            <span class="st-price">{{ $product['currency_symbol'] }}{{ number_format($product['price'], 2) }}</span>
+            @if ($product['compare_at'])
+                <span class="st-price-was"><span class="visually-hidden">Was </span>{{ $product['currency_symbol'] }}{{ number_format($product['compare_at'], 2) }}</span>
+            @endif
+        </div>
+
+        <div class="st-stock mt-1 {{ ['in_stock' => 'st-stock-in', 'low_stock' => 'st-stock-low', 'out_of_stock' => 'st-stock-out'][$product['stock_status']] }}">
+            {{ $product['stock_text'] }}
+        </div>
+
+        <div class="st-product-actions">
+            @if ($product['in_stock'])
+                <button type="button"
+                        class="btn st-btn st-btn-primary w-100"
+                        data-add-to-cart
+                        data-product-id="{{ $product['id'] }}">
+                    <i class="bi bi-bag-plus me-1" aria-hidden="true"></i> Add to cart
+                    <span class="visually-hidden">: {{ $product['name'] }}</span>
+                </button>
+            @else
+                <a href="{{ $product['url'] }}" class="btn st-btn st-btn-outline w-100">View details</a>
+            @endif
+        </div>
+    </div>
+</article>

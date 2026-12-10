@@ -1,1264 +1,265 @@
-@extends('layouts.app')
-
-@section('title', 'Pooja Store | Pooja Go')
-
-@section(
-    'meta_description',
-    'Explore pooja samagri, devotional products and spiritual essentials from Pooja Go.'
-)
-
-@section('content')
-
-
-<section class="store-hero d-flex align-items-center">
-    <div class="container-fluid px-3 px-md-4 px-lg-5 position-relative py-3" style="z-index: 1;">
-        <div class="row">
-            <div class="col-12 col-sm-8 col-md-6 col-lg-5 astrology-hero-content text-start">               
-
-                <h1 class="font-serif lh-1 fw-semibold text-pn-brown pn-hero-accent mt-0 mb-2">
-                    Sacred products for every occasion
-                </h1>
-
-                <p class="text-dark fs-6 mb-3">
-                    Bring home divine products and pooja essentials for a more meaningful worship experience.
-                </p>
-
-                <a href="#products" class="btn btn-pn btn-sm px-4 py-2 rounded-3 d-inline-flex align-items-center gap-3">
-                    Explore Collection
-                    <i class="bi bi-arrow-right"></i>
-                </a>
-
-                <div class="d-flex align-items-stretch gap-5 mt-4">
-                    <!-- Quality Assured -->
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-shield-check fs-2 pn-hero-accent"></i>
-                        <small class="text-dark lh-sm">Quality<br>Assured</small>
-                    </div>
-
-                    <!-- Secure Delivery -->
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-truck fs-2 pn-hero-accent"></i>
-                        <small class="text-dark lh-sm">Secure<br>Delivery</small>
-                    </div>
-
-                    <!-- Trusted Pooja Essentials -->
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-flower2 fs-2 pn-hero-accent"></i>
-                        <small class="text-dark lh-sm">Trusted<br>Pooja Essentials</small>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="bg-white border-bottom pb-0 pt-3">
-    <div class="container-fluid px-4 px-lg-5 py-4">
-      <div class="d-flex justify-content-start align-items-start gap-5 overflow-x-auto pb-1">
-
-        <!-- All (active) -->
-        <a href="#" class="text-decoration-none text-center flex-shrink-0 px-1">
-          <div class="d-inline-flex rounded-circle pooja-red-background border border-2 border-danger p-3">
-            <i class="bi bi-grid text-white fs-1 lh-1"></i>
-          </div>
-          <div class="mt-2 fw-bold text-danger-emphasis">
-            <span class="d-inline-block border-bottom border-3 border-danger-emphasis pb-1">All</span>
-          </div>
-        </a>
-		
-		
-
-        <!-- Pooja Essentials -->
-		
-		@php
-		$storeMenuCategories = [
-		[
-		'title' => 'Pooja Essentials',
-		'icon' => 'diya-icon.webp',
-		'alt' => 'Diya'
-		],
-		[
-		'title' => 'Samagri',
-		'icon' => 'samagri-icon.webp',
-		'alt' => 'Pooja Samagri'
-		],
-		[
-		'title' => 'Idols',
-		'icon' => 'idol-icon.webp',
-		'alt' => 'God Idols'
-		],
-		[
-		'title' => 'Pooja Kits',
-		'icon' => 'pooja-kits-icon.webp',
-		'alt' => 'Pooja Kits'
-		],
-		[
-		'title' => 'Home Decor',
-		'icon' => 'home-decor.webp',
-		'alt' => 'Home Decor'
-		],
-		[
-		'title' => 'Books',
-		'icon' => 'books-icon.webp',
-		'alt' => 'Books'
-		]
-		];
-		@endphp
-		
-		@foreach($storeMenuCategories as $category)
-		<a href="#" class="text-decoration-none text-center flex-shrink-0 px-1">
-		<div class="d-inline-flex rounded-circle warm-cream-background border border-2 pooja-red-border p-2">
-			<img src="{{ asset('images/icons/' . $category['icon']) }}"
-				 alt="{{ $category['alt'] }}"
-				 width="65"
-				 height="65"
-				 class="object-fit-contain">
-		</div>
-
-		<div class="mt-2 small fw-medium text-danger-emphasis lh-sm">
-			{{ $category['title'] }}
-		</div>
-		</a>
-		@endforeach
-      </div>
-    </div>
-  </section>
-
-
-{{-- PRODUCT LISTING --}}
-
-<section id="products" class="py-2">
-
-    <div class="container-fluid px-4 px-lg-5 py-4">
-
-        {{-- Section Header --}}
-
-        
-
-
-        <div class="row g-4">
-
-            {{-- ====================================================
-                 DESKTOP FILTER SIDEBAR
-            ===================================================== --}}
-
-            <div
-                class="col-lg-3
-                       d-none
-                       d-lg-block"
-            >
-
-                <aside
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-4
-                           bg-white
-                           sticky-top"
-                    style="top:90px;"
-                >
-
-                    <div class="card-body p-4">
-
-                        <div
-                            class="d-flex
-                                   align-items-center
-                                   justify-content-between
-                                   mb-4"
-                        >
-
-                            <h3
-                                class="font-serif
-                                       h5
-                                       text-pn-brown
-                                       mb-0"
-                            >
-
-                                Filters
-
-                            </h3>
-
-
-                            <button
-                                type="button"
-                                class="btn
-                                       btn-link
-                                       btn-sm
-                                       text-pn-primary
-                                       p-0"
-                            >
-
-                                Clear
-
-                            </button>
-
-                        </div>
-
-
-                        {{-- Category Filter --}}
-
-                        <div class="mb-4">
-
-                            <h4
-                                class="small
-                                       fw-semibold
-                                       text-pn-brown
-                                       mb-3"
-                            >
-
-                                Category
-
-                            </h4>
-
-
-                            <div class="vstack gap-2">
-
-                                @foreach($categories as $index => $category)
-
-                                    <div class="form-check">
-
-                                        <input
-                                            class="form-check-input"
-                                            type="checkbox"
-                                            value="{{ $category['name'] }}"
-                                            id="category{{ $index }}"
-                                        >
-
-
-                                        <label
-                                            class="form-check-label
-                                                   small
-                                                   text-secondary"
-                                            for="category{{ $index }}"
-                                        >
-
-                                            {{ $category['name'] }}
-
-                                        </label>
-
-                                    </div>
-
-                                @endforeach
-
-                            </div>
-
-                        </div>
-
-
-                        <hr
-                            class="border-warning-subtle"
-                        >
-
-
-                        {{-- Price Filter --}}
-
-                        <div class="mb-4">
-
-                            <h4
-                                class="small
-                                       fw-semibold
-                                       text-pn-brown
-                                       mb-3"
-                            >
-
-                                Price Range
-
-                            </h4>
-
-
-                            <div
-                                class="d-flex
-                                       align-items-center
-                                       gap-2"
-                            >
-
-                                <input
-                                    type="number"
-                                    class="form-control form-control-sm"
-                                    placeholder="Min"
-                                    aria-label="Minimum price"
-                                >
-
-
-                                <span class="text-secondary">
-
-                                    –
-
-                                </span>
-
-
-                                <input
-                                    type="number"
-                                    class="form-control form-control-sm"
-                                    placeholder="Max"
-                                    aria-label="Maximum price"
-                                >
-
-                            </div>
-
-                        </div>
-
-
-                        <hr
-                            class="border-warning-subtle"
-                        >
-
-
-                        {{-- Rating Filter --}}
-
-                        <div>
-
-                            <h4
-                                class="small
-                                       fw-semibold
-                                       text-pn-brown
-                                       mb-3"
-                            >
-
-                                Customer Rating
-
-                            </h4>
-
-
-                            <div class="vstack gap-2">
-
-                                @foreach([4, 3, 2] as $rating)
-
-                                    <div class="form-check">
-
-                                        <input
-                                            class="form-check-input"
-                                            type="radio"
-                                            name="rating"
-                                            id="rating{{ $rating }}"
-                                        >
-
-
-                                        <label
-                                            class="form-check-label
-                                                   small"
-                                            for="rating{{ $rating }}"
-                                        >
-
-                                            <span class="text-warning">
-
-                                                @for($star = 1; $star <= 5; $star++)
-
-                                                    @if($star <= $rating)
-
-                                                        <i
-                                                            class="bi bi-star-fill"
-                                                        ></i>
-
-                                                    @else
-
-                                                        <i
-                                                            class="bi bi-star"
-                                                        ></i>
-
-                                                    @endif
-
-                                                @endfor
-
-                                            </span>
-
-
-                                            <span class="text-secondary">
-
-                                                & up
-
-                                            </span>
-
-                                        </label>
-
-                                    </div>
-
-                                @endforeach
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </aside>
-
-            </div>
-
-
-            {{-- ====================================================
-                 PRODUCTS
-            ===================================================== --}}
-
-            <div class="col-12 col-lg-9">
-
-                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-
-    {{-- Product Count --}}
-    <div class="text-secondary">
-        Showing <strong>{{ $products->count() }}</strong> products
-    </div>
-
-    {{-- Search Products --}}
-    <div class="input-group flex-grow-1" style="max-width:400px;">
-
-        <span class="input-group-text bg-white">
-            <i class="bi bi-search"></i>
-        </span>
-
-        <input type="search"
-               class="form-control"
-               id="productSearch"
-               placeholder="Search products..."
-               aria-label="Search products">
-
-    </div>
-
-    {{-- Sort By --}}
-    <div class="d-flex align-items-center gap-2 flex-shrink-0">
-
-        <label for="sortProducts"
-               class="small text-secondary text-nowrap">
-            Sort by
-        </label>
-
-        <select id="sortProducts"
-                class="form-select form-select-sm"
-                style="width:180px;">
-
-            <option value="recommended">Recommended</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="newest">Newest</option>
-
-        </select>
-
-    </div>
-
-</div>
-
-
-                <div
-                    class="row
-                           row-cols-1
-                           row-cols-sm-2
-                           row-cols-xl-3
-                           g-4"
-                    data-pn-listing="products"
-                >
-
-                    @foreach($products as $product)
-
-                        <div class="col pn-listing-item"
-                             data-pn-item
-                             data-name="{{ $product['name'] }}"
-                             data-category="{{ $product['category'] }}"
-                             data-price="{{ $product['price'] }}"
-                             data-rating="{{ $product['rating'] }}"
-                             data-reviews="{{ $product['reviews'] }}"
-                             data-id="{{ $product['id'] }}"
-                             data-featured="{{ $product['badge'] ? '1' : '0' }}"
-                             data-stock="{{ $product['stock_status'] === 'in_stock' ? '1' : '0' }}"
-                             data-search="{{ $product['name'] . ' ' . $product['category'] . ' ' . $product['description'] }}">
-
-                            <article
-                                class="card
-                                       border
-                                       border-warning-subtle
-                                       rounded-4
-                                       h-100
-                                       overflow-hidden
-                                       bg-white"
-                            >
-
-                                {{-- Product Image --}}
-
-                                <div
-                                    class="position-relative"
-                                >
-
-								<div class="ratio ratio-16x9">
-
-								<img
-								src="{{ asset($product['image'] ?: 'images/home/hero.webp') }}"
-								class="w-100 h-100 object-fit-cover"
-								alt="{{ $product['name'] }}"
-								loading="lazy"
-								>
-
-								</div>
-
-
-                                    @if($product['badge'])
-
-                                        <span
-                                            class="position-absolute
-                                                   top-0
-                                                   start-0
-                                                   m-3
-                                                   badge
-                                                   rounded-pill
-                                                   bg-pn-primary"
-                                        >
-
-                                            {{ $product['badge'] }}
-
-                                        </span>
-
-                                    @endif
-
-
-                                    {{-- Wishlist --}}
-
-                                    <button
-                                        type="button"
-                                        class="btn
-                                               btn-light
-                                               rounded-circle
-                                               shadow-sm
-                                               position-absolute
-                                               top-0
-                                               end-0
-                                               m-3"
-                                        data-wishlist-add data-product-id="{{ $product['id'] }}"
-                                        aria-label="Add {{ $product['name'] }} to wishlist"
-                                    >
-
-                                        <i class="bi bi-heart"></i>
-
-                                    </button>
-
-                                </div>
-
-
-                                {{-- Product Content --}}
-
-                                <div class="card-body p-3 d-flex flex-column">
-
-                                    <small
-                                        class="text-pn-primary
-                                               fw-semibold
-                                               mb-2"
-                                    >
-
-                                        {{ $product['category'] }}
-
-                                    </small>
-
-
-                                    <h3
-                                        class="font-serif
-                                               h5
-                                               text-pn-brown
-                                               mb-2"
-                                    >
-
-                                        {{ $product['name'] }}
-
-                                    </h3>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-3"
-                                    >
-
-                                        {{ $product['description'] }}
-
-                                    </p>
-
-
-                                    {{-- Rating --}}
-
-                                    <div
-                                        class="d-flex
-                                               align-items-center
-                                               gap-2
-                                               mb-3"
-                                    >
-
-                                        <span
-                                            class="small
-                                                   fw-semibold
-                                                   text-pn-brown"
-                                        >
-
-                                            <i
-                                                class="bi bi-star-fill
-                                                       text-warning"
-                                            ></i>
-
-                                            {{ $product['rating'] }}
-
-                                        </span>
-
-
-                                        <small class="text-secondary">
-
-                                            ({{ $product['reviews'] }})
-
-                                        </small>
-
-                                    </div>
-
-
-                                    <div class="mt-auto">
-
-                                        {{-- Price --}}
-
-                                        <div
-                                            class="d-flex
-                                                   align-items-center
-                                                   gap-2
-                                                   mb-3"
-                                        >
-
-                                            <strong
-                                                class="fs-5
-                                                       text-pn-brown"
-                                            >
-
-                                                {{ $product['currency_symbol'] }}{{ number_format($product['price'], 2) }}
-
-                                            </strong>
-
-
-                                            <del
-                                                class="small
-                                                       text-secondary"
-                                            >
-
-                                                {{ $product['currency_symbol'] }}{{ number_format($product['old_price'], 2) }}
-
-                                            </del>
-
-                                        </div>
-
-
-                                        {{-- Action --}}
-
-                                        <div
-                                            class="d-flex
-                                                   gap-2"
-                                        >
-
-                                            <a
-                                                href="{{ route('store.product', ['slug' => $product['slug']]) }}"
-                                                class="btn
-                                                       btn-pn-outline
-                                                       flex-grow-1"
-                                            >
-
-                                                View Details
-
-                                            </a>
-
-
-                                            @if($product['stock_status'] === 'in_stock')
-
-                                                <button
-                                                    type="button"
-                                                    class="btn
-                                                           btn-pn
-                                                           px-3"
-                                                    data-add-cart
-                                                    data-product-id="{{ $product['id'] }}"
-                                                    aria-label="Add {{ $product['name'] }} to cart"
-                                                >
-
-                                                    <i
-                                                        class="bi bi-bag-plus"
-                                                    ></i>
-
-                                                </button>
-
-                                            @else
-
-                                                <button
-                                                    type="button"
-                                                    class="btn
-                                                           btn-secondary
-                                                           px-3"
-                                                    disabled
-                                                >
-
-                                                    Out of Stock
-
-                                                </button>
-
-                                            @endif
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </article>
-
-                        </div>
-
-                    @endforeach
-
-                </div>
-
-
-                {{-- ====================================================
-                     PAGINATION
-                ===================================================== --}}
-
-                <div class="alert alert-light border rounded-4 text-center d-none mt-4" data-pn-empty>No matching results found. Please adjust your filters.</div>
-
-                <nav
-                    class="mt-5"
-                    aria-label="Product pagination"
-                >
-
-                    <ul
-                        class="pagination justify-content-center mb-0"
-                        data-pn-pagination
-                    >
-
-                        <li class="page-item disabled">
-
-                            <span class="page-link">
-
-                                <i class="bi bi-chevron-left"></i>
-
-                            </span>
-
-                        </li>
-
-
-                        <li
-                            class="page-item active"
-                            aria-current="page"
-                        >
-
-                            <span class="page-link">
-
-                                1
-
-                            </span>
-
-                        </li>
-
-
-                        <li class="page-item">
-
-                            <a
-                                class="page-link"
-                                href="#"
-                            >
-                                2
-                            </a>
-
-                        </li>
-
-
-                        <li class="page-item">
-
-                            <a
-                                class="page-link"
-                                href="#"
-                            >
-                                3
-                            </a>
-
-                        </li>
-
-
-                        <li class="page-item">
-
-                            <a
-                                class="page-link"
-                                href="#"
-                            >
-
-                                <i class="bi bi-chevron-right"></i>
-
-                            </a>
-
-                        </li>
-
-                    </ul>
-
-                </nav>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     MOBILE FILTER OFFCANVAS
-============================================================ --}}
-
-<div
-    class="offcanvas
-           offcanvas-start"
-    tabindex="-1"
-    id="productFilters"
-    aria-labelledby="productFiltersLabel"
->
-
-    <div class="offcanvas-header">
-
-        <h2
-            class="offcanvas-title
-                   font-serif
-                   h4
-                   text-pn-brown"
-            id="productFiltersLabel"
-        >
-
-            Filters
-
-        </h2>
-
-
-        <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="offcanvas"
-            aria-label="Close"
-        ></button>
-
-    </div>
-
-
-    <div class="offcanvas-body">
-
-        <div class="mb-4">
-
-            <h3
-                class="small
-                       fw-semibold
-                       text-pn-brown
-                       mb-3"
-            >
-
-                Category
-
-            </h3>
-
-
-            <div class="vstack gap-2">
-
-                @foreach($categories as $index => $category)
-
-                    <div class="form-check">
-
-                        <input
-                            class="form-check-input"
-                            type="checkbox"
-                            value="{{ $category['name'] }}"
-                            id="mobileCategory{{ $index }}"
-                        >
-
-
-                        <label
-                            class="form-check-label
-                                   small"
-                            for="mobileCategory{{ $index }}"
-                        >
-
-                            {{ $category['name'] }}
-
-                        </label>
-
-                    </div>
-
-                @endforeach
-
-            </div>
-
-        </div>
-
-
-        <hr>
-
-
-        <div class="mb-4">
-
-            <h3
-                class="small
-                       fw-semibold
-                       text-pn-brown
-                       mb-3"
-            >
-
-                Price Range
-
-            </h3>
-
-
-            <div
-                class="d-flex
-                       gap-2"
-            >
-
-                <input
-                    type="number"
-                    class="form-control"
-                    placeholder="Min"
-                >
-
-
-                <input
-                    type="number"
-                    class="form-control"
-                    placeholder="Max"
-                >
-
-            </div>
-
-        </div>
-
-
-        <hr>
-
-
-        <div>
-
-            <h3
-                class="small
-                       fw-semibold
-                       text-pn-brown
-                       mb-3"
-            >
-
-                Customer Rating
-
-            </h3>
-
-
-            <div class="vstack gap-2">
-
-                @foreach([4, 3, 2] as $rating)
-
-                    <div class="form-check">
-
-                        <input
-                            class="form-check-input"
-                            type="radio"
-                            name="mobileRating"
-                            id="mobileRating{{ $rating }}"
-                        >
-
-
-                        <label
-                            class="form-check-label
-                                   small"
-                            for="mobileRating{{ $rating }}"
-                        >
-
-                            <span class="text-warning">
-
-                                @for($star = 1; $star <= 5; $star++)
-
-                                    @if($star <= $rating)
-
-                                        <i class="bi bi-star-fill"></i>
-
-                                    @else
-
-                                        <i class="bi bi-star"></i>
-
-                                    @endif
-
-                                @endfor
-
-                            </span>
-
-
-                            & up
-
-                        </label>
-
-                    </div>
-
-                @endforeach
-
-            </div>
-
-        </div>
-
-
-        <div class="d-grid mt-5">
-
-            <button
-                type="button"
-                class="btn btn-pn"
-                data-bs-dismiss="offcanvas"
-            >
-
-                Apply Filters
-
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
-
-@endsection
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const listing = document.querySelector('[data-pn-listing="products"]');
-    if (!listing) return;
-
-    const items = Array.from(listing.querySelectorAll('[data-pn-item]'));
-    const emptyState = document.querySelector('[data-pn-empty]');
-    const countNode = document.querySelector('[data-pn-product-count]');
-    const pagination = document.querySelector('[data-pn-pagination]');
-    const searchInputs = Array.from(document.querySelectorAll('input[type="search"]'))
-        .filter(input => input.closest('#products'));
-    const sortSelect = document.querySelector('#sortProducts');
-    const desktopAside = document.querySelector('aside');
-    const mobileFilters = document.querySelector('#productFilters');
-    const pageSize = 9;
-    let currentPage = 1;
-
-    const desktopCategories = Array.from(desktopAside?.querySelectorAll('input[type="checkbox"]') || []);
-    const mobileCategories = Array.from(mobileFilters?.querySelectorAll('input[type="checkbox"]') || []);
-    const desktopRating = Array.from(desktopAside?.querySelectorAll('input[type="radio"]') || []);
-    const mobileRating = Array.from(mobileFilters?.querySelectorAll('input[type="radio"]') || []);
-
-    function getPriceInputs(container) {
-        return Array.from(container?.querySelectorAll('input[type="number"]') || []);
-    }
-    const desktopPrices = getPriceInputs(desktopAside);
-    const mobilePrices = getPriceInputs(mobileFilters);
-
-    function checkedCategories() {
-        const checked = [...desktopCategories, ...mobileCategories]
-            .filter(input => input.checked)
-            .map(input => (input.value || '').trim().toLowerCase())
-            .filter(Boolean);
-        return [...new Set(checked)];
-    }
-
-    function selectedRating() {
-        const selected = [...desktopRating, ...mobileRating].find(input => input.checked);
-        if (!selected) return 0;
-        const match = (selected.id || '').match(/(\d+)$/);
-        return match ? Number(match[1]) : 0;
-    }
-
-    function activePriceRange() {
-        const values = [desktopPrices, mobilePrices]
-            .map(inputs => ({
-                min: inputs[0]?.value !== '' && inputs[0]?.value != null ? Number(inputs[0].value) : null,
-                max: inputs[1]?.value !== '' && inputs[1]?.value != null ? Number(inputs[1].value) : null
-            }))
-            .find(range => range.min !== null || range.max !== null) || { min: null, max: null };
-        return values;
-    }
-
-    function sortMode() {
-        const value = (sortSelect?.value || '').toLowerCase();
-        if (value.includes('low to high')) return 'price-asc';
-        if (value.includes('high to low')) return 'price-desc';
-        if (value.includes('rated')) return 'rating';
-        if (value.includes('newest')) return 'newest';
-        return 'recommended';
-    }
-
-    function renderPagination(totalPages) {
-        if (!pagination) return;
-        pagination.innerHTML = '';
-        if (totalPages <= 1) return;
-
-        const addPage = (label, page, disabled = false, active = false) => {
-            const li = document.createElement('li');
-            li.className = `page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`;
-            const button = document.createElement(disabled ? 'span' : 'button');
-            button.className = 'page-link';
-            button.type = 'button';
-            button.textContent = label;
-            if (!disabled) button.addEventListener('click', () => {
-                currentPage = page;
-                render();
-                document.querySelector('#products')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-            li.appendChild(button);
-            pagination.appendChild(li);
-        };
-
-        addPage('‹', Math.max(1, currentPage - 1), currentPage === 1);
-        for (let page = 1; page <= totalPages; page++) {
-            addPage(String(page), page, false, page === currentPage);
-        }
-        addPage('›', Math.min(totalPages, currentPage + 1), currentPage === totalPages);
-    }
-
-    function render() {
-        const query = (searchInputs.find(input => input.value.trim())?.value || '').trim().toLowerCase();
-        const categories = checkedCategories();
-        const rating = selectedRating();
-        const { min, max } = activePriceRange();
-
-        const filtered = items.filter(item => {
-            const name = (item.dataset.name || '').toLowerCase();
-            const category = (item.dataset.category || '').toLowerCase();
-            const searchText = (item.dataset.search || `${name} ${category}`).toLowerCase();
-            const price = Number(item.dataset.price || 0);
-            const productRating = Number(item.dataset.rating || 0);
-
-            return (!query || searchText.includes(query))
-                && (!categories.length || categories.includes(category))
-                && (min === null || price >= min)
-                && (max === null || price <= max)
-                && (!rating || productRating >= rating);
-        });
-
-        const mode = sortMode();
-        filtered.sort((a, b) => {
-            const priceA = Number(a.dataset.price || 0), priceB = Number(b.dataset.price || 0);
-            const ratingA = Number(a.dataset.rating || 0), ratingB = Number(b.dataset.rating || 0);
-            if (mode === 'price-asc') return priceA - priceB;
-            if (mode === 'price-desc') return priceB - priceA;
-            if (mode === 'rating') return ratingB - ratingA;
-            if (mode === 'newest') return Number(b.dataset.id || 0) - Number(a.dataset.id || 0);
-            return Number(b.dataset.featured || 0) - Number(a.dataset.featured || 0)
-                || a.dataset.name.localeCompare(b.dataset.name);
-        });
-
-        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-        currentPage = Math.min(currentPage, totalPages);
-        const visible = new Set(filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize));
-
-        items.forEach(item => {
-            item.classList.toggle('d-none', !visible.has(item));
-        });
-
-        if (emptyState) emptyState.classList.toggle('d-none', filtered.length !== 0);
-        if (countNode) countNode.textContent = String(filtered.length);
-        renderPagination(totalPages);
-    }
-
-    function clearFilters() {
-        [...desktopCategories, ...mobileCategories, ...desktopRating, ...mobileRating].forEach(input => input.checked = false);
-        [...desktopPrices, ...mobilePrices].forEach(input => input.value = '');
-        searchInputs.forEach(input => input.value = '');
-        if (sortSelect) sortSelect.selectedIndex = 0;
-        currentPage = 1;
-        render();
-    }
-
-    searchInputs.forEach(input => input.addEventListener('input', () => {
-        searchInputs.forEach(other => { if (other !== input) other.value = input.value; });
-        currentPage = 1;
-        render();
-    }));
-
-    [...desktopCategories, ...mobileCategories, ...desktopRating, ...mobileRating,
-        ...desktopPrices, ...mobilePrices].forEach(input => {
-        input.addEventListener('change', () => { currentPage = 1; render(); });
-        input.addEventListener('input', () => { currentPage = 1; render(); });
-    });
-
-    if (sortSelect) sortSelect.addEventListener('change', () => { currentPage = 1; render(); });
-
-    document.querySelectorAll('button').forEach(button => {
-        if (button.textContent.trim().toLowerCase() === 'clear' &&
-            (button.closest('aside') || button.closest('#productFilters'))) {
-            button.addEventListener('click', clearFilters);
-        }
-    });
-
-    // Keep mobile and desktop filter controls in sync.
-    [...desktopCategories, ...mobileCategories].forEach(input => input.addEventListener('change', () => {
-        const value = (input.value || '').toLowerCase();
-        [...desktopCategories, ...mobileCategories].filter(other => (other.value || '').toLowerCase() === value)
-            .forEach(other => { if (other !== input) other.checked = input.checked; });
-        currentPage = 1;
-        render();
-    }));
-
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-    // Add products using the existing authenticated StoreCartController endpoint.
-    document.querySelectorAll('[data-add-cart]').forEach(button => {
-        button.addEventListener('click', async function () {
-            if (this.disabled) return;
-            const original = this.innerHTML;
-            this.disabled = true;
-            try {
-                const response = await fetch('{{ route('store.cart.add') }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': csrf || '',
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ product_id: this.dataset.productId, quantity: 1 })
-                });
-                const data = await response.json().catch(() => ({}));
-                if (response.status === 401) {
-                    window.location.href = '{{ route('auth.login') }}';
-                    return;
-                }
-                if (!response.ok) throw new Error(data.message || 'Unable to add this product to your cart.');
-                // Refresh the visible cart badge immediately after the server confirms success.
-                // Use the server count when supplied, with a local increment as a fallback.
-                const cartBadges = new Set([
-                    ...document.querySelectorAll('[data-cart-count]'),
-                    ...document.querySelectorAll('a[href*="/store/cart"] .badge')
-                ]);
-                cartBadges.forEach(badge => {
-                    const currentCount = Number.parseInt((badge.textContent || '').trim(), 10) || 0;
-                    const serverCount = Number.parseInt(data.cart_count, 10);
-                    badge.textContent = String(Number.isFinite(serverCount) && serverCount >= 0
-                        ? serverCount
-                        : currentCount + 1);
-                });
-
-                this.innerHTML = '<i class="bi bi-check2 me-1"></i> Added';
-                window.setTimeout(() => { this.innerHTML = original; }, 1400);
-            } catch (error) {
-                alert(error.message || 'Unable to add this product to your cart.');
-            } finally {
-                this.disabled = false;
-            }
-        });
-    });
-
-    document.querySelectorAll('[data-wishlist-add]').forEach(button => {
-        button.addEventListener('click', async function () {
-            try {
-                const response = await fetch('{{ route('store.wishlist.add') }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': csrf || '',
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ product_id: this.dataset.productId })
-                });
-                const data = await response.json().catch(() => ({}));
-                if (response.status === 401) {
-                    window.location.href = '{{ route('auth.login') }}';
-                    return;
-                }
-                if (!response.ok) throw new Error(data.message || 'Unable to update wishlist.');
-                this.innerHTML = '<i class="bi bi-heart-fill text-danger"></i>';
-            } catch (error) {
-                alert(error.message || 'Unable to update wishlist.');
-            }
-        });
-    });
-
-    render();
-});
-</script>
+@extends('frontend.store.layout')
+
+@php
+    $isCategory = (bool) $category;
+    $pageTitle = $isCategory ? $category['name'] : 'Pooja Store';
+    $hasFilters = filled($filters['q']) || $filters['category'] || isset($filters['min']) || isset($filters['max']) || ! empty($filters['rating']) || ! empty($filters['in_stock']);
+    $metaDescription = $isCategory && $category['description']
+        ? \Illuminate\Support\Str::limit($category['description'], 155)
+        : 'Shop authentic pooja essentials, brass diyas, idols, samagri and spiritual gifts from Pooja Go, delivered across India.';
+    $clearUrl = $isCategory ? $category['url'] : route('store.index');
+    $filterQuery = fn (array $changes) => array_filter(array_merge(request()->except('page'), $changes), fn ($v) => $v !== null && $v !== '' && $v !== []);
+@endphp
+
+@section('title', ($filters['q'] ? 'Search: ' . $filters['q'] . ' | ' : '') . $pageTitle . ' | Pooja Go')
+@section('meta_description', $metaDescription)
+
+@push('head')
+    <link rel="canonical" href="{{ $isCategory ? $category['url'] : route('store.index') }}{{ $products->currentPage() > 1 ? '?page=' . $products->currentPage() : '' }}">
+    @if ($hasFilters)<meta name="robots" content="noindex, follow">@endif
+    <meta property="og:title" content="{{ $pageTitle }} | Pooja Go">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:type" content="website">
 @endpush
+
+@section('store')
+
+{{-- Hero --}}
+<section class="st-hero {{ $isCategory ? 'st-hero-compact' : 'py-5' }}">
+    <div class="container">
+        <div class="st-hero-inner py-lg-3">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small mb-2">
+                    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="st-muted">Home</a></li>
+                    @if ($isCategory)
+                        <li class="breadcrumb-item"><a href="{{ route('store.index') }}" class="st-muted">Store</a></li>
+                        @if ($category['parent'])
+                            <li class="breadcrumb-item"><a href="{{ $category['parent']['url'] }}" class="st-muted">{{ $category['parent']['name'] }}</a></li>
+                        @endif
+                        <li class="breadcrumb-item active" aria-current="page">{{ $category['name'] }}</li>
+                    @else
+                        <li class="breadcrumb-item active" aria-current="page">Store</li>
+                    @endif
+                </ol>
+            </nav>
+            <p class="st-eyebrow mb-2">{{ $isCategory ? 'Collection' : 'The Pooja Go Store' }}</p>
+            <h1 class="st-title mb-3">{{ $isCategory ? $category['name'] : 'Sacred essentials for every ritual' }}</h1>
+            <p class="st-muted mb-4 {{ $isCategory ? 'mb-0' : '' }}">
+                {{ $isCategory
+                    ? ($category['description'] ?: 'Thoughtfully chosen products for your daily worship and festivals.')
+                    : 'Brass diyas, idols, samagri and pooja kits, chosen with care and delivered to your door.' }}
+            </p>
+            @unless ($isCategory)
+                <div class="st-trust">
+                    <span><i class="bi bi-patch-check"></i>Authentic, quality checked</span>
+                    <span><i class="bi bi-box2-heart"></i>Packed with care</span>
+                    <span><i class="bi bi-shield-lock"></i>Secure payments</span>
+                </div>
+            @endunless
+        </div>
+    </div>
+</section>
+
+{{-- Category chips --}}
+<section class="border-bottom bg-white">
+    <div class="container py-3">
+        <nav class="st-chips" aria-label="Product categories">
+            <a href="{{ route('store.index', request()->only('q', 'sort')) }}" class="st-chip {{ ! $isCategory && ! $filters['category'] ? 'is-active' : '' }}" @if (! $isCategory && ! $filters['category']) aria-current="page" @endif>
+                <i class="bi bi-grid" aria-hidden="true"></i> All products
+            </a>
+            @foreach ($categories as $item)
+                @php $active = $isCategory && ($category['slug'] === $item['slug'] || ($category['parent']['slug'] ?? null) === $item['slug']); @endphp
+                <a href="{{ $item['url'] }}" class="st-chip {{ $active ? 'is-active' : '' }}" @if ($active) aria-current="page" @endif>
+                    <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i> {{ $item['name'] }}
+                    <span class="st-chip-count">{{ $item['count'] }}</span>
+                </a>
+            @endforeach
+        </nav>
+        @if ($subCategories->isNotEmpty())
+            <nav class="st-chips mt-2" aria-label="Subcategories">
+                @foreach ($subCategories as $sub)
+                    <a href="{{ $sub['url'] }}" class="st-chip py-1 small">{{ $sub['name'] }} <span class="st-chip-count">{{ $sub['count'] }}</span></a>
+                @endforeach
+            </nav>
+        @endif
+    </div>
+</section>
+
+{{-- Featured (landing only) --}}
+@if ($featured->isNotEmpty() && $products->total() > 4)
+    <section class="container pt-5">
+        <div class="d-flex align-items-end justify-content-between mb-3">
+            <div>
+                <p class="st-eyebrow mb-1">Most loved</p>
+                <h2 class="st-title h3 mb-0">Devotee favourites</h2>
+            </div>
+        </div>
+        <div class="row g-3 g-lg-4">
+            @foreach ($featured as $product)
+                <div class="col-6 col-lg-3">@include('frontend.store.partials.product-card', ['product' => $product])</div>
+            @endforeach
+        </div>
+        <hr class="st-divider mt-5 mb-0">
+    </section>
+@endif
+
+<section class="container py-5" id="products">
+    <div class="row g-4">
+
+        {{-- Filters --}}
+        <div class="col-lg-3">
+            <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="storeFilters" aria-labelledby="storeFiltersLabel">
+                <div class="offcanvas-header border-bottom">
+                    <h2 class="offcanvas-title h5 st-serif" id="storeFiltersLabel">Filters</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#storeFilters" aria-label="Close filters"></button>
+                </div>
+                <div class="offcanvas-body d-block p-3 p-lg-0">
+                    <form method="get" action="{{ $clearUrl }}" class="st-card st-filters p-4" data-autosubmit aria-label="Filter products">
+                        @if (filled($filters['q']))<input type="hidden" name="q" value="{{ $filters['q'] }}">@endif
+                        <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="st-serif h5 mb-0 d-none d-lg-block">Refine</span>
+                            @if ($hasFilters)
+                                <a href="{{ $clearUrl }}" class="small st-text-maroon text-decoration-underline">Clear all</a>
+                            @endif
+                        </div>
+
+                        @unless ($isCategory)
+                            <fieldset class="mb-4">
+                                <legend class="st-filter-title mb-2">Category</legend>
+                                @foreach ($categories as $item)
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="category[]" value="{{ $item['slug'] }}" id="cat-{{ $item['slug'] }}" @checked(in_array($item['slug'], $filters['category'], true))>
+                                        <label class="form-check-label d-flex justify-content-between" for="cat-{{ $item['slug'] }}">
+                                            <span>{{ $item['name'] }}</span><span class="st-muted small">{{ $item['count'] }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </fieldset>
+                        @endunless
+
+                        <fieldset class="mb-4">
+                            <legend class="st-filter-title mb-2">Price (₹)</legend>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="visually-hidden" for="filterMin">Minimum price</label>
+                                <input type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-sm" id="filterMin" name="min" placeholder="Min" value="{{ $filters['min'] ?? '' }}">
+                                <span class="st-muted">–</span>
+                                <label class="visually-hidden" for="filterMax">Maximum price</label>
+                                <input type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-sm" id="filterMax" name="max" placeholder="Max" value="{{ $filters['max'] ?? '' }}">
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="mb-4">
+                            <legend class="st-filter-title mb-2">Customer rating</legend>
+                            @foreach ([4, 3] as $stars)
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="rating" value="{{ $stars }}" id="rating-{{ $stars }}" @checked((int) ($filters['rating'] ?? 0) === $stars)>
+                                    <label class="form-check-label" for="rating-{{ $stars }}">{{ $stars }}<i class="bi bi-star-fill text-warning mx-1" aria-hidden="true"></i>& above</label>
+                                </div>
+                            @endforeach
+                        </fieldset>
+
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input" type="checkbox" role="switch" name="in_stock" value="1" id="inStock" @checked(! empty($filters['in_stock']))>
+                            <label class="form-check-label" for="inStock">In stock only</label>
+                        </div>
+
+                        <button type="submit" class="btn st-btn st-btn-primary w-100">Apply filters</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- Results --}}
+        <div class="col-lg-9">
+            <div class="st-toolbar mb-3">
+                <form method="get" action="{{ $clearUrl }}" class="st-search" role="search">
+                    @foreach (request()->except('q', 'page') as $key => $value)
+                        @foreach ((array) $value as $v)
+                            <input type="hidden" name="{{ is_array($value) ? $key . '[]' : $key }}" value="{{ $v }}">
+                        @endforeach
+                    @endforeach
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <label for="storeSearch" class="visually-hidden">Search products</label>
+                    <input type="search" id="storeSearch" name="q" class="form-control" placeholder="Search diyas, idols, kumkum…" value="{{ $filters['q'] }}" maxlength="100">
+                </form>
+
+                <button class="btn st-btn st-btn-outline d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#storeFilters" aria-controls="storeFilters">
+                    <i class="bi bi-sliders me-1" aria-hidden="true"></i> Filters
+                </button>
+
+                <form method="get" action="{{ $clearUrl }}" class="ms-auto d-flex align-items-center gap-2" data-autosubmit>
+                    @foreach (request()->except('sort', 'page') as $key => $value)
+                        @foreach ((array) $value as $v)
+                            <input type="hidden" name="{{ is_array($value) ? $key . '[]' : $key }}" value="{{ $v }}">
+                        @endforeach
+                    @endforeach
+                    <label for="sortProducts" class="small st-muted text-nowrap">Sort by</label>
+                    <select id="sortProducts" name="sort" class="form-select form-select-sm">
+                        @foreach ($sorts as $value => $label)
+                            <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <noscript><button class="btn btn-sm st-btn st-btn-outline" type="submit">Sort</button></noscript>
+                </form>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                <span class="small st-muted me-1" role="status">
+                    {{ $products->total() }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}
+                    @if (filled($filters['q'])) for “{{ $filters['q'] }}”@endif
+                </span>
+                @if (filled($filters['q']))
+                    <a class="st-active-filter" href="{{ url()->current() . '?' . http_build_query($filterQuery(['q' => null])) }}">“{{ $filters['q'] }}” <i class="bi bi-x" aria-label="Remove"></i></a>
+                @endif
+                @foreach ($filters['category'] as $slug)
+                    @php $label = $categories->firstWhere('slug', $slug)['name'] ?? $slug; @endphp
+                    <a class="st-active-filter" href="{{ url()->current() . '?' . http_build_query($filterQuery(['category' => array_values(array_diff($filters['category'], [$slug]))])) }}">{{ $label }} <i class="bi bi-x" aria-label="Remove"></i></a>
+                @endforeach
+                @if (isset($filters['min']) || isset($filters['max']))
+                    <a class="st-active-filter" href="{{ url()->current() . '?' . http_build_query($filterQuery(['min' => null, 'max' => null])) }}">₹{{ $filters['min'] ?? 0 }} – {{ isset($filters['max']) ? '₹' . $filters['max'] : 'any' }} <i class="bi bi-x" aria-label="Remove"></i></a>
+                @endif
+            </div>
+
+            @if ($products->isEmpty())
+                <div class="st-card st-empty">
+                    <div class="st-empty-icon"><i class="bi bi-search-heart" aria-hidden="true"></i></div>
+                    <h2 class="st-title h4">No products found</h2>
+                    <p class="st-muted mb-4">
+                        {{ $hasFilters ? 'Try removing a filter or searching for something else.' : 'New products are being added. Please check back soon.' }}
+                    </p>
+                    @if ($hasFilters)
+                        <a href="{{ $clearUrl }}" class="btn st-btn st-btn-primary">Clear filters</a>
+                    @else
+                        <a href="{{ route('home') }}" class="btn st-btn st-btn-outline">Back to home</a>
+                    @endif
+                </div>
+            @else
+                <div class="row g-3 g-lg-4">
+                    @foreach ($products as $product)
+                        <div class="col-6 col-md-4">@include('frontend.store.partials.product-card', ['product' => $product])</div>
+                    @endforeach
+                </div>
+
+                @if ($products->hasPages())
+                    <nav class="mt-5 d-flex justify-content-center" aria-label="Product pages">
+                        {{ $products->fragment('products')->onEachSide(1)->links('pagination::bootstrap-5') }}
+                    </nav>
+                @endif
+            @endif
+        </div>
+    </div>
+</section>
+
+{{-- Help strip --}}
+<section class="bg-white border-top">
+    <div class="container py-4">
+        <div class="row g-3 text-center text-md-start">
+            <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-truck" aria-hidden="true"></i><div><strong>Delivery across India</strong>Check your pincode on any product.</div></div></div>
+            <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-cash-coin" aria-hidden="true"></i><div><strong>Pay your way</strong>UPI, cards, net banking or cash on delivery.</div></div></div>
+            <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Track your order</strong><a href="{{ route('store.track-order') }}" class="st-text-maroon">Find an order</a> with its number and email.</div></div></div>
+        </div>
+    </div>
+</section>
+@endsection

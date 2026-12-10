@@ -28,6 +28,8 @@
         @yield('title', 'Pooja Go')
     </title>
 
+    @stack('head')
+
     @vite([
         'resources/css/app.css',
         'resources/js/app.js'

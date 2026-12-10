@@ -97,8 +97,7 @@
                             href="{{ route('home') }}"
                             class="nav-link
                                    px-xl-3
-                                   fw-semibold
-                                   text-pn-primary">
+                                   {{ request()->routeIs('home') ? 'fw-semibold text-pn-primary' : 'text-pn-brown' }}">
                             Home
                         </a>
 
@@ -226,7 +225,7 @@
                             href="{{ route('store.index') }}"
                             class="nav-link
                                    px-xl-3
-                                   text-pn-brown">
+                                   {{ request()->routeIs('store.*') ? 'fw-semibold text-pn-primary' : 'text-pn-brown' }}">
                             Store
                         </a>
 
