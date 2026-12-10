@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\StoreCartController;
 use App\Http\Controllers\Web\StoreCheckoutController;
 use App\Http\Controllers\Web\Customer\CustomerOrderController;
 use App\Http\Controllers\Web\StoreWishlistController;
+use App\Http\Controllers\Web\StorePaymentController;
 use App\Http\Controllers\Web\DonationController;
 use App\Http\Controllers\Web\BlogController;
 use App\Http\Controllers\Web\CmsController;
@@ -257,43 +258,49 @@ Route::prefix('store')
     ->name('store.')
     ->group(function () {
 
-        Route::get('/', [StoreCatalogController::class, 'index'])
-            ->name('index');
+        Route::get('/', [StoreCatalogController::class, 'index'])->name('index');
+        Route::get('/products', [StoreCatalogController::class, 'index'])->name('products');
+        Route::get('/products/{slug}', [StoreCatalogController::class, 'show'])->name('product');
+        Route::get('/category/{slug}', [StoreCatalogController::class, 'category'])->name('category');
+        Route::post('/serviceability', [StoreCatalogController::class, 'serviceability'])
+            ->middleware('throttle:30,1')
+            ->name('serviceability');
 
-        Route::get('/products', [StoreCatalogController::class, 'index'])
-            ->name('products');
-			
+        // Cashfree server-to-server notification (CSRF exempt, signature verified).
+        Route::post('/cashfree/webhook', [StorePaymentController::class, 'webhook'])->name('cashfree.webhook');
+
         Route::middleware('auth')->group(function () {
             Route::get('/wishlist', [StoreWishlistController::class, 'index'])->name('wishlist');
             Route::post('/wishlist/items', [StoreWishlistController::class, 'add'])->name('wishlist.add');
             Route::delete('/wishlist/items', [StoreWishlistController::class, 'remove'])->name('wishlist.remove');
 
             Route::get('/cart', [StoreCartController::class, 'index'])->name('cart');
-            Route::post('/cart/items', [StoreCartController::class, 'add'])->name('cart.add');
-            Route::patch('/cart/items', [StoreCartController::class, 'update'])->name('cart.update');
+            Route::post('/cart/items', [StoreCartController::class, 'add'])->middleware('throttle:60,1')->name('cart.add');
+            Route::patch('/cart/items', [StoreCartController::class, 'update'])->middleware('throttle:60,1')->name('cart.update');
             Route::delete('/cart/items', [StoreCartController::class, 'remove'])->name('cart.remove');
             Route::delete('/cart', [StoreCartController::class, 'clear'])->name('cart.clear');
-			
-			Route::get('/checkout', [StoreCheckoutController::class, 'index'])->name('checkout');
+
+            Route::get('/checkout', [StoreCheckoutController::class, 'index'])->name('checkout');
             Route::post('/checkout/address', [StoreCheckoutController::class, 'storeCheckoutAddress'])->name('checkout.address.store');
-			Route::post('/checkout', [StoreCheckoutController::class, 'store'])->name('checkout.store');
-            Route::get('/payment', [StoreCheckoutController::class, 'payment'])->name('payment');
-            Route::post('/payment/place-order', [StoreCheckoutController::class, 'placeOrder'])->name('payment.place-order');
+            Route::post('/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+
+            Route::get('/orders/{order}/pay', [StorePaymentController::class, 'pay'])->name('payment.pay');
+            Route::get('/orders/{order}/payment-return', [StorePaymentController::class, 'paymentReturn'])->name('payment.return');
+            Route::get('/orders/{order}/payment-failed', [StorePaymentController::class, 'failed'])->name('payment.failed');
+            Route::get('/orders/{order}/confirmation', [StorePaymentController::class, 'confirmation'])->name('order.confirmation');
+            Route::post('/orders/{order}/reorder', [StorePaymentController::class, 'reorder'])->name('order.reorder');
+
+            // Older two-step checkout URLs.
+            Route::get('/payment', [StoreCheckoutController::class, 'legacyPayment'])->name('payment');
+            Route::post('/payment/place-order', [StoreCheckoutController::class, 'store'])->name('payment.place-order');
             Route::get('/order-success', [StoreCheckoutController::class, 'success'])->name('order.success');
+            Route::get('/order-failed', [StoreCheckoutController::class, 'success'])->name('order.failed');
         });
-
-        Route::get('/products/{slug}', [StoreCatalogController::class, 'show'])
-            ->name('product');
-
-        Route::get('/category/{slug}', [StoreCatalogController::class, 'category'])
-            ->name('category');
 
         // Public order tracking entry point.
         Route::get('/track-order', [CustomerOrderController::class, 'trackLookup'])
+            ->middleware('throttle:20,1')
             ->name('track-order');
-
-        Route::view('/order-failed', 'frontend.store.order-failed')
-            ->name('order.failed');
     });
 
 

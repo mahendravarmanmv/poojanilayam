@@ -5,51 +5,26 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Wishlist;
+use App\Services\Store\StoreCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class StoreWishlistController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, StoreCatalog $catalog): View
     {
         $wishlist = $this->wishlist($request);
+        $productIds = $wishlist->items()->latest('id')->pluck('product_id');
 
-        $items = $wishlist->items()
-            ->with([
-                'product.category',
-                'product.images' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'),
-                'product.prices' => fn ($query) => $query->where('active', true)->with('currency'),
-                'product.wishlistItems',
-            ])
-            ->latest('id')
-            ->get();
+        // Only products that are still sold are shown; archived ones simply drop off the list.
+        $products = $catalog->baseQuery()->whereIn('id', $productIds)->get()->keyBy('id');
 
-        $wishlistProducts = $items->map(function ($item) {
-            $product = $item->product;
-            $price = $this->activePrice($product);
-            $inventory = $product->inventories()
-                ->where('active', true)
-                ->get();
-            $available = $inventory->sum('quantity_available');
-            $trackInventory = $inventory->contains(fn ($row) => $row->track_inventory);
-
-            return [
-                'id' => $product->id,
-                'slug' => $product->slug,
-                'name' => $product->name,
-                'category' => $product->category?->name ?? 'Devotional Products',
-                'price' => $price?->amount !== null ? (float) $price->amount : null,
-                'old_price' => $price?->compare_at_amount !== null ? (float) $price->compare_at_amount : null,
-                'currency_symbol' => $price?->currency?->symbol ?? '₹',
-                'rating' => null,
-                'reviews' => null,
-                'image' => $product->images->first()?->image_url,
-                'stock' => ! $trackInventory || $available > 0,
-                'stock_text' => ! $trackInventory || $available > 0 ? 'In Stock' : 'Currently Unavailable',
-                'badge' => $product->featured ? 'Featured' : '',
-            ];
-        })->values();
+        $wishlistProducts = $productIds
+            ->map(fn ($id) => $products->get($id))
+            ->filter()
+            ->map(fn (Product $product) => $catalog->card($product))
+            ->values();
 
         return view('frontend.store.wishlist', compact('wishlistProducts'));
     }
@@ -105,18 +80,5 @@ class StoreWishlistController extends Controller
                 'active' => true,
             ]
         );
-    }
-
-    private function activePrice(Product $product)
-    {
-        return $product->prices
-            ->filter(fn ($price) => $price->active)
-            ->filter(function ($price) {
-                $now = now();
-                return (! $price->effective_from || $price->effective_from <= $now)
-                    && (! $price->effective_until || $price->effective_until >= $now);
-            })
-            ->sortByDesc(fn ($price) => [$price->is_default, $price->pricing_type === 'sale'])
-            ->first();
     }
 }

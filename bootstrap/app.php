@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         except: [
             'priests/booking/cashfree/webhook',
             'pooja-booking/cashfree/webhook',
+            'store/cashfree/webhook',
         ]
     );
 	})

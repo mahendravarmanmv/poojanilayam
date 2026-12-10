@@ -4,151 +4,178 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\Store\StoreCartCalculator;
+use App\Services\Store\StoreInventory;
+use App\Services\Store\StorePricing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class StoreCartController extends Controller
 {
+    public function __construct(
+        private readonly StoreCartCalculator $calculator,
+        private readonly StorePricing $pricing,
+        private readonly StoreInventory $inventory,
+    ) {
+    }
+
     public function index(Request $request): View
     {
         $cart = $this->cart($request);
-        $cart->load([
-            'items.product.category',
-            'items.product.images' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'),
+        $calculation = $this->calculator->calculate($cart, null, strict: false);
+
+        return view('frontend.store.shopping-cart', [
+            'cart' => $calculation,
+            'maxQuantity' => $this->pricing->settings()->maxQuantityPerItem(),
         ]);
-
-        $cartItems = $cart->items->map(function ($item) {
-            $product = $item->product;
-            $available = $product->inventories()->where('active', true)->sum('quantity_available');
-            $trackInventory = $product->inventories()->where('active', true)->where('track_inventory', true)->exists();
-
-            return [
-                'id' => $item->id,
-                'product_id' => $product->id,
-                'slug' => $product->slug,
-                'name' => $item->product_name,
-                'category' => $product->category?->name ?? 'Devotional Products',
-                'description' => $product->short_description ?? $product->description ?? '',
-                'price' => (float) $item->unit_price,
-                'old_price' => null,
-                'quantity' => (int) $item->quantity,
-                'image' => $product->images->first()?->image_url,
-                'stock' => ! $trackInventory || $available >= $item->quantity,
-                'available_quantity' => $trackInventory ? $available : null,
-            ];
-        })->values();
-
-        $subtotal = $cartItems->sum(fn ($item) => $item['price'] * $item['quantity']);
-        $discount = 0;
-        $delivery = 0;
-        $tax = $cart->items->sum(fn ($item) => (float) $item->tax_amount);
-        $total = $subtotal + $tax + $delivery;
-
-        return view('frontend.store.shopping-cart', compact(
-            'cartItems', 'subtotal', 'discount', 'delivery', 'tax', 'total'
-        ));
     }
 
     public function add(Request $request): JsonResponse
     {
+        $max = $this->pricing->settings()->maxQuantityPerItem();
         $validated = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'product_id' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'min:1', "max:{$max}"],
         ]);
 
         $product = Product::query()
             ->where('active', true)
-            ->with(['prices' => fn ($query) => $query->where('active', true)->with('currency')])
-            ->findOrFail($validated['product_id']);
+            ->whereHas('category', fn ($q) => $q->where('active', true))
+            ->with(['prices' => fn ($q) => $q->where('active', true)->with('currency'), 'inventories' => fn ($q) => $q->where('active', true)])
+            ->find($validated['product_id']);
 
-        $price = $this->activePrice($product);
-        abort_if(! $price, 422, 'This product does not have an active price.');
+        if (! $product) {
+            return $this->error('This product is no longer available.', 404);
+        }
+
+        $price = $this->pricing->activePrice($product);
+        if (! $price) {
+            return $this->error('This product does not have a current price.');
+        }
 
         $cart = $this->cart($request);
-        if (! $cart->currency_code && $price->currency?->code) {
-            $cart->update(['currency_code' => $price->currency->code]);
+
+        try {
+            DB::transaction(function () use ($cart, $product, $price, $validated, $max) {
+                Cart::query()->whereKey($cart->id)->lockForUpdate()->first();
+                $existing = $cart->items()->where('product_id', $product->id)->first();
+                $quantity = ($existing?->quantity ?? 0) + (int) $validated['quantity'];
+
+                if ($quantity > $max) {
+                    throw ValidationException::withMessages(['quantity' => "You can add up to {$max} units of this product per order."]);
+                }
+
+                $this->inventory->assertAvailable($product, $quantity, 'quantity');
+
+                $cart->items()->updateOrCreate(['product_id' => $product->id], [
+                    'product_name' => $product->name,
+                    'sku' => $product->sku ?: ($product->product_code ?: (string) $product->id),
+                    'quantity' => $quantity,
+                    'unit_price' => $price->amount,
+                    'line_total' => round((float) $price->amount * $quantity, 2),
+                ]);
+
+                if (! $cart->currency_code && $price->currency?->code) {
+                    $cart->update(['currency_code' => $price->currency->code]);
+                }
+            });
+        } catch (ValidationException $exception) {
+            return $this->error(collect($exception->errors())->flatten()->first());
         }
-        $existing = $cart->items()->where('product_id', $product->id)->first();
-        $newQuantity = ($existing?->quantity ?? 0) + (int) $validated['quantity'];
-        $this->assertStock($product, $newQuantity);
-
-        DB::transaction(function () use ($cart, $product, $price, $existing, $newQuantity) {
-            $tax = $product->taxRules()->where('active', true)->first();
-            $taxPercentage = $tax ? (float) $tax->tax_percentage : 0;
-            $lineSubtotal = (float) $price->amount * $newQuantity;
-            $taxAmount = $tax && ! $tax->is_inclusive
-                ? round($lineSubtotal * $taxPercentage / 100, 2)
-                : 0;
-
-            $data = [
-                'product_name' => $product->name,
-                'sku' => $product->sku ?? $product->product_code ?? (string) $product->id,
-                'quantity' => $newQuantity,
-                'unit_price' => $price->amount,
-                'tax_percentage' => $taxPercentage,
-                'tax_amount' => $taxAmount,
-                'line_total' => $lineSubtotal + $taxAmount,
-            ];
-
-            if ($existing) {
-                $existing->update($data);
-            } else {
-                $cart->items()->create(array_merge(['product_id' => $product->id], $data));
-            }
-        });
 
         return response()->json([
             'success' => true,
-            'message' => 'Product added to your cart.',
-            'cart_count' => $cart->items()->count(),
+            'message' => "{$product->name} added to your cart.",
+            'cart_count' => $this->count($cart),
         ]);
     }
 
     public function update(Request $request): JsonResponse
     {
+        $max = $this->pricing->settings()->maxQuantityPerItem();
         $validated = $request->validate([
-            'item_id' => ['required', 'integer', 'exists:cart_items,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'item_id' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'min:1', "max:{$max}"],
         ]);
 
         $cart = $this->cart($request);
-        $item = $cart->items()->with('product')->findOrFail($validated['item_id']);
-        $this->assertStock($item->product, (int) $validated['quantity']);
+        /** @var CartItem|null $item */
+        $item = $cart->items()->with(['product' => fn ($q) => $q->withTrashed()->with(['inventories' => fn ($i) => $i->where('active', true)])])->find($validated['item_id']);
 
-        $tax = $item->product->taxRules()->where('active', true)->first();
-        $lineSubtotal = (float) $item->unit_price * (int) $validated['quantity'];
-        $taxAmount = $tax && ! $tax->is_inclusive
-            ? round($lineSubtotal * (float) $tax->tax_percentage / 100, 2)
-            : 0;
+        if (! $item) {
+            return $this->error('This item is no longer in your cart.', 404);
+        }
+
+        try {
+            if ($item->product) {
+                $this->inventory->assertAvailable($item->product, (int) $validated['quantity'], 'quantity');
+            }
+        } catch (ValidationException $exception) {
+            return $this->error(collect($exception->errors())->flatten()->first());
+        }
 
         $item->update([
             'quantity' => (int) $validated['quantity'],
-            'tax_percentage' => $tax ? $tax->tax_percentage : 0,
-            'tax_amount' => $taxAmount,
-            'line_total' => $lineSubtotal + $taxAmount,
+            'line_total' => round((float) $item->unit_price * (int) $validated['quantity'], 2),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Cart updated.']);
+        return $this->summary($cart, 'Cart updated.');
     }
 
     public function remove(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'item_id' => ['required', 'integer', 'exists:cart_items,id'],
-        ]);
+        $validated = $request->validate(['item_id' => ['required', 'integer']]);
+        $cart = $this->cart($request);
+        $cart->items()->whereKey($validated['item_id'])->delete();
 
-        $this->cart($request)->items()->findOrFail($validated['item_id'])->delete();
-
-        return response()->json(['success' => true, 'message' => 'Item removed from your cart.']);
+        return $this->summary($cart, 'Item removed from your cart.');
     }
 
     public function clear(Request $request): JsonResponse
     {
-        $this->cart($request)->items()->delete();
-        return response()->json(['success' => true, 'message' => 'Your cart is empty.']);
+        $cart = $this->cart($request);
+        $cart->items()->delete();
+
+        return $this->summary($cart, 'Your cart is now empty.');
+    }
+
+    public function count(Cart $cart): int
+    {
+        return (int) $cart->items()->sum('quantity');
+    }
+
+    private function summary(Cart $cart, string $message): JsonResponse
+    {
+        $calculation = $this->calculator->calculate($cart->fresh(), null, strict: false);
+        $money = fn (float $amount) => $calculation['currency_symbol'] . number_format($amount, 2);
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'cart_count' => $calculation['item_count'],
+            'summary' => [
+                'subtotal' => $money($calculation['subtotal']),
+                'tax' => $money($calculation['tax']),
+                'shipping' => $calculation['shipping'] > 0 ? $money($calculation['shipping']) : 'Free',
+                'total' => $money($calculation['total']),
+                'amount_to_free_shipping' => $calculation['amount_to_free_shipping'] > 0 ? $money($calculation['amount_to_free_shipping']) : null,
+                'has_problems' => ! empty($calculation['problems']),
+                'lines' => collect($calculation['lines'])->mapWithKeys(fn ($line) => [$line['cart_item_id'] => [
+                    'line_subtotal' => $money($line['line_subtotal']),
+                    'problem' => $line['problem'],
+                ]]),
+            ],
+        ]);
+    }
+
+    private function error(?string $message, int $status = 422): JsonResponse
+    {
+        return response()->json(['success' => false, 'message' => $message ?: 'Something went wrong. Please try again.'], $status);
     }
 
     private function cart(Request $request): Cart
@@ -157,44 +184,5 @@ class StoreCartController extends Controller
             ['user_id' => $request->user()->id, 'status' => 'active'],
             ['cart_token' => bin2hex(random_bytes(32)), 'currency_code' => null]
         );
-    }
-
-	private function assertStock(Product $product, int $quantity): void
-	{
-	$inventories = $product->inventories()
-		->where('active', true)
-		->get();
-
-	$tracked = $inventories->filter(
-		fn ($inventory) => $inventory->track_inventory
-	);
-
-	if ($tracked->isNotEmpty() && ! $product->is_digital) {
-		$available = (int) $tracked->sum('quantity_available');
-
-		if ($available < $quantity) {
-			throw new \Illuminate\Http\Exceptions\HttpResponseException(
-				response()->json([
-					'success' => false,
-					'message' => $available > 0
-						? "Only {$available} item(s) are currently available. Please reduce the quantity and try again."
-						: "Sorry, this product is currently out of stock.",
-				], 422)
-			);
-		}
-	}
-	}
-
-    private function activePrice(Product $product)
-    {
-        return $product->prices
-            ->filter(fn ($price) => $price->active)
-            ->filter(function ($price) {
-                $now = now();
-                return (! $price->effective_from || $price->effective_from <= $now)
-                    && (! $price->effective_until || $price->effective_until >= $now);
-            })
-            ->sortByDesc(fn ($price) => [$price->is_default, $price->pricing_type === 'sale'])
-            ->first();
     }
 }

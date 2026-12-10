@@ -4,125 +4,63 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Address;
+use App\Models\Cart;
+use App\Models\CartCheckoutSnapshot;
 use App\Models\City;
 use App\Models\Country;
 use App\Models\State;
-use App\Models\Cart;
-use App\Models\CartCheckoutSnapshot;
-use App\Models\Product;
-use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\OrderAddress;
-use App\Models\OrderStatusHistory;
-use App\Models\Inventory;
-use App\Models\InventoryTransaction;
-use App\Models\Currency;
-use App\Models\Payment;
-use App\Models\PaymentStatusHistory;
-use Illuminate\Support\Str;
+use App\Services\Store\StoreCartCalculator;
+use App\Services\Store\StoreOrderService;
+use App\Services\Store\StorePricing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * One-page checkout: address, delivery check, payment method and review on the same page.
+ * Each visit issues a checkout token; one token can create at most one order.
+ */
 class StoreCheckoutController extends Controller
 {
+    public function __construct(
+        private readonly StoreCartCalculator $calculator,
+        private readonly StorePricing $pricing,
+        private readonly StoreOrderService $orders,
+    ) {
+    }
+
     public function index(Request $request): View|RedirectResponse
     {
-        $user = $request->user()->loadMissing([
-            'profile',
-            'customerProfile',
-        ]);
+        $user = $request->user()->loadMissing(['profile', 'customerProfile']);
 
         if (! $user->customerProfile) {
-            return redirect()
-                ->route('dashboard.profile')
-                ->with(
-                    'error',
-                    'Your customer profile is not available. Please complete your account setup before checkout.'
-                );
+            return redirect()->route('dashboard.profile')
+                ->with('error', 'Please complete your profile before checkout.');
         }
 
         $cart = $this->activeCart($request);
-
-        if (! $cart || ! $cart->items->count()) {
-            return redirect()
-                ->route('store.cart')
-                ->with(
-                    'error',
-                    'Your cart is empty. Please add a product before checkout.'
-                );
+        if (! $cart || $cart->items()->doesntExist()) {
+            return redirect()->route('store.cart')->with('error', 'Your cart is empty. Add a product to check out.');
         }
+
+        $addresses = $user->addresses()->with(['city', 'state', 'country'])->orderByDesc('is_default')->latest('id')->get();
+        $selectedId = (int) ($request->integer('address') ?: $request->session()->get('store_checkout.address_id'));
+        $selected = $addresses->firstWhere('id', $selectedId) ?? $addresses->firstWhere('is_default', true) ?? $addresses->first();
+        $serviceability = $selected ? $this->pricing->serviceability($selected->postal_code) : null;
 
         try {
-            $calculation = $this->calculateCart($cart);
+            $calculation = $this->calculator->calculate($cart, $serviceability, strict: true);
         } catch (ValidationException $exception) {
-            return redirect()
-                ->route('store.cart')
-                ->withErrors($exception->errors());
+            return redirect()->route('store.cart')->withErrors($exception->errors());
         }
 
-        $addresses = $user->addresses()
-            ->with([
-                'city',
-                'state',
-                'country',
-            ])
-            ->orderByDesc('is_default')
-            ->latest('id')
-            ->get();
+        $snapshot = $this->snapshot($cart, $user->customerProfile->id, $calculation);
+        $request->session()->put('store_checkout.checkout_token', $snapshot->checkout_token);
 
-        $selectedAddressId = $request->session()
-            ->get('store_checkout.address_id');
-
-        if (
-            ! $selectedAddressId ||
-            ! $addresses->contains('id', $selectedAddressId)
-        ) {
-            $selectedAddressId = $addresses
-                ->firstWhere('is_default', true)
-                ?->id;
-        }
-
-        $addresses = $addresses
-            ->map(function (Address $address) use (
-                $user,
-                $selectedAddressId
-            ) {
-                return [
-                    'id' => $address->id,
-
-                    'type' => str($address->address_type)
-                        ->replace('_', ' ')
-                        ->title()
-                        ->toString(),
-
-                    'name' => $address->name
-                        ?: ($user->profile?->display_name ?: $user->name),
-
-                    'phone' => $address->phone ?: $user->mobile,
-
-                    'address' => collect([
-                        $address->address_line_1,
-                        $address->address_line_2,
-                        $address->landmark,
-                    ])
-                        ->filter()
-                        ->implode(', '),
-
-                    'city' => $address->city?->name,
-
-                    'state' => $address->state?->name,
-
-                    'country' => $address->country?->name,
-
-                    'pincode' => $address->postal_code,
-
-                    'selected' => (int) $address->id === (int) $selectedAddressId,
-                ];
-            })
-            ->values();
+        $settings = $this->pricing->settings();
 
         return view('frontend.store.checkout', [
             'customer' => [
@@ -130,104 +68,71 @@ class StoreCheckoutController extends Controller
                 'email' => $user->email,
                 'phone' => $user->mobile,
             ],
-
-            'addresses' => $addresses,
-
-            'cartItems' => $calculation['cartItems'],
-
-            'subtotal' => $calculation['subtotal'],
-
-            'discount' => $calculation['discount'],
-
-            'delivery' => $calculation['delivery'],
-
-            'tax' => $calculation['tax'],
-
-            'total' => $calculation['total'],
-
-            'currencyCode' => $calculation['currency_code'],
-
-            'currencySymbol' => Currency::query()
-                ->where('code', $calculation['currency_code'])
-                ->value('symbol') ?: '₹',
+            'addresses' => $addresses->map(fn (Address $address) => $this->addressCard($address, $user, $selected?->id))->values(),
+            'selectedAddressId' => $selected?->id,
+            'serviceability' => $serviceability,
+            'cart' => $calculation,
+            'checkoutToken' => $snapshot->checkout_token,
+            'paymentOptions' => [
+                'cod' => $settings->codEnabled() && ($serviceability['cod_available'] ?? true),
+                'online' => $settings->onlinePaymentEnabled(),
+            ],
+            'states' => State::query()->where('is_active', true)->orderBy('name')->pluck('name'),
         ]);
     }
 
-    /**
-     * Save a new address from checkout and select it for the current checkout.
-     */
-    public function storeCheckoutAddress(Request $request)
+    /** Save a new address from checkout and select it. */
+    public function storeCheckoutAddress(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'address_type' => ['required', 'string', 'max:30'],
-            'address_line_1' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:150'],
-            'state' => ['required', 'string', 'max:150'],
-            'postal_code' => ['required', 'string', 'max:20'],
-            'phone' => ['required', 'string', 'max:20'],
             'name' => ['required', 'string', 'max:150'],
-            'save_for_future' => ['nullable', 'boolean'],
+            'phone' => ['required', 'string', 'regex:/^(\+91[\-\s]?)?[6-9]\d{9}$/'],
+            'address_line_1' => ['required', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'landmark' => ['nullable', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:100'],
+            'state' => ['required', 'string', 'max:150'],
+            'postal_code' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+        ], [
+            'phone.regex' => 'Please enter a valid 10-digit Indian mobile number.',
+            'postal_code.regex' => 'Please enter a valid 6-digit pincode.',
         ]);
 
-        $country = Country::query()
-            ->where('name', 'India')
-            ->where('is_active', true)
-            ->first();
-
+        $country = Country::query()->where('name', 'India')->where('is_active', true)->first();
         if (! $country) {
-            return response()->json([
-                'success' => false,
-                'message' => 'India is not configured as an active country. Please contact support.',
-            ], 422);
+            return response()->json(['success' => false, 'message' => 'Delivery addresses are not available right now. Please contact support.'], 422);
         }
 
-        $state = State::query()
-            ->where('country_id', $country->id)
-            ->where('is_active', true)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['state']))])
-            ->first();
-
+        $state = State::query()->where('country_id', $country->id)->where('is_active', true)
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['state']))])->first();
         if (! $state) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The selected state was not found. Please select a valid state.',
-            ], 422);
+            return response()->json(['success' => false, 'message' => 'Please choose your state from the list.', 'errors' => ['state' => ['Please choose your state from the list.']]], 422);
         }
 
-        $city = City::query()
-            ->where('state_id', $state->id)
-            ->where('is_active', true)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['city']))])
-            ->first();
+        // Cities are a reference list; add a city the customer types if it is missing for that state.
+        $cityName = trim(preg_replace('/\s+/', ' ', $validated['city']));
+        $city = City::query()->where('state_id', $state->id)->whereRaw('LOWER(name) = ?', [mb_strtolower($cityName)])->first()
+            ?? City::create(['state_id' => $state->id, 'name' => mb_convert_case($cityName, MB_CASE_TITLE), 'is_active' => true]);
 
-        if (! $city) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The entered city was not found for the selected state. Please check the city name.',
-            ], 422);
-        }
+        $serviceability = $this->pricing->serviceability($validated['postal_code']);
 
         $user = $request->user();
-
         $address = DB::transaction(function () use ($user, $validated, $country, $state, $city) {
-            $makeDefault = ! $user->addresses()->exists();
-
-            $typeText = mb_strtolower(trim($validated['address_type']));
-            $type = str_contains($typeText, 'office') ? 'office'
-                : (str_contains($typeText, 'other') ? 'other' : 'home');
+            $type = mb_strtolower(trim($validated['address_type']));
 
             return $user->addresses()->create([
-                'address_type' => $type,
-                'name' => $validated['name'],
-                'phone' => $validated['phone'],
-                'address_line_1' => $validated['address_line_1'],
-                'address_line_2' => null,
-                'landmark' => null,
+                'address_type' => in_array($type, ['home', 'office', 'other'], true) ? $type : 'other',
+                'name' => trim($validated['name']),
+                'phone' => preg_replace('/[\s\-]/', '', $validated['phone']),
+                'address_line_1' => trim($validated['address_line_1']),
+                'address_line_2' => $validated['address_line_2'] ?? null,
+                'landmark' => $validated['landmark'] ?? null,
                 'country_id' => $country->id,
                 'state_id' => $state->id,
                 'city_id' => $city->id,
                 'postal_code' => $validated['postal_code'],
-                'is_default' => $makeDefault,
+                'is_default' => ! $user->addresses()->exists(),
             ]);
         });
 
@@ -235,1000 +140,191 @@ class StoreCheckoutController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Address saved and selected for this checkout.',
-            'redirect' => route('store.checkout'),
+            'message' => $serviceability['serviceable'] ? 'Address saved.' : 'Address saved. ' . $serviceability['message'],
+            'redirect' => route('store.checkout', ['address' => $address->id]),
         ]);
     }
 
+    /** Place the order. */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'delivery_address' => [
-                'required',
-                'integer',
-            ],
-
-            'order_notes' => [
-                'nullable',
-                'string',
-                'max:2000',
-            ],
+            'checkout_token' => ['required', 'string', 'size:64'],
+            'delivery_address' => ['required', 'integer'],
+            'payment_method' => ['required', 'in:' . StoreOrderService::METHOD_COD . ',' . StoreOrderService::METHOD_ONLINE],
+            'expected_total' => ['required', 'numeric'],
+            'order_notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'delivery_address.required' => 'Please choose a delivery address.',
+            'payment_method.required' => 'Please choose how you would like to pay.',
         ]);
 
-        $user = $request->user()->loadMissing([
-            'profile',
-            'customerProfile',
-        ]);
-
+        $user = $request->user()->loadMissing(['profile', 'customerProfile']);
         if (! $user->customerProfile) {
-            throw ValidationException::withMessages([
-                'delivery_address' =>
-                    'Your customer profile is not available. Please complete your account setup before checkout.',
-            ]);
+            return redirect()->route('dashboard.profile')->with('error', 'Please complete your profile before checkout.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validate the selected address belongs to the logged-in user.
-        |--------------------------------------------------------------------------
-        */
+        $request->session()->put('store_checkout.address_id', (int) $validated['delivery_address']);
 
-        $address = $user->addresses()
-            ->with([
-                'city',
-                'state',
-                'country',
-            ])
-            ->find($validated['delivery_address']);
+        try {
+            $this->refreshSnapshotForAddress($user, $validated);
 
-        if (! $address) {
-            throw ValidationException::withMessages([
-                'delivery_address' =>
-                    'Please select a valid saved delivery address.',
-            ]);
-        }
-
-        $this->assertDeliveryAddressReady($address);
-
-        /*
-        |--------------------------------------------------------------------------
-        | Load the user's active cart.
-        |--------------------------------------------------------------------------
-        */
-
-        $cart = $this->activeCart($request);
-
-        if (! $cart || ! $cart->items->count()) {
-            return redirect()
-                ->route('store.cart')
-                ->with(
-                    'error',
-                    'Your cart is empty. Please add a product before checkout.'
-                );
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Revalidate cart and create/update checkout snapshot atomically.
-        |--------------------------------------------------------------------------
-        */
-
-        $snapshot = DB::transaction(function () use (
-            $cart,
-            $user
-        ) {
-            /*
-            |--------------------------------------------------------------------------
-            | IMPORTANT:
-            | Recalculate everything again here.
-            |
-            | The GET request is never trusted as the final price/stock check.
-            |--------------------------------------------------------------------------
-            */
-
-            $calculation = $this->calculateCart($cart);
-
-            /*
-            |--------------------------------------------------------------------------
-            | Synchronize cart item snapshots with current catalog values.
-            |--------------------------------------------------------------------------
-            */
-
-            foreach ($calculation['lines'] as $line) {
-                $line['cart_item']->update([
-                    'product_name' => $line['name'],
-                    'sku' => $line['sku'],
-                    'unit_price' => $line['unit_price'],
-                    'tax_percentage' => $line['tax_percentage'],
-                    'tax_amount' => $line['tax_amount'],
-                    'line_total' => $line['line_total'],
-                ]);
-            }
-
-            if (
-                $cart->currency_code !==
-                $calculation['currency_code']
-            ) {
-                $cart->update([
-                    'currency_code' => $calculation['currency_code'],
-                ]);
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Reuse the latest active checkout snapshot for this cart.
-            |--------------------------------------------------------------------------
-            */
-
-            $snapshot = CartCheckoutSnapshot::query()
-                ->where('cart_id', $cart->id)
-                ->where('status', 'active')
-                ->latest('id')
-                ->first();
-
-            $payload = [
-                'customer_profile_id' =>
-                    $user->customerProfile->id,
-
-                'status' => 'active',
-
-                'currency_code' =>
-                    $calculation['currency_code'],
-
-                'subtotal' =>
-                    $calculation['subtotal'],
-
-                'discount_amount' =>
-                    $calculation['discount'],
-
-                'tax_amount' =>
-                    $calculation['tax'],
-
-                'shipping_amount' =>
-                    $calculation['delivery'],
-
-                'total_amount' =>
-                    $calculation['total'],
-
-                'cart_snapshot' =>
-                    $calculation['cart_snapshot'],
-
-                'pricing_snapshot' =>
-                    $calculation['pricing_snapshot'],
-
-                'tax_snapshot' =>
-                    $calculation['tax_snapshot'],
-            ];
-
-            if ($snapshot) {
-                $snapshot->update($payload);
-            } else {
-                $snapshot = CartCheckoutSnapshot::create(
-                    array_merge(
-                        $payload,
-                        [
-                            'cart_id' => $cart->id,
-
-                            'checkout_token' =>
-                                bin2hex(random_bytes(32)),
-                        ]
-                    )
-                );
-            }
-
-            return $snapshot->fresh();
-        });
-
-        /*
-        |--------------------------------------------------------------------------
-        | Keep checkout context for the next step.
-        |
-        | The actual payment integration is NOT implemented here.
-        |--------------------------------------------------------------------------
-        */
-
-        $request->session()->put([
-            'store_checkout.checkout_token' =>
-                $snapshot->checkout_token,
-
-            'store_checkout.address_id' =>
-                $address->id,
-
-            'store_checkout.order_notes' =>
+            $order = $this->orders->placeOrder(
+                $user,
+                $validated['checkout_token'],
+                (int) $validated['delivery_address'],
+                $validated['payment_method'],
                 $validated['order_notes'] ?? null,
-        ]);
-
-        return redirect()->route('store.payment');
-    }
-
-
-    /**
-     * Show payment review for the current, authenticated checkout snapshot.
-     * Online payment methods remain unavailable until a gateway is configured.
-     */
-    public function payment(Request $request): View|RedirectResponse
-    {
-        $user = $request->user()->loadMissing(['profile', 'customerProfile']);
-        $token = $request->session()->get('store_checkout.checkout_token');
-        $addressId = $request->session()->get('store_checkout.address_id');
-
-        if (! $user->customerProfile || ! $token || ! $addressId) {
-            return redirect()->route('store.checkout')
-                ->with('error', 'Please complete checkout before proceeding to payment.');
+            );
+        } catch (ValidationException $exception) {
+            return redirect()->route('store.checkout', ['address' => $validated['delivery_address']])
+                ->withErrors($exception->errors())
+                ->withInput($request->only('payment_method', 'order_notes'));
         }
 
+        $request->session()->forget(['store_checkout.checkout_token']);
+
+        if ($order->payment_method === StoreOrderService::METHOD_ONLINE && $order->payment_status !== 'paid') {
+            return redirect()->route('store.payment.pay', $order->order_id);
+        }
+
+        return redirect()->route('store.order.confirmation', $order->order_id);
+    }
+
+    /** Old two-step URLs now land on the one-page checkout. */
+    public function legacyPayment(): RedirectResponse
+    {
+        return redirect()->route('store.checkout');
+    }
+
+    /** Old success URL: show the most recent order placed in this session. */
+    public function success(Request $request): RedirectResponse
+    {
+        $orderId = $request->session()->get('store_checkout.last_order');
+
+        return $orderId
+            ? redirect()->route('store.order.confirmation', $orderId)
+            : redirect()->route('dashboard.orders');
+    }
+
+    /**
+     * Recalculate with the address the customer chose. The snapshot total becomes the amount
+     * they agreed to; if it differs from what the page showed, they review it first.
+     */
+    private function refreshSnapshotForAddress($user, array $validated): void
+    {
         $snapshot = CartCheckoutSnapshot::query()
-            ->where('checkout_token', $token)
+            ->where('checkout_token', $validated['checkout_token'])
             ->where('customer_profile_id', $user->customerProfile->id)
-            ->where('status', 'active')
-            ->where(function ($query) {
-                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
             ->first();
 
-        if (! $snapshot) {
-            return redirect()->route('store.checkout')
-                ->with('error', 'Your checkout session has expired. Please review your cart again.');
+        if (! $snapshot || $snapshot->status !== 'active') {
+            return; // placeOrder handles completed (duplicate submit) and missing snapshots.
         }
 
-        $address = $user->addresses()
-            ->with(['city', 'state', 'country'])
-            ->find($addressId);
-
+        $address = $user->addresses()->find($validated['delivery_address']);
         if (! $address) {
-            return redirect()->route('store.checkout')
-                ->with('error', 'Please select a valid delivery address.');
+            throw ValidationException::withMessages(['delivery_address' => 'Please choose a valid delivery address.']);
         }
 
-        $cart = Cart::query()
-            ->whereKey($snapshot->cart_id)
-            ->where('user_id', $user->id)
+        $this->assertAddressComplete($address->loadMissing(['city', 'state', 'country']));
+
+        $serviceability = $this->pricing->serviceability($address->postal_code);
+        if (! $serviceability['serviceable']) {
+            throw ValidationException::withMessages(['delivery_address' => $serviceability['message']]);
+        }
+
+        $cart = Cart::query()->whereKey($snapshot->cart_id)->where('user_id', $user->id)->where('status', 'active')->first();
+        if (! $cart) {
+            throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
+        }
+
+        $calculation = $this->calculator->calculate($cart, $serviceability, strict: true);
+
+        if (abs($calculation['total'] - (float) $validated['expected_total']) > 0.009) {
+            throw ValidationException::withMessages(['cart' => 'Your order total changed to ' . $calculation['currency_symbol'] . number_format($calculation['total'], 2) . '. Please review it and place the order again.']);
+        }
+
+        $snapshot->update($this->snapshotPayload($calculation));
+    }
+
+    private function snapshot(Cart $cart, int $customerProfileId, array $calculation): CartCheckoutSnapshot
+    {
+        $snapshot = CartCheckoutSnapshot::query()
+            ->where('cart_id', $cart->id)
+            ->where('customer_profile_id', $customerProfileId)
             ->where('status', 'active')
-            ->with([
-                'items.product.category',
-                'items.product.images' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'),
-                'items.product.prices' => fn ($query) => $query->where('active', true)->with('currency'),
-                'items.product.taxRules' => fn ($query) => $query->where('active', true),
-                'items.product.inventories' => fn ($query) => $query->where('active', true),
-            ])->first();
-
-        if (! $cart || $cart->items->isEmpty()) {
-            return redirect()->route('store.cart')->with('error', 'Your cart is empty.');
-        }
-
-        try {
-            $calculation = $this->calculateCart($cart);
-        } catch (ValidationException $exception) {
-            return redirect()->route('store.cart')->withErrors($exception->errors());
-        }
-
-        $addressText = collect([
-            $address->address_line_1,
-            $address->address_line_2,
-            $address->landmark,
-        ])->filter()->implode(', ');
-
-        $currency = Currency::query()->where('code', $calculation['currency_code'])->first();
-
-        return view('frontend.store.payment', [
-            'order' => [
-                'order_number' => 'CHK-' . $snapshot->id,
-                'subtotal' => $calculation['subtotal'],
-                'discount' => $calculation['discount'],
-                'delivery' => $calculation['delivery'],
-                'tax' => $calculation['tax'],
-                'total' => $calculation['total'],
-            ],
-            'cartItems' => $calculation['lines'] ? collect($calculation['lines'])->map(fn ($line) => [
-                'name' => $line['name'],
-                'price' => $line['unit_price'],
-                'quantity' => $line['quantity'],
-                'image' => $line['image'],
-            ])->values() : collect(),
-            'deliveryAddress' => [
-                'name' => $address->name ?: ($user->profile?->display_name ?: $user->name),
-                'phone' => $address->phone ?: $user->mobile,
-                'address' => $addressText,
-                'city' => $address->city?->name ?? '',
-                'state' => $address->state?->name ?? '',
-                'pincode' => $address->postal_code,
-            ],
-            'currencySymbol' => $currency?->symbol ?: '₹',
-        ]);
-    }
-
-    /**
-     * Place an order using Cash on Delivery only. Online methods must not be
-     * accepted until a real payment gateway and server-side verification exist.
-     */
-    public function placeOrder(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'payment_method' => ['required', 'in:cod'],
-        ]);
-
-        $user = $request->user()->loadMissing(['profile', 'customerProfile']);
-        $token = $request->session()->get('store_checkout.checkout_token');
-        $addressId = $request->session()->get('store_checkout.address_id');
-
-        if (! $user->customerProfile || ! $token || ! $addressId) {
-            return redirect()->route('store.checkout')
-                ->with('error', 'Your checkout session is incomplete. Please start checkout again.');
-        }
-
-        try {
-            $order = DB::transaction(function () use ($request, $user, $token, $addressId, $validated) {
-                $snapshot = CartCheckoutSnapshot::query()
-                    ->where('checkout_token', $token)
-                    ->where('customer_profile_id', $user->customerProfile->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $snapshot || $snapshot->status !== 'active' ||
-                    ($snapshot->expires_at && $snapshot->expires_at->isPast())) {
-                    throw ValidationException::withMessages([
-                        'checkout' => 'This checkout has already been completed or has expired. Please review your cart again.',
-                    ]);
-                }
-
-                $address = $user->addresses()->with(['city', 'state', 'country'])->find($addressId);
-                if (! $address) {
-                    throw ValidationException::withMessages([
-                        'delivery_address' => 'Please select a valid delivery address.',
-                    ]);
-                }
-                $this->assertDeliveryAddressReady($address);
-
-                $cart = Cart::query()
-                    ->whereKey($snapshot->cart_id)
-                    ->where('user_id', $user->id)
-                    ->where('status', 'active')
-                    ->with([
-                        'items.product.category',
-                        'items.product.images' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'),
-                        'items.product.prices' => fn ($query) => $query->where('active', true)->with('currency'),
-                        'items.product.taxRules' => fn ($query) => $query->where('active', true),
-                        'items.product.inventories' => fn ($query) => $query->where('active', true),
-                    ])->lockForUpdate()->first();
-
-                if (! $cart || $cart->items->isEmpty()) {
-                    throw ValidationException::withMessages([
-                        'cart' => 'Your cart is empty. Please add products before placing an order.',
-                    ]);
-                }
-
-                // Recalculate current catalog pricing and tax, never trust browser totals.
-                $calculation = $this->calculateCart($cart);
-                $currency = Currency::query()->where('code', $calculation['currency_code'])->first();
-
-                $order = Order::create([
-                    'customer_profile_id' => $user->customerProfile->id,
-                    'order_id' => $this->uniqueOrderId(),
-                    'reference_id' => 'PNR-' . strtoupper(Str::random(16)),
-                    'status' => 'pending',
-                    'fulfillment_status' => 'pending',
-                    'currency_code' => $calculation['currency_code'],
-                    'currency_id' => $currency?->id,
-                    'subtotal' => $calculation['subtotal'],
-                    'discount_amount' => $calculation['discount'],
-                    'tax_amount' => $calculation['tax'],
-                    'shipping_amount' => $calculation['delivery'],
-                    'total_amount' => $calculation['total'],
-                    'payment_status' => 'pending',
-                    'placed_at' => now(),
-                    'customer_notes' => $request->session()->get('store_checkout.order_notes'),
-                ]);
-
-                foreach ($calculation['lines'] as $line) {
-                    OrderItem::create([
-                        'order_id' => $order->id,
-                        'product_id' => $line['product_id'],
-                        'product_name' => $line['name'],
-                        'product_sku' => $line['sku'],
-                        'quantity' => $line['quantity'],
-                        'unit_price' => $line['unit_price'],
-                        'discount_amount' => 0,
-                        'tax_percentage' => $line['tax_percentage'],
-                        'tax_amount' => $line['tax_amount'],
-                        'shipping_amount' => 0,
-                        'line_total' => $line['line_total'],
-                        'product_snapshot' => [
-                            'name' => $line['name'],
-                            'sku' => $line['sku'],
-                            'category' => $line['category'],
-                            'image' => $line['image'],
-                            'currency_code' => $calculation['currency_code'],
-                        ],
-                    ]);
-
-                    // Lock and deduct tracked physical inventory consistently.
-                    $product = Product::query()->findOrFail($line['product_id']);
-                    if (! $product->is_digital) {
-                        $inventories = Inventory::query()
-                            ->where('product_id', $product->id)
-                            ->where('active', true)
-                            ->where('track_inventory', true)
-                            ->orderBy('id')
-                            ->lockForUpdate()
-                            ->get();
-
-                        if ($inventories->isNotEmpty()) {
-                            $available = (int) $inventories->sum('quantity_available');
-                            $remaining = (int) $line['quantity'];
-                            if ($available < $remaining) {
-                                throw ValidationException::withMessages([
-                                    'cart' => "Insufficient stock for '{$line['name']}'. Please update your cart.",
-                                ]);
-                            }
-
-                            foreach ($inventories as $inventory) {
-                                if ($remaining <= 0) {
-                                    break;
-                                }
-                                $deduct = min((int) $inventory->quantity_available, $remaining);
-                                if ($deduct <= 0) {
-                                    continue;
-                                }
-                                $before = (int) $inventory->quantity_on_hand;
-                                $inventory->quantity_on_hand = max(0, $before - $deduct);
-                                $inventory->quantity_available = max(0, (int) $inventory->quantity_available - $deduct);
-                                $inventory->save();
-
-                                InventoryTransaction::create([
-                                    'inventory_id' => $inventory->id,
-                                    'performed_by_user_id' => $user->id,
-                                    'transaction_type' => 'sale',
-                                    'quantity_change' => -$deduct,
-                                    'quantity_before' => $before,
-                                    'quantity_after' => (int) $inventory->quantity_on_hand,
-                                    'reference_type' => Order::class,
-                                    'reference_id' => $order->id,
-                                    'reference_number' => $order->order_id,
-                                    'reason' => 'Stock deducted when order was placed (Cash on Delivery).',
-                                ]);
-                                $remaining -= $deduct;
-                            }
-                        }
-                    }
-                }
-
-                $addressText = [
-                    'address_type' => 'shipping',
-                    'name' => $address->name ?: ($user->profile?->display_name ?: $user->name),
-                    'phone' => $address->phone ?: $user->mobile,
-                    'address_line_1' => $address->address_line_1,
-                    'address_line_2' => $address->address_line_2,
-                    'landmark' => $address->landmark,
-                    'city' => $address->city?->name ?? '',
-                    'state' => $address->state?->name ?? '',
-                    'country' => $address->country?->name ?? 'India',
-                    'postal_code' => $address->postal_code,
-                ];
-                OrderAddress::create(array_merge(['order_id' => $order->id], $addressText));
-
-                $payment = Payment::create([
-                    'payment_id' => 'PAY-' . strtoupper(Str::random(16)),
-                    'reference_id' => 'PAYREF-' . strtoupper(Str::random(16)),
-                    'payable_type' => Order::class,
-                    'payable_id' => $order->id,
-                    'customer_profile_id' => $user->customerProfile->id,
-                    'currency_code' => $calculation['currency_code'],
-                    'currency_id' => $currency?->id,
-                    'amount' => $calculation['total'],
-                    'status' => 'pending',
-                    'payment_context' => 'order',
-                    'initiated_at' => now(),
-                    'metadata' => ['method' => $validated['payment_method']],
-                ]);
-                $order->update(['payment_reference' => $payment->reference_id]);
-
-                PaymentStatusHistory::create([
-                    'payment_id' => $payment->id,
-                    'from_status' => null,
-                    'to_status' => 'pending',
-                    'changed_by_user_id' => $user->id,
-                    'source' => 'customer',
-                    'remarks' => 'Cash on Delivery selected; payment is due upon delivery.',
-                    'changed_at' => now(),
-                ]);
-
-                OrderStatusHistory::create([
-                    'order_id' => $order->id,
-                    'changed_by_user_id' => $user->id,
-                    'from_status' => null,
-                    'to_status' => 'pending',
-                    'source' => 'customer',
-                    'remarks' => 'Order placed with Cash on Delivery.',
-                    'changed_at' => now(),
-                ]);
-
-                $cart->update(['status' => 'converted']);
-                $snapshot->update(['status' => 'completed', 'completed_at' => now()]);
-                return $order;
-            });
-        } catch (ValidationException $exception) {
-            return redirect()->route('store.checkout')->withErrors($exception->errors())->withInput();
-        }
-
-        $request->session()->put('store_checkout.order_id', $order->id);
-        $request->session()->forget([
-            'store_checkout.checkout_token',
-            'store_checkout.address_id',
-            'store_checkout.order_notes',
-        ]);
-
-        return redirect()->route('store.order.success');
-    }
-
-    public function success(Request $request): View|RedirectResponse
-    {
-        $user = $request->user()->loadMissing(['profile', 'customerProfile']);
-        $orderId = $request->session()->get('store_checkout.order_id');
-
-        if (! $user->customerProfile || ! $orderId) {
-            return redirect()->route('store.index')
-                ->with('error', 'No recent order was found for this session.');
-        }
-
-        $order = Order::query()
-            ->whereKey($orderId)
-            ->where('customer_profile_id', $user->customerProfile->id)
-            ->with(['items', 'addresses'])
+            ->latest('id')
             ->first();
 
-        if (! $order) {
-            return redirect()->route('store.index')
-                ->with('error', 'The requested order could not be found.');
+        $payload = $this->snapshotPayload($calculation) + [
+            'customer_profile_id' => $customerProfileId,
+            'status' => 'active',
+            'expires_at' => now()->addHours(2),
+        ];
+
+        if ($snapshot) {
+            $snapshot->update($payload);
+
+            return $snapshot;
         }
 
-        $address = $order->addresses->firstWhere('address_type', 'shipping');
-        $addressText = collect([
-            $address?->address_line_1,
-            $address?->address_line_2,
-            $address?->landmark,
-        ])->filter()->implode(', ');
-
-        $currency = Currency::query()->where('code', $order->currency_code)->first();
-
-        return view('frontend.store.order-success', [
-            'order' => [
-                'number' => $order->order_id,
-                'date' => optional($order->placed_at)->format('d F Y') ?? $order->created_at->format('d F Y'),
-                'payment_status' => 'Cash on Delivery — Payment Pending',
-                'payment_method' => 'Cash on Delivery',
-                'subtotal' => (float) $order->subtotal,
-                'discount' => (float) $order->discount_amount,
-                'delivery' => (float) $order->shipping_amount,
-                'tax' => (float) $order->tax_amount,
-                'total' => (float) $order->total_amount,
-            ],
-            'customer' => [
-                'name' => $user->profile?->display_name ?: $user->name,
-                'phone' => $user->mobile ?: ($address?->phone ?? ''),
-                'email' => $user->email,
-            ],
-            'deliveryAddress' => [
-                'name' => $address?->name ?? '',
-                'phone' => $address?->phone ?? '',
-                'address' => $addressText,
-                'city' => $address?->city ?? '',
-                'state' => $address?->state ?? '',
-                'pincode' => $address?->postal_code ?? '',
-            ],
-            'orderItems' => $order->items->map(fn ($item) => [
-                'name' => $item->product_name,
-                'category' => data_get($item->product_snapshot, 'category', 'Devotional Products'),
-                'price' => (float) $item->unit_price,
-                'quantity' => $item->quantity,
-                'image' => data_get($item->product_snapshot, 'image'),
-            ])->values(),
-            'currencySymbol' => $currency?->symbol ?: '₹',
+        return CartCheckoutSnapshot::create($payload + [
+            'cart_id' => $cart->id,
+            'checkout_token' => bin2hex(random_bytes(32)),
         ]);
     }
 
-    private function uniqueOrderId(): string
+    private function snapshotPayload(array $calculation): array
     {
-        do {
-            $orderId = 'PN-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
-        } while (Order::withTrashed()->where('order_id', $orderId)->exists());
+        return [
+            'currency_code' => $calculation['currency_code'],
+            'subtotal' => $calculation['subtotal'],
+            'discount_amount' => $calculation['discount'],
+            'tax_amount' => $calculation['tax'],
+            'shipping_amount' => $calculation['shipping'],
+            'total_amount' => $calculation['total'],
+        ] + $this->calculator->snapshots($calculation);
+    }
 
-        return $orderId;
+    private function addressCard(Address $address, $user, ?int $selectedId): array
+    {
+        $serviceability = $this->pricing->serviceability($address->postal_code);
+
+        return [
+            'id' => $address->id,
+            'type' => str($address->address_type)->replace('_', ' ')->title()->toString(),
+            'name' => $address->name ?: ($user->profile?->display_name ?: $user->name),
+            'phone' => $address->phone ?: $user->mobile,
+            'line' => collect([$address->address_line_1, $address->address_line_2, $address->landmark])->filter()->implode(', '),
+            'city' => $address->city?->name,
+            'state' => $address->state?->name,
+            'pincode' => $address->postal_code,
+            'selected' => (int) $address->id === (int) $selectedId,
+            'serviceable' => $serviceability['serviceable'],
+            'serviceability_message' => $serviceability['message'],
+            'url' => route('store.checkout', ['address' => $address->id]),
+        ];
+    }
+
+    private function assertAddressComplete(Address $address): void
+    {
+        $missing = collect([
+            'address' => filled($address->address_line_1),
+            'pincode' => filled($address->postal_code),
+            'city' => (bool) $address->city,
+            'state' => (bool) $address->state,
+        ])->reject()->keys();
+
+        if ($missing->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'delivery_address' => 'This address is missing its ' . $missing->implode(', ') . '. Please add a complete address.',
+            ]);
+        }
     }
 
     private function activeCart(Request $request): ?Cart
     {
-        return Cart::query()
-            ->where(
-                'user_id',
-                $request->user()->id
-            )
-            ->where(
-                'status',
-                'active'
-            )
-            ->with([
-                'items.product.category',
-
-                'items.product.images' => function ($query) {
-                    $query
-                        ->orderBy('sort_order')
-                        ->orderBy('id');
-                },
-
-                'items.product.prices' => function ($query) {
-                    $query
-                        ->where('active', true)
-                        ->with('currency');
-                },
-
-                'items.product.taxRules' => function ($query) {
-                    $query->where('active', true);
-                },
-
-                'items.product.inventories' => function ($query) {
-                    $query->where('active', true);
-                },
-            ])
-            ->latest('id')
-            ->first();
-    }
-
-    private function calculateCart(Cart $cart): array
-    {
-        $currencyCode = $cart->currency_code
-            ? strtoupper($cart->currency_code)
-            : null;
-
-        $lines = [];
-
-        $subtotal = 0.0;
-        $taxTotal = 0.0;
-
-        foreach ($cart->items as $item) {
-            $product = $item->product;
-
-            /*
-            |--------------------------------------------------------------------------
-            | Product must still be active.
-            |--------------------------------------------------------------------------
-            */
-
-            if (! $product || ! $product->active) {
-                throw ValidationException::withMessages([
-                    'cart' =>
-                        "The product '{$item->product_name}' is no longer available.",
-                ]);
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Get the current active catalog price.
-            |--------------------------------------------------------------------------
-            */
-
-            $price = $this->activePrice($product);
-
-            if (! $price || ! $price->currency) {
-                throw ValidationException::withMessages([
-                    'cart' =>
-                        "The current price for '{$product->name}' is unavailable.",
-                ]);
-            }
-
-            if (! $price->currency->is_active) {
-                throw ValidationException::withMessages([
-                    'cart' =>
-                        "The currency configured for '{$product->name}' is currently unavailable.",
-                ]);
-            }
-
-            $priceCurrency =
-                strtoupper($price->currency->code);
-
-            /*
-            |--------------------------------------------------------------------------
-            | All products in one cart must use the same currency.
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                $currencyCode &&
-                $currencyCode !== $priceCurrency
-            ) {
-                throw ValidationException::withMessages([
-                    'cart' =>
-                        'The products in your cart use different currencies. Please review your cart before checkout.',
-                ]);
-            }
-
-            $currencyCode ??= $priceCurrency;
-
-            /*
-            |--------------------------------------------------------------------------
-            | Re-check inventory.
-            |--------------------------------------------------------------------------
-            */
-
-            $quantity = (int) $item->quantity;
-
-            $this->assertStock(
-                $product,
-                $quantity
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Current pricing.
-            |--------------------------------------------------------------------------
-            */
-
-            $unitPrice = (float) $price->amount;
-
-            $lineSubtotal = round(
-                $unitPrice * $quantity,
-                2
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Current tax rule.
-            |--------------------------------------------------------------------------
-            */
-
-            $tax = $product->taxRules->first();
-
-            $taxPercentage = $tax
-                ? (float) $tax->tax_percentage
-                : 0.0;
-
-            $taxAmount =
-                $tax && ! $tax->is_inclusive
-                    ? round(
-                        $lineSubtotal *
-                        $taxPercentage /
-                        100,
-                        2
-                    )
-                    : 0.0;
-
-            $lineTotal = round(
-                $lineSubtotal + $taxAmount,
-                2
-            );
-
-            $subtotal += $lineSubtotal;
-            $taxTotal += $taxAmount;
-
-            $lines[] = [
-                'cart_item' => $item,
-
-                'cart_item_id' => $item->id,
-
-                'product_id' => $product->id,
-
-                'name' => $product->name,
-
-                'sku' =>
-                    $product->sku
-                    ?? $product->product_code
-                    ?? (string) $product->id,
-
-                'category' =>
-                    $product->category?->name
-                    ?? 'Devotional Products',
-
-                'quantity' => $quantity,
-
-                'unit_price' => $unitPrice,
-
-                'line_subtotal' => $lineSubtotal,
-
-                'tax_percentage' => $taxPercentage,
-
-                'tax_amount' => $taxAmount,
-
-                'line_total' => $lineTotal,
-
-                'tax_code' => $tax?->tax_code,
-
-                'tax_name' => $tax?->tax_name,
-
-                'tax_inclusive' =>
-                    (bool) ($tax?->is_inclusive ?? false),
-
-                'image' =>
-                    $product->images->first()?->file_path
-                    ?? $product->images->first()?->image_url,
-            ];
-        }
-
-        $subtotal = round($subtotal, 2);
-
-        $taxTotal = round($taxTotal, 2);
-
-        /*
-        |--------------------------------------------------------------------------
-        | Discount and shipping are intentionally zero for now.
-        |
-        | We are NOT inventing coupon or shipping rules in Phase 9.
-        |--------------------------------------------------------------------------
-        */
-
-        $discount = 0.0;
-
-        $delivery = 0.0;
-
-        $total = round(
-            $subtotal -
-            $discount +
-            $delivery +
-            $taxTotal,
-            2
-        );
-
-        return [
-            'currency_code' => $currencyCode,
-
-            'lines' => $lines,
-
-            'cartItems' => collect($lines)
-                ->map(fn ($line) => [
-                    'id' => $line['cart_item_id'],
-                    'product_id' => $line['product_id'],
-                    'name' => $line['name'],
-                    'category' => $line['category'],
-                    'price' => $line['unit_price'],
-                    'quantity' => $line['quantity'],
-                    'image' => $line['image'],
-                ])
-                ->values(),
-
-            'subtotal' => $subtotal,
-
-            'discount' => $discount,
-
-            'delivery' => $delivery,
-
-            'tax' => $taxTotal,
-
-            'total' => $total,
-
-            /*
-            |--------------------------------------------------------------------------
-            | Historical cart snapshot.
-            |--------------------------------------------------------------------------
-            */
-
-            'cart_snapshot' => collect($lines)
-                ->map(fn ($line) => [
-                    'cart_item_id' => $line['cart_item_id'],
-                    'product_id' => $line['product_id'],
-                    'name' => $line['name'],
-                    'sku' => $line['sku'],
-                    'quantity' => $line['quantity'],
-                ])
-                ->values()
-                ->all(),
-
-            /*
-            |--------------------------------------------------------------------------
-            | Historical pricing snapshot.
-            |--------------------------------------------------------------------------
-            */
-
-            'pricing_snapshot' => collect($lines)
-                ->map(fn ($line) => [
-                    'product_id' => $line['product_id'],
-                    'currency_code' => $currencyCode,
-                    'unit_price' => $line['unit_price'],
-                    'line_subtotal' => $line['line_subtotal'],
-                    'line_total' => $line['line_total'],
-                ])
-                ->values()
-                ->all(),
-
-            /*
-            |--------------------------------------------------------------------------
-            | Historical tax snapshot.
-            |--------------------------------------------------------------------------
-            */
-
-            'tax_snapshot' => collect($lines)
-                ->map(fn ($line) => [
-                    'product_id' => $line['product_id'],
-                    'tax_code' => $line['tax_code'],
-                    'tax_name' => $line['tax_name'],
-                    'tax_percentage' => $line['tax_percentage'],
-                    'is_inclusive' => $line['tax_inclusive'],
-                    'tax_amount' => $line['tax_amount'],
-                ])
-                ->values()
-                ->all(),
-        ];
-    }
-
-    private function activePrice(Product $product)
-    {
-        return $product->prices
-            ->filter(fn ($price) => $price->active)
-            ->filter(function ($price) {
-                $now = now();
-
-                return (
-                    ! $price->effective_from ||
-                    $price->effective_from <= $now
-                ) && (
-                    ! $price->effective_until ||
-                    $price->effective_until >= $now
-                );
-            })
-            ->sortByDesc(
-                fn ($price) => [
-                    $price->is_default,
-                    $price->pricing_type === 'sale',
-                ]
-            )
-            ->first();
-    }
-
-    private function assertStock(
-        Product $product,
-        int $quantity
-    ): void {
-        $tracked = $product->inventories
-            ->filter(
-                fn ($inventory) =>
-                    $inventory->track_inventory
-            );
-
-        if (
-            $tracked->isNotEmpty() &&
-            ! $product->is_digital
-        ) {
-            $available =
-                $tracked->sum('quantity_available');
-
-            if ($available < $quantity) {
-                throw ValidationException::withMessages([
-                    'cart' =>
-                        "The requested quantity for '{$product->name}' is no longer available.",
-                ]);
-            }
-        }
-    }
-
-    private function assertDeliveryAddressReady(
-        Address $address
-    ): void {
-        $missing = [];
-
-        if (! filled($address->address_line_1)) {
-            $missing[] = 'address';
-        }
-
-        if (! filled($address->postal_code)) {
-            $missing[] = 'postal code';
-        }
-
-        if (! $address->city) {
-            $missing[] = 'city';
-        }
-
-        if (! $address->state) {
-            $missing[] = 'state';
-        }
-
-        if (! $address->country) {
-            $missing[] = 'country';
-        }
-
-        if ($missing) {
-            throw ValidationException::withMessages([
-                'delivery_address' =>
-                    'The selected address is incomplete. Please update it before continuing: '
-                    . implode(', ', $missing)
-                    . '.',
-            ]);
-        }
+        return Cart::query()->where('user_id', $request->user()->id)->where('status', 'active')->latest('id')->first();
     }
 }

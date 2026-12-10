@@ -3,111 +3,78 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Currency;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Review;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\Store\StoreCatalog;
+use App\Services\Store\StorePricing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class StoreCatalogController extends Controller
 {
-    public function index(Request $request)
-    {
-        $categories = ProductCategory::query()
-            ->where('active', true)
-            ->whereNull('parent_id')
-            ->withCount(['products as active_products_count' => fn (Builder $query) => $query->where('active', true)])
-            ->orderByDesc('featured')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (ProductCategory $category) => $this->categoryCard($category))
-            ->values();
-
-        $products = $this->productsQuery($request)
-            ->with(['category', 'images' => fn ($query) => $query->where('active', true)->orderBy('sort_order')])
-            ->with(['prices' => fn ($query) => $query->where('active', true)->with('currency')])
-            ->with(['inventories' => fn ($query) => $query->where('active', true)])
-            ->withCount(['wishlistItems', 'cartItems'])
-            ->withAvg(['reviews as published_rating' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])], 'rating')
-            ->withCount(['reviews as published_reviews_count' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])])
-            ->orderByDesc('featured')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Product $product) => $this->productCard($product))
-            ->values();
-
-        return view('frontend.store.product-listing', compact('categories', 'products'));
+    public function __construct(
+        private readonly StoreCatalog $catalog,
+        private readonly StorePricing $pricing,
+    ) {
     }
 
-    public function category(Request $request, string $slug)
+    public function index(Request $request): View
     {
-        $category = ProductCategory::query()
-            ->where('slug', $slug)
-            ->where('active', true)
-            ->withCount(['products as active_products_count' => fn (Builder $query) => $query->where('active', true)])
-            ->firstOrFail();
+        $filters = $this->filters($request);
+        $products = $this->catalog->search($filters, (int) $request->integer('page', 1));
+        $categories = $this->catalog->navigationCategories();
 
-        $subCategories = $category->children()
-            ->where('active', true)
-            ->withCount(['products as active_products_count' => fn (Builder $query) => $query->where('active', true)])
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (ProductCategory $child) => $this->categoryCard($child, true))
-            ->values();
+        $featured = $request->hasAny(['q', 'category', 'min', 'max', 'sort', 'page', 'in_stock', 'rating'])
+            ? collect()
+            : $this->catalog->sort(
+                $this->catalog->baseQuery()->where('featured', true)->limit(12)->get()->map(fn ($p) => $this->catalog->card($p)),
+                'recommended'
+            )->take(4)->values();
 
-        $products = Product::query()
-            ->where('active', true)
-            ->where('product_category_id', $category->id)
-            ->when($request->filled('search'), function (Builder $query) use ($request) {
-                $search = trim((string) $request->string('search'));
-                $query->where(function (Builder $query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%")
-                        ->orWhere('short_description', 'like', "%{$search}%");
-                });
-            })
-            ->with(['category', 'images' => fn ($query) => $query->where('active', true)->orderBy('sort_order')])
-            ->with(['prices' => fn ($query) => $query->where('active', true)->with('currency')])
-            ->with(['inventories' => fn ($query) => $query->where('active', true)])
-            ->withAvg(['reviews as published_rating' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])], 'rating')
-            ->withCount(['reviews as published_reviews_count' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])])
-            ->orderByDesc('featured')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Product $product) => $this->productCard($product))
-            ->values();
-
-        $categoryData = $this->categoryCard($category);
-
-        return view('frontend.store.product-category', [
-            'category' => $categoryData,
-            'subCategories' => $subCategories,
+        return view('frontend.store.product-listing', [
             'products' => $products,
+            'categories' => $categories,
+            'featured' => $featured,
+            'filters' => $filters,
+            'sorts' => StoreCatalog::SORTS,
+            'category' => null,
+            'subCategories' => collect(),
         ]);
     }
 
-    public function show(string $slug)
+    public function category(Request $request, string $slug): View
     {
-        $product = Product::query()
-            ->where('slug', $slug)
-            ->where('active', true)
-            ->with([
-                'category',
-                'images' => fn ($query) => $query->where('active', true)->orderBy('sort_order'),
-                'prices' => fn ($query) => $query->where('active', true)->with('currency'),
-                'inventories' => fn ($query) => $query->where('active', true),
-            ])
-            ->withAvg(['reviews as published_rating' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])], 'rating')
-            ->withCount(['reviews as published_reviews_count' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])])
-            ->firstOrFail();
+        $category = ProductCategory::query()->where('slug', $slug)->where('active', true)->with('parent')->firstOrFail();
+        $filters = $this->filters($request);
+        $products = $this->catalog->search($filters, (int) $request->integer('page', 1), $category);
+        $categories = $this->catalog->navigationCategories();
 
-        $productData = $this->productDetail($product);
+        $subCategories = $category->children()->where('active', true)
+            ->withCount(['products as active_products_count' => fn ($q) => $q->where('active', true)])
+            ->orderBy('sort_order')->orderBy('name')->get()
+            ->map(fn (ProductCategory $child) => $this->catalog->categoryCard($child))->values();
+
+        return view('frontend.store.product-listing', [
+            'products' => $products,
+            'categories' => $categories,
+            'featured' => collect(),
+            'filters' => $filters,
+            'sorts' => StoreCatalog::SORTS,
+            'category' => $this->catalog->categoryCard($category, $products->total()) + [
+                'parent' => $category->parent && $category->parent->active ? $this->catalog->categoryCard($category->parent) : null,
+            ],
+            'subCategories' => $subCategories,
+        ]);
+    }
+
+    public function show(string $slug): View
+    {
+        $product = $this->catalog->baseQuery()
+            ->with(['taxRules' => fn ($q) => $q->where('active', true)])
+            ->where('slug', $slug)
+            ->firstOrFail();
 
         $reviews = Review::query()
             ->where('reviewable_type', Product::class)
@@ -120,165 +87,75 @@ class StoreCatalogController extends Controller
             ->latest('published_at')
             ->limit(10)
             ->get()
-            ->map(function (Review $review) {
-                return [
-                    'name' => $review->customerProfile?->user?->name ?? 'Customer',
-                    'rating' => (int) $review->rating,
-                    'date' => optional($review->published_at)->format('d M Y'),
-                    'comment' => $review->review_text ?? '',
-                ];
-            })
-            ->values();
+            ->map(fn (Review $review) => [
+                'name' => $review->customerProfile?->user?->name ?? 'Customer',
+                'rating' => (int) $review->rating,
+                'date' => optional($review->published_at)->format('d M Y'),
+                'comment' => $review->review_text ?? '',
+            ]);
 
-        $related = Product::query()
-            ->where('active', true)
-            ->where('id', '!=', $product->id)
-            ->when($product->product_category_id, fn (Builder $query) => $query->where('product_category_id', $product->product_category_id))
-            ->with(['category', 'images' => fn ($query) => $query->where('active', true)->orderBy('sort_order'), 'prices' => fn ($query) => $query->where('active', true)->with('currency')])
-            ->withAvg(['reviews as published_rating' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])], 'rating')
-            ->withCount(['reviews as published_reviews_count' => fn (Builder $query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published'])])
-            ->orderByDesc('featured')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->limit(4)
-            ->get()
-            ->map(fn (Product $item) => $this->productCard($item))
-            ->values();
+        $related = $this->catalog->baseQuery()
+            ->whereKeyNot($product->id)
+            ->where('product_category_id', $product->product_category_id)
+            ->orderByDesc('featured')->orderBy('sort_order')->limit(8)->get();
+
+        if ($related->count() < 4) {
+            $related = $related->concat($this->catalog->baseQuery()
+                ->whereKeyNot($product->id)
+                ->whereNotIn('id', $related->pluck('id'))
+                ->orderByDesc('featured')->orderBy('sort_order')->limit(4 - $related->count())->get());
+        }
+
+        $settings = $this->pricing->settings();
 
         return view('frontend.store.product-details', [
-            'product' => $productData,
-            'options' => [],
+            'product' => $this->catalog->detail($product),
             'reviews' => $reviews,
-            'related' => $related,
+            'related' => $related->map(fn ($item) => $this->catalog->card($item))->filter(fn ($c) => $c['price_available'])->take(4)->values(),
+            'delivery' => [
+                'free_threshold' => $settings->freeShippingThreshold(),
+                'flat_fee' => $settings->shippingFlatFee(),
+                'days' => $settings->defaultDeliveryDays(),
+                'cod' => $settings->codEnabled(),
+            ],
         ]);
     }
 
-    private function productsQuery(Request $request): Builder
+    /** Pincode check used on the product page and checkout. */
+    public function serviceability(Request $request): JsonResponse
     {
-        return Product::query()
-            ->where('active', true)
-            ->when($request->filled('search'), function (Builder $query) use ($request) {
-                $search = trim((string) $request->string('search'));
-                $query->where(function (Builder $query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%")
-                        ->orWhere('short_description', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            })
-            ->when($request->filled('category'), function (Builder $query) use ($request) {
-                $query->whereHas('category', fn (Builder $category) => $category
-                    ->where('active', true)
-                    ->where('slug', (string) $request->string('category')));
-            });
+        $validated = $request->validate(['pincode' => ['required', 'string', 'max:10']]);
+        $result = $this->pricing->serviceability($validated['pincode']);
+        [$min, $max] = $result['days'];
+
+        return response()->json([
+            'serviceable' => $result['serviceable'],
+            'message' => $result['message'],
+            'cod_available' => $result['serviceable'] && $result['cod_available'],
+            'estimate' => $result['serviceable'] && $max > 0
+                ? 'Usually delivered by ' . now()->addWeekdays($max)->format('D, d M') . ($min > 0 && $min !== $max ? " ({$min}–{$max} business days)" : '')
+                : null,
+        ], $result['serviceable'] ? 200 : 422);
     }
 
-    private function categoryCard(ProductCategory $category, bool $child = false): array
+    private function filters(Request $request): array
     {
-        return [
-            'name' => $category->name,
-            'slug' => $category->slug,
-            'description' => $category->description ?? '',
-            'image' => $category->image_path,
-            'product_count' => (int) ($category->active_products_count ?? 0),
-            'count' => (int) ($category->active_products_count ?? 0),
-            'icon' => $this->categoryIcon($category->name),
-        ];
-    }
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable'],
+            'category.*' => ['string', 'max:191'],
+            'min' => ['nullable', 'numeric', 'min:0'],
+            'max' => ['nullable', 'numeric', 'min:0'],
+            'rating' => ['nullable', 'integer', 'between:1,5'],
+            'sort' => ['nullable', 'in:' . implode(',', array_keys(StoreCatalog::SORTS))],
+            'in_stock' => ['nullable', 'boolean'],
+        ]);
 
-    private function productCard(Product $product): array
-    {
-        $price = $this->selectedPrice($product);
-        $inventory = $product->inventories->sum('quantity_available');
-        $hasInventory = $product->inventories->isNotEmpty();
-        $stockStatus = !$hasInventory
-            ? 'unknown'
-            : ($inventory > 0 ? 'in_stock' : 'out_of_stock');
+        // Older links used ?search=; keep them working.
+        $validated['q'] = $validated['q'] ?? $request->string('search')->limit(100)->toString();
+        $validated['category'] = array_values(array_filter((array) ($validated['category'] ?? [])));
+        $validated['sort'] = $validated['sort'] ?? 'recommended';
 
-        return [
-			'id' => $product->id,
-            'name' => $product->name,
-            'slug' => $product->slug,
-            'category' => $product->category?->name ?? 'Uncategorized',
-            'category_slug' => $product->category?->slug,
-            'description' => $product->short_description ?? '',
-            'price' => $price['amount'],
-            'old_price' => $price['compare_at_amount'],
-            'currency_symbol' => $price['symbol'],
-            'currency_code' => $price['code'],
-            'price_available' => $price['available'],
-            'rating' => $product->published_rating !== null ? (float) $product->published_rating : 0,
-            'reviews' => (int) ($product->published_reviews_count ?? 0),
-            'image' => $product->images->first()?->file_path,
-            'badge' => $product->featured ? 'Featured' : '',
-            'stock' => $stockStatus === 'in_stock',
-            'stock_status' => $stockStatus,
-            'stock_text' => match ($stockStatus) {
-                'in_stock' => 'In Stock',
-                'out_of_stock' => 'Out of Stock',
-                default => 'Availability not specified',
-            },
-        ];
-    }
-
-    private function productDetail(Product $product): array
-    {
-        $card = $this->productCard($product);
-        $images = $product->images->pluck('file_path')->filter()->values()->all();
-
-        $card['sku'] = $product->sku;
-        $card['mrp'] = $card['old_price'] ?? $card['price'];
-        $card['short_description'] = $product->short_description ?? '';
-        $card['description'] = $product->description ?? '';
-        $card['main_image'] = $images[0] ?? null;
-        $card['images'] = $images;
-        $card['features'] = [
-            ['icon' => 'bi-shield-check', 'title' => 'Quality Assured', 'description' => 'Product information managed by Pooja Go.'],
-            ['icon' => 'bi-box-seam', 'title' => 'Secure Packaging', 'description' => 'Packaging details are managed with the product.'],
-            ['icon' => 'bi-truck', 'title' => 'Reliable Delivery', 'description' => 'Delivery availability is subject to the configured service area.'],
-            ['icon' => 'bi-headset', 'title' => 'Customer Support', 'description' => 'Support is available through the website support channels.'],
-        ];
-
-        return $card;
-    }
-
-    private function selectedPrice(Product $product): array
-    {
-        $price = $product->prices
-            ->filter(fn ($item) => $item->currency?->is_active !== false)
-            ->sortByDesc(fn ($item) => (int) $item->is_default)
-            ->first();
-
-        if (!$price) {
-            return [
-                'amount' => 0,
-                'compare_at_amount' => null,
-                'symbol' => '',
-                'code' => '',
-                'available' => false,
-            ];
-        }
-
-        return [
-            'amount' => (float) $price->amount,
-            'compare_at_amount' => $price->compare_at_amount !== null ? (float) $price->compare_at_amount : null,
-            'symbol' => $price->currency?->symbol ?? '',
-            'code' => $price->currency?->code ?? '',
-            'available' => true,
-        ];
-    }
-
-    private function categoryIcon(string $name): string
-    {
-        $name = Str::lower($name);
-
-        return match (true) {
-            Str::contains($name, ['idol', 'murti']) => 'bi-stars',
-            Str::contains($name, ['incense', 'dhoop']) => 'bi-fire',
-            Str::contains($name, ['book', 'guide']) => 'bi-book',
-            Str::contains($name, ['gift']) => 'bi-gift',
-            Str::contains($name, ['diya', 'lamp']) => 'bi-lightbulb',
-            default => 'bi-box-seam',
-        };
+        return $validated;
     }
 }
