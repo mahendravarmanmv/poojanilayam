@@ -94,6 +94,11 @@ class CustomerOrderController extends Controller
     /** Public lookup requires both the exact order number and registered account email. */
     public function trackLookup(Request $request): View|RedirectResponse
     {
+        // No details yet: show the lookup form instead of bouncing back with errors.
+        if (! $request->filled('order_number') && ! $request->filled('email')) {
+            return view('frontend.orders.track', ['order' => null, 'trackingLookup' => true]);
+        }
+
         $validated = $request->validate([
             'order_number' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:254'],
@@ -172,6 +177,7 @@ class CustomerOrderController extends Controller
             'dispatched', 'shipped' => 'Shipped',
             'processing' => 'Preparing for shipment',
             'cancelled' => 'Cancelled',
+            'awaiting_payment' => 'Awaiting payment',
             default => 'Order placed',
         };
     }

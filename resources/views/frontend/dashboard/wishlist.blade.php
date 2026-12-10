@@ -942,7 +942,7 @@
                                     >
 
                                         <a
-                                            href="{{ route('store.product', ['slug' => \Illuminate\Support\Str::slug($item['name'])]) }}"
+                                            href="{{ $item['slug'] ? route('store.product', ['slug' => $item['slug']]) : route('store.index') }}"
                                             class="text-decoration-none
                                                    text-pn-brown"
                                         >
@@ -1127,7 +1127,7 @@
 
 
                                         <a
-                                            href="{{ route('store.product', ['slug' => Str::slug($item['name'])]) }}"
+                                            href="{{ $item['slug'] ? route('store.product', ['slug' => $item['slug']]) : route('store.index') }}"
                                             class="btn
                                                    btn-outline-secondary"
                                         >
