@@ -10,7 +10,6 @@
 @php
     $edge = 'container-fluid px-3 px-md-4 px-lg-5';
     $total = $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests);
-    $heroImage = asset(ltrim($content->get('hero_image'), '/'));
     $hasFilters = filled(request('search')) || filled(request('location')) || filled(request('specialization')) || filled(request('language'));
 
     // "Sri Narasimha Shastry" -> "NS": initials for priests without a photo.
@@ -25,59 +24,59 @@
     };
 @endphp
 
-@push('head')
-    <link rel="preload" as="image" href="{{ $heroImage }}" fetchpriority="high">
-@endpush
-
 @section('content')
 
 {{-- ============================================================
-     HERO
+     PAGE HEADER + FILTERS
 ============================================================ --}}
-<section class="pr-hero position-relative overflow-hidden" style="--pr-hero-img: url('{{ $heroImage }}')">
-    <div class="pr-hero-ring d-none d-lg-block" aria-hidden="true"></div>
+<section class="pr-top">
+    <div class="{{ $edge }}">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb pr-crumbs small mb-2">
+                <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Priests</li>
+            </ol>
+        </nav>
 
-    <div class="{{ $edge }} position-relative">
-        <div class="row">
-            <div class="col-12 col-lg-7 col-xl-6">
-                <span class="pg-eyebrow d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase pg-fade-up">
-                    <span class="pg-eyebrow-line"></span>
-                    {{ $content->get('hero_eyebrow') }}
+        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-3 mb-md-4">
+            <div>
+                <span class="pg-kicker">{{ $content->get('list_eyebrow') }}</span>
+                <h1 class="pr-page-title font-serif mb-0">{{ $content->get('list_title') }}</h1>
+                <div class="pg-rule mt-3"></div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="pr-count rounded-pill">
+                    Showing <strong>{{ $total }}</strong> {{ \Illuminate\Support\Str::plural('priest', $total) }}
                 </span>
-
-                <h1 class="pr-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up" style="--d: .1s">
-                    {{ $content->get('hero_title') }}
-                    @if ($content->get('hero_highlight') !== '')
-                        <span class="pg-gold-text">{{ $content->get('hero_highlight') }}</span>
+                @auth
+                    @if ($showSaved)
+                        <a href="{{ route('priest.index') }}" class="pr-saved-link is-active rounded-pill">
+                            <i class="bi bi-heart-fill"></i> Saved <span data-pr-saved-count>{{ count($savedIds) }}</span>
+                            <i class="bi bi-x-lg ms-1 small"></i>
+                        </a>
+                    @else
+                        <a href="{{ route('priest.index', ['saved' => 1]) }}" class="pr-saved-link rounded-pill">
+                            <i class="bi bi-heart"></i> Saved <span data-pr-saved-count>{{ count($savedIds) }}</span>
+                        </a>
                     @endif
-                </h1>
-
-                <p class="pg-hero-lead mb-4 pg-fade-up" style="--d: .2s">
-                    {{ $content->get('hero_subtitle') }}
-                </p>
-
-                <ul class="list-unstyled d-flex flex-wrap gap-3 gap-sm-4 mb-0 pg-fade-up" style="--d: .3s">
-                    @foreach ([['bi-patch-check-fill', $content->get('trust_1')], ['bi-translate', $content->get('trust_2')], ['bi-shield-lock-fill', $content->get('trust_3')]] as [$icon, $label])
-                        <li class="d-flex align-items-center gap-2">
-                            <span class="pg-trust-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
-                                <i class="bi {{ $icon }}"></i>
-                            </span>
-                            <small class="pg-trust-label fw-medium">{{ $label }}</small>
-                        </li>
-                    @endforeach
-                </ul>
+                @endauth
+                @if ($hasFilters)
+                    <a href="{{ route('priest.index') }}" class="pr-reset small fw-semibold">
+                        <i class="bi bi-x-circle me-1"></i>Reset
+                    </a>
+                @endif
             </div>
         </div>
-    </div>
-</section>
 
+        @if (session('success'))
+            <div class="pr-flash rounded-pill d-inline-flex align-items-center gap-2 mb-3" role="status">
+                <i class="bi bi-heart-fill"></i> {{ session('success') }}
+            </div>
+        @endif
 
-{{-- ============================================================
-     FILTERS (float over the hero edge)
-============================================================ --}}
-<section class="pr-filter-wrap position-relative">
-    <div class="{{ $edge }}">
         <form action="{{ route('priest.index') }}" method="GET" class="pr-filter rounded-4 p-3 p-md-4" role="search" aria-label="Find a priest">
+            @if ($showSaved)<input type="hidden" name="saved" value="1">@endif
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-lg-3">
                     <label for="search" class="pr-label"><i class="bi bi-search"></i> Name or ritual</label>
@@ -131,36 +130,18 @@
 ============================================================ --}}
 <section class="pr-section pt-4 pb-5">
     <div class="{{ $edge }}">
-
-        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2 mb-4">
-            <div>
-                <span class="pg-kicker">{{ $content->get('list_eyebrow') }}</span>
-                <h2 class="pg-title font-serif mb-0">{{ $content->get('list_title') }}</h2>
-                <div class="pg-rule mt-3"></div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                <span class="pr-count rounded-pill">
-                    Showing <strong>{{ $total }}</strong> {{ \Illuminate\Support\Str::plural('priest', $total) }}
-                </span>
-                @if ($hasFilters)
-                    <a href="{{ route('priest.index') }}" class="pr-reset small fw-semibold">
-                        <i class="bi bi-x-circle me-1"></i>Reset
-                    </a>
-                @endif
-            </div>
-        </div>
-
         <div class="row g-3 g-lg-4" id="priests">
             @forelse($priests as $priest)
                 @php
                     // Real published review average only; new priests show a "New" badge.
                     $hasReviews = (int) $priest['reviews'] > 0 && $priest['rating'] !== '—';
+                    $ratingValue = $hasReviews ? (float) $priest['rating'] : 0.0;
+                    $isSaved = in_array($priest['id'], $savedIds, true);
                     $profileUrl = route('priest.show', ['slug' => $priest['slug']]);
                     $hasLocation = filled($priest['location']) && $priest['location'] !== 'Location not specified';
                 @endphp
 
-                <div class="col-6 col-md-4 col-xl-3">
+                <div class="col-6 col-md-4 col-xl-3 pr-col" id="priest-{{ $priest['id'] }}">
 
                     <article class="pr-card h-100 rounded-4 overflow-hidden d-flex flex-column pg-reveal">
 
@@ -188,11 +169,27 @@
                                 </span>
                             @endif
 
-                            <button type="button" class="pr-share rounded-circle position-absolute top-0 end-0 m-2 d-inline-flex align-items-center justify-content-center"
-                                    data-pr-share="{{ $profileUrl }}" data-pr-title="{{ $priest['name'] }}"
-                                    aria-label="Share {{ $priest['name'] }}'s profile" title="Share profile">
-                                <i class="bi bi-share"></i>
-                            </button>
+                            <div class="pr-tools position-absolute top-0 end-0 m-2 d-flex flex-column gap-1">
+                                @auth
+                                    <button type="button" class="pr-icon-btn pr-wish rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
+                                            data-pr-wish="{{ route('priest.wishlist.toggle', $priest['id']) }}"
+                                            aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
+                                            aria-label="{{ $isSaved ? 'Remove ' . $priest['name'] . ' from wishlist' : 'Save ' . $priest['name'] . ' to wishlist' }}"
+                                            title="{{ $isSaved ? 'Saved to wishlist' : 'Save to wishlist' }}">
+                                        <i class="bi {{ $isSaved ? 'bi-heart-fill' : 'bi-heart' }}"></i>
+                                    </button>
+                                @else
+                                    <a href="{{ route('priest.wishlist.save', $priest['id']) }}" class="pr-icon-btn pr-wish rounded-circle d-inline-flex align-items-center justify-content-center"
+                                       aria-label="Log in to save {{ $priest['name'] }} to your wishlist" title="Log in to save">
+                                        <i class="bi bi-heart"></i>
+                                    </a>
+                                @endauth
+                                <button type="button" class="pr-icon-btn pr-share rounded-circle d-inline-flex align-items-center justify-content-center"
+                                        data-pr-share="{{ $profileUrl }}" data-pr-title="{{ $priest['name'] }}"
+                                        aria-label="Share {{ $priest['name'] }}'s profile" title="Share profile">
+                                    <i class="bi bi-share"></i>
+                                </button>
+                            </div>
 
                             <span class="pr-chip pr-status position-absolute bottom-0 start-0 m-2 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
                                 <span class="pr-dot"></span>
@@ -202,19 +199,25 @@
 
                         {{-- Details --}}
                         <div class="pr-body d-flex flex-column flex-grow-1">
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                <span class="pr-speciality text-truncate">{{ $priest['title'] ?? 'Pujari' }}</span>
+                            <span class="pr-speciality text-truncate mb-1">{{ $priest['title'] ?? 'Pujari' }}</span>
+
+                            <h3 class="pr-name font-serif mb-1">{{ $priest['name'] }}</h3>
+
+                            {{-- Average of published reviews (moderated in admin > Reviews) --}}
+                            <div class="pr-stars d-flex align-items-center gap-1 mb-2"
+                                 aria-label="{{ $hasReviews ? 'Rated ' . $priest['rating'] . ' out of 5 from ' . $priest['reviews'] . ' ' . \Illuminate\Support\Str::plural('review', $priest['reviews']) : 'No reviews yet' }}">
+                                <span class="pr-star-row {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
+                                    @for ($i = 1; $i <= 5; $i++)
+                                        <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
+                                    @endfor
+                                </span>
                                 @if ($hasReviews)
-                                    <span class="pr-rating rounded-pill flex-shrink-0" title="{{ $priest['reviews'] }} {{ \Illuminate\Support\Str::plural('review', $priest['reviews']) }}">
-                                        <i class="bi bi-star-fill"></i> {{ $priest['rating'] }}
-                                        <span class="pr-rating-count">({{ $priest['reviews'] }})</span>
-                                    </span>
+                                    <strong class="pr-rating-value">{{ $priest['rating'] }}</strong>
+                                    <span class="pr-rating-count">({{ $priest['reviews'] }})</span>
                                 @else
-                                    <span class="pr-rating is-new rounded-pill flex-shrink-0"><i class="bi bi-stars"></i> New</span>
+                                    <span class="pr-new rounded-pill">New</span>
                                 @endif
                             </div>
-
-                            <h3 class="pr-name font-serif mb-2">{{ $priest['name'] }}</h3>
 
                             <div class="pr-meta d-flex flex-wrap gap-1 mb-2">
                                 <span><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
@@ -260,8 +263,13 @@
                         <span class="pr-empty-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                             <i class="bi bi-search"></i>
                         </span>
-                        <h3 class="h4 font-serif pg-card-title">No priests found</h3>
-                        <p class="text-secondary mb-4 mx-auto pr-empty-text">{{ $content->get('empty_message') }}</p>
+                        @if ($showSaved && ! $hasFilters)
+                            <h3 class="h4 font-serif pg-card-title">No saved priests yet</h3>
+                            <p class="text-secondary mb-4 mx-auto pr-empty-text">Tap the heart on any priest to save them here for later.</p>
+                        @else
+                            <h3 class="h4 font-serif pg-card-title">No priests found</h3>
+                            <p class="text-secondary mb-4 mx-auto pr-empty-text">{{ $content->get('empty_message') }}</p>
+                        @endif
                         <a href="{{ route('priest.index') }}" class="btn pg-btn-maroon rounded-pill px-4">Show all priests</a>
                     </div>
                 </div>
@@ -361,6 +369,35 @@
                 form.querySelectorAll('[disabled]').forEach(function (field) { field.disabled = false; });
             });
         }
+
+        // Wishlist heart: saved to the customer's account without leaving the page.
+        var token = document.querySelector('meta[name="csrf-token"]');
+        var counters = document.querySelectorAll('[data-pr-saved-count]');
+        document.querySelectorAll('[data-pr-wish]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                fetch(btn.getAttribute('data-pr-wish'), {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token ? token.content : '', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                }).then(function (res) {
+                    if (res.status === 401 || res.status === 419) { window.location.reload(); throw new Error('session'); }
+                    if (!res.ok) throw new Error('failed');
+                    return res.json();
+                }).then(function (data) {
+                    var name = btn.getAttribute('aria-label').replace(/^(Remove|Save) /, '').replace(/ (from|to) wishlist$/, '');
+                    btn.classList.toggle('is-active', data.saved);
+                    btn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+                    btn.setAttribute('aria-label', (data.saved ? 'Remove ' : 'Save ') + name + (data.saved ? ' from wishlist' : ' to wishlist'));
+                    btn.setAttribute('title', data.saved ? 'Saved to wishlist' : 'Save to wishlist');
+                    btn.querySelector('i').className = 'bi ' + (data.saved ? 'bi-heart-fill' : 'bi-heart');
+                    counters.forEach(function (el) { el.textContent = data.count; });
+                }).catch(function (e) {
+                    if (e.message !== 'session') { btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
+                }).finally(function () { btn.disabled = false; });
+            });
+        });
 
         // Share a priest's profile: the phone's share sheet, else copy the link.
         document.querySelectorAll('[data-pr-share]').forEach(function (btn) {

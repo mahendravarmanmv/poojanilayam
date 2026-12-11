@@ -8,6 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Controller;
 use App\Models\PujariProfile;
 use App\Models\Review;
+use App\Models\PriestWishlistItem;
 use App\Services\Priests\PriestsPageContent;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -134,10 +135,20 @@ class PriestController extends Controller
         })
         ->values();
 
+    // Priests this customer saved with the heart; ?saved=1 lists only those.
+    $savedIds = $request->user()
+        ? PriestWishlistItem::query()->where('user_id', $request->user()->id)->pluck('pujari_profile_id')->map(fn ($id) => (int) $id)->all()
+        : [];
+    $showSaved = $request->boolean('saved') && $request->user();
+
+    if ($showSaved) {
+        $filteredPriests = $filteredPriests->filter(fn ($priest) => in_array($priest['id'], $savedIds, true))->values();
+    }
+
     $totalPriests = $filteredPriests->count();
 
-    // Paginate the filtered results while preserving query parameters.
-    $perPage = 6;
+    // Paginate the filtered results while preserving query parameters (two rows of four cards).
+    $perPage = 8;
     $currentPage = LengthAwarePaginator::resolveCurrentPage();
 
     $priests = new LengthAwarePaginator(
@@ -160,6 +171,8 @@ class PriestController extends Controller
         'specializations' => $specializations,
         'languages' => $languages,
         'content' => app(PriestsPageContent::class),
+        'savedIds' => $savedIds,
+        'showSaved' => (bool) $showSaved,
     ]);
 }
 
@@ -396,6 +409,8 @@ private function mapCard(PujariProfile $priest): array
         'verified' => $priest->verification_status === 'approved',
 
         'available' => $priest->availabilities->contains('status', 'available'),
+
+        'id' => $priest->id,
 
         'slug' => $priest->display_name,
 

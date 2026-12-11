@@ -6,7 +6,7 @@ use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Texts and hero image of the Priests listing page, edited in the admin panel
+ * Texts of the Priests listing page, edited in the admin panel
  * (system_settings, group "priests_page"). Every value has a default, so the page
  * reads well until an admin saves something. Keep the defaults in step with
  * AdminPriestsPageController::FIELDS in the admin app.
@@ -16,14 +16,6 @@ class PriestsPageContent
     public const GROUP = 'priests_page';
 
     public const DEFAULTS = [
-        'priests_page.hero_eyebrow' => 'Verified Priests',
-        'priests_page.hero_title' => 'Find the right priest for',
-        'priests_page.hero_highlight' => 'every sacred ritual',
-        'priests_page.hero_subtitle' => 'Experienced pandits for poojas, homams and life ceremonies, in the language your family prays in.',
-        'priests_page.hero_image' => 'images/home/priests/priest-4.webp',
-        'priests_page.trust_1' => 'Verified profiles',
-        'priests_page.trust_2' => 'Your language',
-        'priests_page.trust_3' => 'Secure booking',
         'priests_page.list_eyebrow' => 'Our Pandits',
         'priests_page.list_title' => 'Book a trusted priest',
         'priests_page.empty_message' => "We couldn't find a priest matching your search. Try another language, location or specialization.",
@@ -42,11 +34,11 @@ class PriestsPageContent
     ];
 
     /** Keys an admin may leave empty on purpose (everything else falls back to its default). */
-    public const OPTIONAL = ['priests_page.hero_highlight'];
+    public const OPTIONAL = [];
 
     private ?array $values = null;
 
-    /** Value for a short key such as "hero_title". */
+    /** Value for a short key such as "list_title". */
     public function get(string $key): string
     {
         return (string) ($this->all()['priests_page.' . $key] ?? '');
