@@ -126,10 +126,6 @@
 
 .pg-footer-toggle {
     all: unset;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
     cursor: default;
 }
 .pg-footer-heading {
@@ -165,7 +161,7 @@
     padding-left: .3rem;
 }
 .pg-footer-contact { font-size: .9rem; }
-.pg-footer-contact li { display: flex; gap: .6rem; align-items: baseline; color: rgba(251, 241, 220, .82); }
+.pg-footer-contact li { color: rgba(251, 241, 220, .82); }
 .pg-footer-contact li + li { margin-top: .45rem; }
 .pg-footer-contact i { color: var(--pg-gold-400); }
 .pg-footer-contact a { word-break: break-word; }
@@ -189,23 +185,15 @@
 .pg-footer-top:focus-visible { color: var(--pg-gold-400); }
 .pg-footer-top { color: var(--pg-gold-200); }
 
-/* Desktop: link columns sit at the right edge with even gaps, mirroring the brand block on the left */
-@media (min-width: 992px) {
-    .pg-footer-col + .pg-footer-col { margin-left: clamp(1.5rem, 5vw, 5rem); }
-}
-
 /* Tablets: a little tighter than desktop */
 @media (min-width: 768px) and (max-width: 991.98px) {
     .pg-footer-body { padding-top: 3.25rem; }
     .pg-footer-logo { max-width: 210px; }
     .pg-footer-about { font-size: .95rem; }
 
-    /* The brand block above is centred, so centre each link column too (balanced left and right space) */
-    .pg-footer-col { text-align: center; }
-    .pg-footer-toggle { justify-content: center; }
+    /* Columns are centred with Bootstrap classes; only the gold underline needs moving */
     .pg-footer-heading::after { left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--pg-gold-400), transparent); }
     .pg-footer-links a:hover, .pg-footer-links a:focus-visible { padding-left: 0; }
-    .pg-footer-contact li { justify-content: center; }
 }
 
 /* ---------- Phones (under 768px): compact footer ---------- */

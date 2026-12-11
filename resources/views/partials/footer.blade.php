@@ -209,11 +209,11 @@
             {{-- Link columns --}}
             @foreach ($pgFooterColumns as $heading => $links)
                 @php $pgColId = 'pgFooterCol' . $loop->index; @endphp
-                <nav class="col-12 col-md-4 col-lg-auto{{ $loop->first ? ' ms-lg-auto' : '' }} pg-footer-col"
+                <nav class="col-12 col-md-4 col-lg-auto {{ $loop->first ? 'ms-lg-auto' : 'ms-lg-5' }} text-start text-md-center text-lg-start pg-footer-col"
                      aria-label="Footer {{ strtolower($heading) }}">
                     {{-- Phones: tap the heading to open the list. Tablet and up: always open. --}}
                     <h3 class="pg-footer-heading">
-                        <button class="pg-footer-toggle collapsed" type="button"
+                        <button class="pg-footer-toggle collapsed d-flex align-items-center justify-content-between justify-content-md-center justify-content-lg-start w-100" type="button"
                                 data-bs-toggle="collapse" data-bs-target="#{{ $pgColId }}"
                                 aria-expanded="false" aria-controls="{{ $pgColId }}">
                             {{ $heading }}
@@ -230,13 +230,13 @@
                     @if ($loop->last && $pgFooterContact)
                         <ul class="list-unstyled mt-3 mb-0 pg-footer-contact">
                             @isset($pgFooterContact['phone'])
-                                <li><i class="bi bi-telephone"></i><a href="tel:{{ preg_replace('/[^0-9+]/', '', $pgFooterContact['phone']) }}">{{ $pgFooterContact['phone'] }}</a></li>
+                                <li class="d-flex gap-2 align-items-baseline justify-content-md-center justify-content-lg-start"><i class="bi bi-telephone"></i><a href="tel:{{ preg_replace('/[^0-9+]/', '', $pgFooterContact['phone']) }}">{{ $pgFooterContact['phone'] }}</a></li>
                             @endisset
                             @isset($pgFooterContact['email'])
-                                <li><i class="bi bi-envelope"></i><a href="mailto:{{ $pgFooterContact['email'] }}">{{ $pgFooterContact['email'] }}</a></li>
+                                <li class="d-flex gap-2 align-items-baseline justify-content-md-center justify-content-lg-start"><i class="bi bi-envelope"></i><a href="mailto:{{ $pgFooterContact['email'] }}">{{ $pgFooterContact['email'] }}</a></li>
                             @endisset
                             @isset($pgFooterContact['hours'])
-                                <li><i class="bi bi-clock"></i><span>{{ $pgFooterContact['hours'] }}</span></li>
+                                <li class="d-flex gap-2 align-items-baseline justify-content-md-center justify-content-lg-start"><i class="bi bi-clock"></i><span>{{ $pgFooterContact['hours'] }}</span></li>
                             @endisset
                         </ul>
                     @endif
