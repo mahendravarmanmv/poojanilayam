@@ -102,11 +102,11 @@
                     Stay connected with <br class="d-block d-lg-none"> the divine
                 </h2>
 
-                <p class="pg-newsletter-text fs-5 col-12 col-md-9 mx-auto mb-4">
+                <p class="pg-newsletter-text col-12 col-md-9 mx-auto mb-4">
                     Get festival updates, special poojas, spiritual stories and exclusive offers.
                 </p>
 
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-6 mx-auto">
+                <div class="pg-newsletter-divider d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-6 mx-auto">
                     @include('partials.lotus-devider')
                 </div>
 
@@ -175,11 +175,11 @@
         <svg class="pg-footer-watermark position-absolute" width="560" height="560"><use href="#pn-mandala"/></svg>
     </div>
 
-    <div class="container position-relative pt-5 pb-4">
-        <div class="row g-4 g-lg-5 pt-3">
+    <div class="container position-relative pg-footer-body">
+        <div class="row gx-4 gy-0 gy-md-4 g-lg-5">
 
             {{-- Brand --}}
-            <div class="col-12 col-lg-4 text-center text-lg-start">
+            <div class="col-12 col-lg-4 text-center text-lg-start pg-footer-brand">
                 <a href="{{ url('/') }}" class="d-inline-block mb-3">
                     <img src="{{ asset('images/logo-white.webp') }}" alt="PoojaGo" class="img-fluid pg-footer-logo" loading="lazy">
                 </a>
@@ -189,13 +189,13 @@
                     with authentic priests and sacred services.
                 </p>
 
-                <ul class="list-unstyled d-flex flex-wrap justify-content-center justify-content-lg-start gap-2 mb-4 pg-footer-trust">
+                <ul class="list-unstyled d-flex flex-wrap justify-content-center justify-content-lg-start pg-footer-trust">
                     <li><i class="bi bi-patch-check-fill"></i> Verified priests</li>
                     <li><i class="bi bi-flower2"></i> Vedic rituals</li>
                     <li><i class="bi bi-shield-lock-fill"></i> Secure payments</li>
                 </ul>
 
-                <div class="d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+                <div class="d-flex align-items-center justify-content-center justify-content-lg-start pg-footer-socials">
                     @foreach ($pgFooterSocial as [$label, $icon, $href])
                         <a href="{{ $href }}"
                            class="pg-footer-social rounded-circle d-inline-flex align-items-center justify-content-center"
@@ -208,10 +208,20 @@
 
             {{-- Link columns --}}
             @foreach ($pgFooterColumns as $heading => $links)
-                <nav class="{{ $loop->last ? 'col-12 col-md-4 col-lg-3' : 'col-6 col-md-4 col-lg-2' }}{{ $loop->first ? ' offset-lg-1' : '' }}"
+                @php $pgColId = 'pgFooterCol' . $loop->index; @endphp
+                <nav class="col-12 col-md-4 {{ $loop->last ? 'col-lg-3' : 'col-lg-2' }}{{ $loop->first ? ' offset-lg-1' : '' }} pg-footer-col"
                      aria-label="Footer {{ strtolower($heading) }}">
-                    <h3 class="pg-footer-heading">{{ $heading }}</h3>
-                    <ul class="list-unstyled mb-0 pg-footer-links {{ $loop->last ? 'pg-footer-links--split' : '' }}">
+                    {{-- Phones: tap the heading to open the list. Tablet and up: always open. --}}
+                    <h3 class="pg-footer-heading">
+                        <button class="pg-footer-toggle collapsed" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#{{ $pgColId }}"
+                                aria-expanded="false" aria-controls="{{ $pgColId }}">
+                            {{ $heading }}
+                            <i class="bi bi-chevron-down d-md-none" aria-hidden="true"></i>
+                        </button>
+                    </h3>
+                    <div class="collapse d-md-block" id="{{ $pgColId }}">
+                    <ul class="list-unstyled mb-0 pg-footer-links">
                         @foreach ($links as [$label, $href])
                             <li><a href="{{ $href }}">{{ $label }}</a></li>
                         @endforeach
@@ -230,6 +240,7 @@
                             @endisset
                         </ul>
                     @endif
+                    </div>
                 </nav>
             @endforeach
 
