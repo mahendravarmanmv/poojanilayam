@@ -89,7 +89,7 @@
             @endforeach
         </nav>
         @if ($subCategories->isNotEmpty())
-            <nav class="st-chips justify-content-center mt-3" aria-label="Subcategories">
+            <nav class="st-chips mt-3" aria-label="Subcategories">
                 @foreach ($subCategories as $sub)
                     <a href="{{ $sub['url'] }}" class="st-chip py-1 small">{{ $sub['name'] }} <span class="st-chip-count">{{ $sub['count'] }}</span></a>
                 @endforeach
