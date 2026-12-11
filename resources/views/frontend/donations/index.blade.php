@@ -54,7 +54,7 @@
                     <span class="don-trust__icon"><i class="bi bi-heart"></i></span>
                     <span>
                         <span class="don-trust__label">Real impact</span>
-                        <span class="don-trust__sub">Food, education &amp; care</span>
+                        <span class="don-trust__sub">Meals, books &amp; care</span>
                     </span>
                 </div>
                 <div class="don-trust__item" role="listitem">
@@ -107,7 +107,7 @@
                 @foreach($donationTypes as $type)
                     <div class="col">
                         <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}" class="don-occasion">
-                            <div class="don-occasion__media">
+                            <div class="don-occasion__media {{ $type['image'] ? '' : 'don-occasion__media--icon' }}">
                                 @if($type['image'])
                                     <img src="{{ $type['image'] }}" alt="{{ $type['title'] }}" loading="lazy">
                                 @else
