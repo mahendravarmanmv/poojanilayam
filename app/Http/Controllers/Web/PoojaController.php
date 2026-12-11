@@ -5,84 +5,129 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\PoojaCategory;
+use App\Models\PoojaWishlistItem;
+use Illuminate\Pagination\LengthAwarePaginator;
 use App\Models\PujariTempleAssignment;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PoojaController extends Controller
 {
+    /** Sort options of the Poojas page: query value => label. */
+    public const SORTS = [
+        'recommended' => 'Recommended',
+        'price_asc' => 'Price: Low to High',
+        'price_desc' => 'Price: High to Low',
+        'rating' => 'Highest Rated',
+        'popular' => 'Most Popular',
+    ];
+
+    /** Occasion filters; a pooja matches when its name, descriptions or benefits mention the word. */
+    public const OCCASIONS = ['Health', 'Prosperity', 'Success', 'Peace', 'Marriage', 'Education', 'House Warming', 'Birthday'];
+
+    /**
+     * /poojas: every filter, the sort and the paging run on the server, so they
+     * work across all pages (the old in-browser script only saw the current page).
+     */
     public function index(Request $request): View
     {
-        
-	$query = Pooja::query()
-		->with(['category', 'media', 'pricing.currency', 'templePoojas.temple'])
-		->withAvg([
-			'reviews as reviews_avg_rating' => function ($query) {
-				$query->where('status', 'published')
-					->where('customer_visible', true)
-					->whereNotNull('published_at');
-			},
-		], 'rating')
-		->withCount([
-			'reviews as reviews_count' => function ($query) {
-				$query->where('status', 'published')
-					->where('customer_visible', true)
-					->whereNotNull('published_at');
-			},
-		])
-		->where('is_active', true)
-		->where('status', 'active');
+        // Only reviews a moderator published in admin > Reviews count towards the stars.
+        $publishedReviews = fn ($query) => $query
+            ->where('customer_visible', true)
+            ->whereNotNull('published_at')
+            ->whereNull('hidden_at')
+            ->whereIn('status', ['approved', 'published']);
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->string('search'));
-
-            if ($search !== '') {
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('short_description', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            }
-        }
-
-        if ($request->filled('category')) {
-            $query->whereHas('category', function ($query) use ($request) {
-                $query->where('slug', $request->string('category'))
-                    ->where('is_active', true);
-            });
-        }
-		
-		
-		if ($request->filled('occasion')) {
-			$occasion = trim(
-				str_replace('-', ' ', (string) $request->input('occasion'))
-			);
-
-			if ($occasion !== '') {
-				$query->where(function ($query) use ($occasion) {
-					$query->where('name', 'like', "%{$occasion}%")
-						->orWhere('short_description', 'like', "%{$occasion}%")
-						->orWhere('description', 'like', "%{$occasion}%")
-						->orWhereHas('detail', function ($detailQuery) use ($occasion) {
-							$detailQuery->where(
-								'benefits',
-								'like',
-								"%{$occasion}%"
-							);
-						});
-				});
-			}
-		}
-
-
-        $paginator = $query
+        $all = Pooja::query()
+            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple', 'detail'])
+            ->withAvg(['reviews as reviews_avg_rating' => $publishedReviews], 'rating')
+            ->withCount(['reviews as reviews_count' => $publishedReviews, 'bookings'])
+            ->where('is_active', true)
+            ->where('status', 'active')
             ->orderByDesc('is_featured')
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->paginate(12)
-            ->withQueryString();
+            ->get();
 
-        $poojas = $paginator->through(fn (Pooja $pooja) => $this->poojaCardData($pooja));
+        $locations = $all
+            ->flatMap(fn (Pooja $pooja) => $this->activeTempleNames($pooja))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        // Read the filters.
+        $search = mb_strtolower(trim((string) $request->input('search', '')));
+        $selectedCategories = $this->stringList($request->input('category'));
+        $selectedOccasions = array_values(array_intersect(self::OCCASIONS, $this->stringList($request->input('occasion'))));
+        $location = trim((string) $request->input('location', ''));
+        $min = is_numeric($request->input('min')) ? max(0, (float) $request->input('min')) : null;
+        $max = is_numeric($request->input('max')) ? max(0, (float) $request->input('max')) : null;
+        $sort = array_key_exists((string) $request->input('sort'), self::SORTS) ? (string) $request->input('sort') : 'recommended';
+
+        // Poojas this customer saved with the heart; ?saved=1 lists only those.
+        $savedIds = $request->user()
+            ? PoojaWishlistItem::query()->where('user_id', $request->user()->id)->pluck('pooja_id')->map(fn ($id) => (int) $id)->all()
+            : [];
+        $showSaved = $request->boolean('saved') && $request->user();
+
+        $filtered = $all->filter(function (Pooja $pooja) use ($search, $selectedCategories, $selectedOccasions, $location, $min, $max, $showSaved, $savedIds) {
+            $text = mb_strtolower(implode(' ', [
+                $pooja->name, $pooja->short_description, $pooja->description, $pooja->category?->name,
+                is_array($pooja->detail?->benefits) ? implode(' ', $pooja->detail->benefits) : (string) $pooja->detail?->benefits,
+            ]));
+
+            if ($search !== '' && ! str_contains($text, $search)) {
+                return false;
+            }
+            if ($selectedCategories && ! in_array((string) $pooja->category?->slug, $selectedCategories, true)) {
+                return false;
+            }
+            if ($selectedOccasions && ! collect($selectedOccasions)->contains(fn ($occasion) => str_contains($text, mb_strtolower($occasion)))) {
+                return false;
+            }
+            if ($location !== '' && ! in_array(mb_strtolower($location), array_map('mb_strtolower', $this->activeTempleNames($pooja)), true)) {
+                return false;
+            }
+            if ($min !== null || $max !== null) {
+                $price = $this->effectivePrice($pooja);
+                if ($price === null || ($min !== null && $price < $min) || ($max !== null && $max > 0 && $price > $max)) {
+                    return false;
+                }
+            }
+            if ($showSaved && ! in_array((int) $pooja->id, $savedIds, true)) {
+                return false;
+            }
+
+            return true;
+        });
+
+        // Sort (stable: ties keep the recommended order from the query).
+        $priceKey = fn (Pooja $p, float $missing) => $this->effectivePrice($p) ?? $missing;
+        $filtered = match ($sort) {
+            'price_asc' => $filtered->sortBy(fn (Pooja $p) => $priceKey($p, PHP_FLOAT_MAX)),
+            'price_desc' => $filtered->sortByDesc(fn (Pooja $p) => $priceKey($p, -1)),
+            'rating' => $filtered->sortBy([
+                fn (Pooja $a, Pooja $b) => (float) $b->reviews_avg_rating <=> (float) $a->reviews_avg_rating,
+                fn (Pooja $a, Pooja $b) => (int) $b->reviews_count <=> (int) $a->reviews_count,
+            ]),
+            'popular' => $filtered->sortBy([
+                fn (Pooja $a, Pooja $b) => (int) $b->bookings_count <=> (int) $a->bookings_count,
+                fn (Pooja $a, Pooja $b) => (int) $b->reviews_count <=> (int) $a->reviews_count,
+            ]),
+            default => $filtered,
+        };
+        $filtered = $filtered->values();
+
+        $perPage = 12;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $poojas = new LengthAwarePaginator(
+            $filtered->slice(($currentPage - 1) * $perPage, $perPage)->map(fn (Pooja $pooja) => $this->poojaCardData($pooja))->values(),
+            $filtered->count(),
+            $perPage,
+            $currentPage,
+            ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $request->query()]
+        );
 
         $categories = PoojaCategory::query()
             ->where('is_active', true)
@@ -102,25 +147,62 @@ class PoojaController extends Controller
         $categories->prepend([
             'icon' => 'bi-flower1',
             'name' => 'All Poojas',
-            'count' => Pooja::query()->where('is_active', true)->where('status', 'active')->count(),
+            'count' => $all->count(),
             'slug' => null,
         ]);
 
-        $locations = Pooja::query()
-            ->where('is_active', true)
+        return view('frontend.poojas.index', [
+            'poojas' => $poojas,
+            'categories' => $categories,
+            'occasions' => self::OCCASIONS,
+            'locations' => $locations,
+            'sorts' => self::SORTS,
+            'filters' => [
+                'search' => trim((string) $request->input('search', '')),
+                'category' => $selectedCategories,
+                'occasion' => $selectedOccasions,
+                'location' => $location,
+                'min' => $min,
+                'max' => $max,
+                'sort' => $sort,
+            ],
+            'savedIds' => $savedIds,
+            'showSaved' => (bool) $showSaved,
+        ]);
+    }
+
+    /** Names of the temples that offer this pooja right now. */
+    private function activeTempleNames(Pooja $pooja): array
+    {
+        return $pooja->templePoojas
             ->where('status', 'active')
-            ->with(['templePoojas.temple'])
-            ->get()
-            ->flatMap(fn (Pooja $pooja) => $pooja->templePoojas->map(fn ($tp) => $tp->temple?->name))
+            ->map(fn ($tp) => $tp->temple?->name)
             ->filter()
             ->unique()
-            ->sort()
             ->values()
             ->all();
+    }
 
-        $occasions = ['Health', 'Prosperity', 'Success', 'Peace', 'Marriage', 'Education', 'House Warming', 'Birthday'];
+    /** The price a customer pays from (after the discount), or null when no price is set. */
+    private function effectivePrice(Pooja $pooja): ?float
+    {
+        $pricing = $this->pricingData($pooja);
+        if ($pricing['amount'] === null) {
+            return null;
+        }
 
-        return view('frontend.poojas.index', compact('poojas', 'categories', 'occasions', 'locations'));
+        return $pricing['has_discount'] ? (float) $pricing['discount_price'] : (float) $pricing['amount'];
+    }
+
+    /** ?category=a&category[]=b → ['a', 'b'] (trimmed, no blanks). */
+    private function stringList(mixed $value): array
+    {
+        return collect(is_array($value) ? $value : [$value])
+            ->filter(fn ($v) => is_string($v) && trim($v) !== '')
+            ->map(fn ($v) => trim($v))
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function categories(): View
@@ -243,6 +325,7 @@ class PoojaController extends Controller
 		$pricing = $this->pricingData($pooja);
 
         return [
+            'id' => (int) $pooja->id,
             'slug' => $pooja->slug,
             'name' => $pooja->name,
             'image' => $this->imagePath($pooja),
@@ -339,6 +422,7 @@ class PoojaController extends Controller
         return [
             'amount' => null,
             'discount_amount' => null,
+            'discount_price' => null,
             'currency_symbol' => '',
             'has_discount' => false,
         ];

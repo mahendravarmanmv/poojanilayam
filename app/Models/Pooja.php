@@ -93,6 +93,11 @@ class Pooja extends Model
         return $this->hasMany(TemplePooja::class);
     }
 	
+	public function bookings(): HasMany
+	{
+		return $this->hasMany(Booking::class);
+	}
+
 	public function reviews(): MorphMany
 	{
 	return $this->morphMany(Review::class, 'reviewable');

@@ -7,937 +7,450 @@
     'Explore and book authentic poojas for health, prosperity, success, peace and special occasions with Pooja Go.'
 )
 
-@section('content')
 @php
-    $locations = [
-        'Hyderabad',
-        'Bengaluru',
-        'Chennai',
-        'Tirupati',
-        'Vijayawada',
-        'Srisailam'
-    ];
-@endphp
-@php
-    $occasions = [
-        'Health',
-        'Prosperity',
-        'Success',
-        'Peace',
-        'Marriage',
-        'Education',
-        'House Warming',
-        'Birthday'
-    ];
+    use Illuminate\Support\Str;
+
+    $total = $poojas->total();
+    // Filters chosen in the side panel (search and the saved view are shown separately).
+    $panelCount = count($filters['category']) + count($filters['occasion'])
+        + ($filters['location'] !== '' ? 1 : 0)
+        + ($filters['min'] !== null || $filters['max'] !== null ? 1 : 0);
+    $hasFilters = $panelCount > 0 || $filters['search'] !== '';
+    $priceValue = fn ($v) => $v === null ? '' : rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
 @endphp
 
+@section('content')
 
 {{-- ============================================================
      MAIN LISTING
 ============================================================ --}}
-
-<section class="py-5">
-
+<section class="pj-page py-4 py-lg-5">
     <div class="container">
-
         <div class="row g-4">
 
-
             {{-- =================================================
-                 FILTER SIDEBAR
+                 FILTER SIDEBAR (a slide-in panel on phones and tablets)
             ================================================= --}}
-
             <div class="col-lg-3">
-
-                {{-- Mobile Filter Button --}}
-
-                <div class="d-lg-none mb-3">
-
-                    <button
-                        class="btn btn-pn-outline w-100"
-                        type="button"
-                        data-bs-toggle="offcanvas"
-                        data-bs-target="#poojaFilters"
-                        aria-controls="poojaFilters"
-                    >
-
-                        <i class="bi bi-funnel me-2"></i>
-
-                        Filters
-
+                <div class="d-lg-none d-flex gap-2 mb-1">
+                    <button class="btn pj-filter-toggle flex-fill rounded-pill" type="button"
+                            data-bs-toggle="offcanvas" data-bs-target="#poojaFilters" aria-controls="poojaFilters">
+                        <i class="bi bi-funnel me-2"></i>Filters
+                        @if ($panelCount)<span class="pj-filter-badge rounded-pill ms-1">{{ $panelCount }}</span>@endif
                     </button>
-
                 </div>
 
-
-                {{-- Desktop / Offcanvas Filter --}}
-
-                <div
-                    class="offcanvas-lg
-                           offcanvas-start"
-                    tabindex="-1"
-                    id="poojaFilters"
-                    aria-labelledby="poojaFiltersLabel"
-                >
-
-                    <div class="offcanvas-header border-bottom">
-
-                        <h5
-                            class="offcanvas-title
-                                   font-serif
-                                   text-pn-brown"
-                            id="poojaFiltersLabel"
-                        >
-                            Filter Poojas
-                        </h5>
-
-
-                        <button
-                            type="button"
-                            class="btn-close d-lg-none"
-                            data-bs-dismiss="offcanvas"
-                            aria-label="Close"
-                        ></button>
-
+                <div class="offcanvas-lg offcanvas-start pj-offcanvas" tabindex="-1" id="poojaFilters" aria-labelledby="poojaFiltersLabel">
+                    <div class="offcanvas-header pj-offcanvas-head">
+                        <h5 class="offcanvas-title font-serif mb-0" id="poojaFiltersLabel">Filter Poojas</h5>
+                        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#poojaFilters" aria-label="Close"></button>
                     </div>
-
 
                     <div class="offcanvas-body d-block p-0">
-
-                        <div
-                            class="card
-                                   border
-                                   border-warning-subtle
-                                   rounded-4
-                                   shadow-sm"
-                        >
-
-                            <div class="card-body p-4">
-
-
-                                {{-- Filter Header --}}
-
-                                <div
-                                    class="d-flex
-                                           align-items-center
-                                           justify-content-between
-                                           mb-4"
-                                >
-
-                                    <h5
-                                        class="font-serif
-                                               text-pn-brown
-                                               mb-0"
-                                    >
-                                        Filters
-                                    </h5>
-
-
-                                    <a
-                                        href="{{ route('pooja.index') }}"
-                                        class="small
-                                               text-pn-primary"
-                                    >
-                                        Clear All
-                                    </a>
-
-                                </div>
-
-
-                                {{-- Category --}}
-
-                                <div class="mb-4">
-
-                                    <h6
-                                        class="fw-semibold
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Pooja Category
-                                    </h6>
-
-
-                                    <div
-                                        class="vstack
-                                               gap-2"
-                                    >
-
-                                        @foreach($categories as $index => $category)
-
-                                            @if($index > 0)
-
-                                                <div
-                                                    class="form-check"
-                                                >
-
-                                                    <input
-                                                        class="form-check-input"
-                                                        type="checkbox"
-                                                        value="{{ $category['name'] }}"
-                                                        id="category{{ $index }}"
-                                                    >
-
-                                                    <label
-                                                        class="form-check-label
-                                                               small"
-                                                        for="category{{ $index }}"
-                                                    >
-
-                                                        {{ $category['name'] }}
-
-                                                        <span
-                                                            class="text-secondary"
-                                                        >
-                                                            ({{ $category['count'] }})
-                                                        </span>
-
-                                                    </label>
-
-                                                </div>
-
-                                            @endif
-
-                                        @endforeach
-
-                                    </div>
-
-                                </div>
-
-
-                                <hr class="border-warning-subtle">
-
-
-                                {{-- Occasion --}}
-
-                                <div class="py-3">
-
-                                    <h6
-                                        class="fw-semibold
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Occasion
-                                    </h6>
-
-
-                                    <div
-                                        class="vstack
-                                               gap-2"
-                                    >
-
-                                        @foreach($occasions as $index => $occasion)
-
-                                            <div class="form-check">
-
-                                                <input
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                    value="{{ $occasion }}"
-                                                    id="occasion{{ $index }}"
-                                                >
-
-                                                <label
-                                                    class="form-check-label
-                                                           small"
-                                                    for="occasion{{ $index }}"
-                                                >
-
-                                                    {{ $occasion }}
-
-                                                </label>
-
-                                            </div>
-
-                                        @endforeach
-
-                                    </div>
-
-                                </div>
-
-
-                                <hr class="border-warning-subtle">
-
-
-                                {{-- Location --}}
-
-                                <div class="py-3">
-
-                                    <h6
-                                        class="fw-semibold
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Location
-                                    </h6>
-
-
-                                    <select
-                                        class="form-select"
-                                        name="location"
-                                    >
-
-                                        <option value="">
-                                            All Locations
-                                        </option>
-
-                                        @foreach($locations as $location)
-
-                                            <option
-                                                value="{{ $location }}"
-                                            >
-                                                {{ $location }}
-                                            </option>
-
-                                        @endforeach
-
-                                    </select>
-
-                                </div>
-
-
-                                <hr class="border-warning-subtle">
-
-
-                                {{-- Price --}}
-
-                                <div class="py-3">
-
-                                    <h6
-                                        class="fw-semibold
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Price Range
-                                    </h6>
-
-
-                                    <div class="row g-2">
-
-                                        <div class="col-6">
-
-                                            <input
-                                                type="number"
-                                                class="form-control"
-                                                placeholder="Min"
-                                                aria-label="Minimum price"
-                                            >
-
-                                        </div>
-
-
-                                        <div class="col-6">
-
-                                            <input
-                                                type="number"
-                                                class="form-control"
-                                                placeholder="Max"
-                                                aria-label="Maximum price"
-                                            >
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-
-                                <button
-                                    type="button"
-                                    class="btn btn-pn w-100 mt-3"
-                                >
-
-                                    Apply Filters
-
-                                </button>
-
+                        <form id="pjFilters" action="{{ route('pooja.index') }}" method="GET" class="pj-filter rounded-4" aria-label="Filter poojas">
+                            @if ($filters['search'] !== '')<input type="hidden" name="search" value="{{ $filters['search'] }}">@endif
+                            @if ($showSaved)<input type="hidden" name="saved" value="1">@endif
+
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h2 class="pj-filter-title font-serif mb-0">Filters</h2>
+                                <a href="{{ route('pooja.index', $showSaved ? ['saved' => 1] : []) }}" class="pj-clear small fw-semibold">Clear All</a>
                             </div>
 
-                        </div>
+                            {{-- Category --}}
+                            <fieldset class="pj-group">
+                                <legend class="pj-group-title">Pooja Category</legend>
+                                <div class="vstack gap-1">
+                                    @foreach ($categories as $index => $category)
+                                        @continue($index === 0 || ! $category['slug'])
+                                        <label class="pj-check" for="category{{ $index }}">
+                                            <input class="form-check-input" type="checkbox" name="category[]" value="{{ $category['slug'] }}"
+                                                   id="category{{ $index }}" @checked(in_array($category['slug'], $filters['category'], true))>
+                                            <span class="flex-grow-1">{{ $category['name'] }}</span>
+                                            <span class="pj-check-count">{{ $category['count'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
 
+                            {{-- Occasion --}}
+                            <fieldset class="pj-group">
+                                <legend class="pj-group-title">Occasion</legend>
+                                <div class="pj-occasions d-flex flex-wrap gap-2">
+                                    @foreach ($occasions as $index => $occasion)
+                                        <input class="btn-check" type="checkbox" name="occasion[]" value="{{ $occasion }}" id="occasion{{ $index }}"
+                                               autocomplete="off" @checked(in_array($occasion, $filters['occasion'], true))>
+                                        <label class="pj-chip rounded-pill" for="occasion{{ $index }}">{{ $occasion }}</label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+
+                            {{-- Location (temples that offer the poojas, from the admin panel) --}}
+                            @if (count($locations))
+                                <fieldset class="pj-group">
+                                    <legend class="pj-group-title">Location</legend>
+                                    <select class="form-select pj-control" name="location" aria-label="Location">
+                                        <option value="">All Locations</option>
+                                        @foreach ($locations as $location)
+                                            <option value="{{ $location }}" @selected($filters['location'] === $location)>{{ $location }}</option>
+                                        @endforeach
+                                    </select>
+                                </fieldset>
+                            @endif
+
+                            {{-- Price --}}
+                            <fieldset class="pj-group">
+                                <legend class="pj-group-title">Price Range</legend>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="pj-price-field">
+                                            <span aria-hidden="true">₹</span>
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control" name="min"
+                                                   placeholder="Min" aria-label="Minimum price" value="{{ $priceValue($filters['min']) }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="pj-price-field">
+                                            <span aria-hidden="true">₹</span>
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control" name="max"
+                                                   placeholder="Max" aria-label="Maximum price" value="{{ $priceValue($filters['max']) }}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <button type="submit" class="btn pj-apply w-100 rounded-pill position-relative overflow-hidden">
+                                <i class="bi bi-funnel me-1"></i> Apply Filters
+                            </button>
+                        </form>
                     </div>
-
                 </div>
-
             </div>
 
 
             {{-- =================================================
                  RESULTS
             ================================================= --}}
-
             <div class="col-lg-9">
 
-
-                {{-- Results Header --}}
-
-                <div
-                    class="d-flex
-                           flex-column
-                           flex-md-row
-                           align-items-md-center
-                           justify-content-between
-                           gap-3
-                           mb-4"
-                >
-
+                <div class="pj-head d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
                     <div>
-
-                        <h2 class="fw-bold text-pn-red mb-0">All Poojas</h2>
-
-
-                        <p
-                            class="small
-                                   text-secondary
-                                   mb-0"
-                        >
-                            Showing
-                            <strong class="text-pn-brown">
-                                {{ count($poojas) }}
-                            </strong>
-                            poojas
-                        </p>
-
+                        <span class="pg-kicker">Sacred Rituals</span>
+                        <h1 class="pj-title font-serif mb-1">{{ $showSaved ? 'Saved Poojas' : 'All Poojas' }}</h1>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <p class="pj-count small mb-0">
+                                Showing <strong>{{ $total }}</strong> {{ Str::plural('pooja', $total) }}
+                                @if ($filters['search'] !== '')
+                                    for “<strong>{{ $filters['search'] }}</strong>”
+                                @endif
+                            </p>
+                            @auth
+                                @if ($showSaved)
+                                    <a href="{{ route('pooja.index') }}" class="pj-saved-link is-active rounded-pill">
+                                        <i class="bi bi-heart-fill"></i> Saved <span data-pj-saved-count>{{ count($savedIds) }}</span>
+                                        <i class="bi bi-x-lg ms-1 small"></i>
+                                    </a>
+                                @else
+                                    <a href="{{ route('pooja.index', ['saved' => 1]) }}" class="pj-saved-link rounded-pill">
+                                        <i class="bi bi-heart"></i> Saved <span data-pj-saved-count>{{ count($savedIds) }}</span>
+                                    </a>
+                                @endif
+                            @endauth
+                            @if ($hasFilters)
+                                <a href="{{ route('pooja.index', $showSaved ? ['saved' => 1] : []) }}" class="pj-reset small fw-semibold">
+                                    <i class="bi bi-x-circle me-1"></i>Reset
+                                </a>
+                            @endif
+                        </div>
                     </div>
 
-
-                    <div
-                        class="d-flex
-                               align-items-center
-                               gap-2"
-                    >
-
-                        <label
-                            for="sortPoojas"
-                            class="small
-                                   text-secondary
-                                   text-nowrap"
-                        >
-                            Sort by
-                        </label>
-
-
-                        <select
-                            id="sortPoojas"
-                            class="form-select"
-                            style="width:190px;"
-                        >
-
-                            <option>
-                                Recommended
-                            </option>
-
-                            <option>
-                                Price: Low to High
-                            </option>
-
-                            <option>
-                                Price: High to Low
-                            </option>
-
-                            <option>
-                                Highest Rated
-                            </option>
-
-                            <option>
-                                Most Popular
-                            </option>
-
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="sortPoojas" class="pj-sort-label small text-nowrap">Sort by</label>
+                        <select id="sortPoojas" name="sort" form="pjFilters" class="form-select pj-control pj-sort">
+                            @foreach ($sorts as $value => $label)
+                                <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
+                            @endforeach
                         </select>
-
                     </div>
-
                 </div>
 
+                @if (session('success'))
+                    <div class="pj-flash rounded-pill d-inline-flex align-items-center gap-2 mb-3" role="status">
+                        <i class="bi bi-heart-fill"></i> {{ session('success') }}
+                    </div>
+                @endif
 
                 {{-- Pooja Grid --}}
+                <div class="row g-3 g-lg-4" id="poojas">
+                    @forelse ($poojas as $pooja)
+                        @php
+                            // Real published review average only; poojas without reviews show empty stars.
+                            $reviewCount = (int) $pooja['reviews'];
+                            $hasReviews = $reviewCount > 0 && $pooja['rating'] !== '—';
+                            $ratingValue = $hasReviews ? (float) $pooja['rating'] : 0.0;
+                            $isSaved = in_array($pooja['id'], $savedIds, true);
+                            $detailsUrl = route('pooja.show', ['slug' => $pooja['slug']]);
+                        @endphp
 
-                <div class="row g-4" data-pn-listing="poojas">
-
-                    @foreach($poojas as $pooja)
-
-                        <div class="col-12 col-sm-6 col-xl-4 pn-listing-item"
-                             data-pn-item
-                             data-name="{{ $pooja['name'] }}"
-                             data-category="{{ $pooja['category'] }}"
-                             data-location="{{ $pooja['location'] }}"
-                             data-price="{{ $pooja['has_discount'] ? $pooja['discount_price'] : ($pooja['price'] ?? 0) }}"
-                             data-rating="{{ $pooja['rating'] }}"
-                             data-reviews="{{ $pooja['reviews'] }}"
-                             data-search="{{ $pooja['name'] . ' ' . $pooja['category'] . ' ' . $pooja['description'] . ' ' . $pooja['location'] }}">
-
-                            <article
-                                class="pn-pooja-card
-                                       card
-                                       border-0
-                                       rounded-4
-                                       overflow-hidden
-                                       bg-white
-                                       h-100"
-                            >
+                        <div class="col-6 col-md-6 col-xl-4 pj-col" id="pooja-{{ $pooja['id'] }}">
+                            <article class="pj-card h-100 rounded-4 overflow-hidden d-flex flex-column">
 
                                 {{-- Image --}}
+                                <div class="pj-media position-relative">
+                                    <a href="{{ $detailsUrl }}" class="ratio ratio-16x9 d-block" tabindex="-1" aria-hidden="true">
+                                        <img src="{{ $pooja['image'] ?: asset('images/poojas/pooja_6_primary_1792339607.jpg') }}"
+                                             class="w-100 h-100 object-fit-cover" alt="" loading="lazy">
+                                    </a>
+                                    <div class="pj-media-shade" aria-hidden="true"></div>
 
-                                <div class="ratio ratio-16x9 position-relative overflow-hidden">
-
-                                    <img
-                                        src="{{ $pooja['image'] ?: asset('images/poojas/pooja_6_primary_1792339607.jpg') }}"
-                                        class="w-100 h-100 object-fit-cover"
-                                        alt="{{ $pooja['name'] }}"
-                                        loading="lazy"
-                                    >
-
-
-                                    @if($pooja['featured'])
-                                        <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-pn-primary">
-                                            <i class="bi bi-stars me-1"></i>
-                                            Featured
+                                    @if ($pooja['featured'])
+                                        <span class="pj-featured position-absolute top-0 start-0 m-2">
+                                            <i class="bi bi-stars"></i> Featured
                                         </span>
-
                                     @endif
 
-                                    <button
-    type="button"
-    class="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 shadow-sm"
-    style="width:40px;height:40px;"
-    aria-label="Add to wishlist"
->
-    <i class="bi bi-heart"></i>
-</button>
-
+                                    @auth
+                                        <button type="button" class="pj-wish position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
+                                                data-pj-wish="{{ route('pooja.wishlist.toggle', $pooja['id']) }}"
+                                                data-pj-name="{{ $pooja['name'] }}"
+                                                aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
+                                                aria-label="{{ $isSaved ? 'Remove ' . $pooja['name'] . ' from wishlist' : 'Save ' . $pooja['name'] . ' to wishlist' }}"
+                                                title="{{ $isSaved ? 'Saved to wishlist' : 'Save to wishlist' }}">
+                                            <i class="bi {{ $isSaved ? 'bi-heart-fill' : 'bi-heart' }}"></i>
+                                        </button>
+                                    @else
+                                        <a href="{{ route('pooja.wishlist.save', $pooja['id']) }}"
+                                           class="pj-wish position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center"
+                                           aria-label="Log in to save {{ $pooja['name'] }} to your wishlist" title="Log in to save">
+                                            <i class="bi bi-heart"></i>
+                                        </a>
+                                    @endauth
                                 </div>
 
+                                {{-- Content: same order as before (tag + location, title, text, reviews, duration, price + button) --}}
+                                <div class="pj-body d-flex flex-column flex-grow-1">
 
-                                {{-- Content --}}
-
-                                <div class="card-body p-3 d-flex flex-column">
-
-
-                                    <div
-                                        class="d-flex
-                                               align-items-center
-                                               justify-content-between
-                                               gap-2
-                                               mb-2"
-                                    >
-
-                                        <span class="badge bg-warning-subtle text-danger-emphasis fw-normal">
-
-                                            {{ $pooja['category'] }}
-
-                                        </span>
-
-
-                                        <span
-                                            class="small
-                                                   text-secondary"
-                                        >
-
-                                            <i
-                                                class="bi bi-geo-alt
-                                                       text-pn-primary"
-                                            ></i>
-
-                                            {{ $pooja['location'] }}
-
-                                        </span>
-
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                        <span class="pj-tag rounded-pill text-truncate">{{ $pooja['category'] }}</span>
+                                        <span class="pj-location text-truncate"><i class="bi bi-geo-alt"></i> {{ $pooja['location'] }}</span>
                                     </div>
 
+                                    <h3 class="pj-name font-serif mb-1">
+                                        <a href="{{ $detailsUrl }}">{{ $pooja['name'] }}</a>
+                                    </h3>
 
-                                    <h6 class="font-serif text-pn-brown fw-bold mb-1">
+                                    <p class="pj-desc mb-2">{{ $pooja['description'] }}</p>
 
-                                        {{ $pooja['name'] }}
-
-                                    </h6>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-2"
-                                    >
-
-                                        {{ $pooja['description'] }}
-
-                                    </p>
-
-
-                                    
-								{{-- Rating --}}
-								<div class="d-flex align-items-center gap-2 small mb-2">
-
-									@if(isset($pooja['reviews']) && (int) $pooja['reviews'] > 0)
-
-										<span>
-											<i class="bi bi-star-fill text-pn-gold"></i>
-											<strong class="small">
-												{{ $pooja['rating'] }}
-											</strong>
-										</span>
-
-										<span class="small text-secondary">
-											({{ $pooja['reviews'] }}
-											{{ (int) $pooja['reviews'] === 1 ? 'review' : 'reviews' }})
-										</span>
-
-									@else
-
-										<span class="small text-secondary">
-											<i class="bi bi-chat-left-text me-1"></i>
-											No reviews yet
-										</span>
-
-									@endif
-
-								</div>
-
-
-
-                                    {{-- Duration --}}
-
-                                    <div
-                                        class="d-flex
-                                               align-items-center
-                                               gap-3
-                                               small
-                                               text-secondary
-                                               mb-3"
-                                    >
-
-                                        <span>
-
-                                            <i
-                                                class="bi bi-clock
-                                                       text-pn-primary
-                                                       me-1"
-                                            ></i>
-
-                                            {{ $pooja['duration'] }}
-
+                                    {{-- Rating: average of published reviews (moderated in admin > Reviews) --}}
+                                    <div class="pj-stars d-flex align-items-center gap-1 mb-2"
+                                         aria-label="{{ $hasReviews ? 'Rated ' . $pooja['rating'] . ' out of 5 from ' . $reviewCount . ' ' . Str::plural('review', $reviewCount) : 'No reviews yet' }}">
+                                        <span class="pj-star-row {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
+                                            @for ($i = 1; $i <= 5; $i++)
+                                                <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
+                                            @endfor
                                         </span>
-
-
-                                        <span>
-
-                                            <i
-                                                class="bi bi-patch-check
-                                                       text-pn-primary
-                                                       me-1"
-                                            ></i>
-
-                                            Verified
-
-                                        </span>
-
+                                        @if ($hasReviews)
+                                            <strong class="pj-rating-value">{{ $pooja['rating'] }}</strong>
+                                            <span class="pj-rating-count">({{ $reviewCount }} {{ Str::plural('review', $reviewCount) }})</span>
+                                        @else
+                                            <span class="pj-no-reviews">No reviews yet</span>
+                                        @endif
                                     </div>
 
+                                    <div class="pj-meta d-flex flex-wrap align-items-center gap-2 mb-3">
+                                        <span><i class="bi bi-clock"></i> {{ $pooja['duration'] }}</span>
+                                        <span><i class="bi bi-patch-check"></i> Verified</span>
+                                    </div>
 
-                                    {{-- Bottom Price and Details --}}
+                                    {{-- Bottom: price on the left, View Details on the right --}}
+                                    <div class="pj-foot mt-auto d-flex align-items-end justify-content-between gap-2">
+                                        <div class="pj-price-block">
+                                            <small class="pj-from d-block">Starting from</small>
+                                            @if ($pooja['has_discount'])
+                                                <strong class="pj-price">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}</strong>
+                                                <div class="d-flex flex-wrap align-items-center column-gap-2">
+                                                    <span class="pj-was"><span class="visually-hidden">Was </span>{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</span>
+                                                    @if ($pooja['price'] > 0)
+                                                        <span class="pj-off">{{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF</span>
+                                                    @endif
+                                                </div>
+                                            @elseif ($pooja['price'] !== null)
+                                                <strong class="pj-price">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</strong>
+                                            @else
+                                                <strong class="pj-price-ask">Contact for pricing</strong>
+                                            @endif
+                                        </div>
 
-<div class="mt-auto">
-
-    <div class="d-flex align-items-end justify-content-between gap-2">
-
-        <div>
-
-            <small class="text-secondary d-block">
-                Starting from
-            </small>
-
-            @if($pooja['has_discount'])
-
-                <strong class="fs-5 text-pn-primary">
-                    {{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}
-                </strong>
-
-                <div class="d-flex flex-wrap align-items-center gap-2">
-
-                    <span class="small text-secondary text-decoration-line-through">
-                        {{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
-                    </span>
-
-                    @if($pooja['price'] > 0)
-                        <span class="small text-success fw-semibold">
-                            {{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF
-                        </span>
-                    @endif
-
-                </div>
-
-            @elseif($pooja['price'] !== null)
-
-                <strong class="fs-5 text-pn-primary">
-                    {{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}
-                </strong>
-
-            @else
-
-                <strong class="small text-pn-brown">
-                    Contact for pricing
-                </strong>
-
-            @endif
-
-        </div>
-
-        <a href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
-           class="btn btn-pn btn-sm rounded-3 text-nowrap px-3 py-2">
-
-            View Details
-            <i class="bi bi-arrow-right ms-1"></i>
-
-        </a>
-
-    </div>
-
-</div>
-
-
-
+                                        <a href="{{ $detailsUrl }}" class="btn pj-btn rounded-pill text-nowrap position-relative overflow-hidden"
+                                           aria-label="View details of {{ $pooja['name'] }}">
+                                            View<span class="d-none d-sm-inline">&nbsp;Details</span>
+                                            <i class="bi bi-arrow-right ms-1"></i>
+                                        </a>
+                                    </div>
                                 </div>
-
                             </article>
-
                         </div>
-
-                    @endforeach
-
+                    @empty
+                        <div class="col-12">
+                            <div class="pj-empty text-center rounded-4 p-5">
+                                <span class="pj-empty-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                                    <i class="bi {{ $showSaved ? 'bi-heart' : 'bi-search' }}"></i>
+                                </span>
+                                @if ($showSaved && ! $hasFilters)
+                                    <h3 class="h4 font-serif pg-card-title">No saved poojas yet</h3>
+                                    <p class="text-secondary mb-4 mx-auto pj-empty-text">Tap the heart on any pooja to save it here for later.</p>
+                                @else
+                                    <h3 class="h4 font-serif pg-card-title">No matching poojas</h3>
+                                    <p class="text-secondary mb-4 mx-auto pj-empty-text">Try removing a filter or two to see more poojas.</p>
+                                @endif
+                                <a href="{{ route('pooja.index') }}" class="btn pg-btn-maroon rounded-pill px-4">Show all poojas</a>
+                            </div>
+                        </div>
+                    @endforelse
                 </div>
 
-
-                {{-- =================================================
-                     PAGINATION
-                ================================================= --}}
-
-                <div class="alert alert-light border rounded-4 text-center d-none mt-4" data-pn-empty>No matching results found. Please adjust your filters.</div>
-
-                <nav
-                    aria-label="Pooja pagination"
-                    class="mt-5"
-                >
-
-                    <ul
-                        class="pagination
-                               justify-content-center
-                               mb-0"
-                    ></ul>
-
-                </nav>
-
+                @if ($poojas->hasPages())
+                    <div class="pj-pages d-flex justify-content-center mt-5">
+                        {{ $poojas->links('pagination::bootstrap-5') }}
+                    </div>
+                @endif
             </div>
-
         </div>
-
     </div>
-
 </section>
 
 
 {{-- ============================================================
      WHY BOOK WITH Pooja Go
 ============================================================ --}}
-
-<section class="bg-pn-cream py-5">
-
-    <div class="container py-lg-4">
-
-        <div class="text-center mb-5">
-
-            <span
-                class="pn-section-label
-                       text-uppercase
-                       text-pn-gold
-                       small
-                       fw-semibold"
-            >
-                Our Promise
-            </span>
-
-
-            <h2
-                class="font-serif
-                       display-6
-                       text-pn-brown
-                       mt-2"
-            >
-                Why Book With Pooja Go?
-            </h2>
-
-
-            <div class="pn-divider mx-auto my-3"></div>
-
+<section class="pj-why py-5">
+    <div class="container py-lg-3">
+        <div class="text-center mb-5 pg-reveal">
+            <span class="pg-kicker">Our Promise</span>
+            <h2 class="pg-title font-serif mb-0">Why Book With Pooja Go?</h2>
+            <div class="pg-rule mx-auto mt-3"></div>
         </div>
 
-
-        <div
-            class="row
-                   row-cols-1
-                   row-cols-md-2
-                   row-cols-lg-4
-                   g-4"
-        >
-
-            @foreach([
-                [
-                    'icon' => 'bi-patch-check',
-                    'title' => 'Authentic Rituals',
-                    'text' => 'Traditional rituals performed with devotion and care.'
-                ],
-                [
-                    'icon' => 'bi-person-check',
-                    'title' => 'Trusted Priests',
-                    'text' => 'Connect with experienced and verified priests.'
-                ],
-                [
-                    'icon' => 'bi-calendar-check',
-                    'title' => 'Easy Booking',
-                    'text' => 'Choose your preferred service and schedule with ease.'
-                ],
-                [
-                    'icon' => 'bi-shield-check',
-                    'title' => 'Secure Payments',
-                    'text' => 'Safe and convenient payment experience.'
-                ]
-            ] as $benefit)
-
-                <div class="col">
-
-                    <div
-                        class="card
-                               border-0
-                               bg-white
-                               rounded-4
-                               h-100
-                               text-center
-                               p-4"
-                    >
-
-                        <div class="card-body">
-
-                            <div
-                                class="mx-auto
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       rounded-circle
-                                       bg-pn-beige
-                                       text-pn-primary
-                                       fs-3
-                                       mb-3"
-                                style="width:64px;height:64px;"
-                            >
-
-                                <i
-                                    class="bi {{ $benefit['icon'] }}"
-                                ></i>
-
-                            </div>
-
-
-                            <h5
-                                class="font-serif
-                                       text-pn-brown"
-                            >
-
-                                {{ $benefit['title'] }}
-
-                            </h5>
-
-
-                            <p
-                                class="small
-                                       text-secondary
-                                       mb-0"
-                            >
-
-                                {{ $benefit['text'] }}
-
-                            </p>
-
-                        </div>
-
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach ([
+                ['bi-patch-check', 'Authentic Rituals', 'Traditional rituals performed with devotion and care.'],
+                ['bi-person-check', 'Trusted Priests', 'Connect with experienced and verified priests.'],
+                ['bi-calendar-check', 'Easy Booking', 'Choose your preferred service and schedule with ease.'],
+                ['bi-shield-check', 'Secure Payments', 'Safe and convenient payment experience.'],
+            ] as $i => [$icon, $heading, $text])
+                <div class="col pg-reveal" style="transition-delay: {{ $i * .08 }}s">
+                    <div class="pj-benefit h-100 rounded-4 text-center p-4">
+                        <span class="pj-benefit-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                            <i class="bi {{ $icon }}"></i>
+                        </span>
+                        <h3 class="h5 font-serif pg-card-title mb-2">{{ $heading }}</h3>
+                        <p class="small text-secondary mb-0">{{ $text }}</p>
                     </div>
-
                 </div>
-
             @endforeach
-
         </div>
-
     </div>
-
 </section>
 
 
 {{-- ============================================================
      FINAL CTA
 ============================================================ --}}
-
 <section class="py-5">
-
-    <div class="container py-lg-4">
-
-        <div
-            class="bg-pn-brown
-                   rounded-5
-                   text-center
-                   text-white
-                   p-4
-                   p-md-5"
-        >
-
-            <i
-                class="bi bi-flower1
-                       display-5
-                       text-warning"
-            ></i>
-
-
-            <h2
-                class="font-serif
-                       display-6
-                       mt-3"
-            >
-
-                Find the right pooja
-                for your occasion.
-
-            </h2>
-
-
-            <p
-                class="text-white-50
-                       col-lg-6
-                       mx-auto"
-            >
-
-                Explore our collection of traditional poojas
-                and choose a sacred experience that suits
-                your needs.
-
-            </p>
-
-
-            <a
-                href="{{ route('pooja.index') }}"
-                class="btn btn-warning
-                       text-dark
-                       fw-semibold
-                       px-4"
-            >
-
-                Explore Poojas
-
-                <i
-                    class="bi bi-arrow-right ms-2"
-                ></i>
-
-            </a>
-
+    <div class="container">
+        <div class="pg-cta position-relative overflow-hidden rounded-4 px-4 py-5 p-md-5 pg-reveal">
+            <div class="position-relative d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
+                <div>
+                    <span class="pg-kicker pg-kicker-light">Need help choosing?</span>
+                    <h2 class="font-serif text-white h2 mb-2">Find the right pooja for your occasion.</h2>
+                    <p class="pg-hero-lead mb-0">Talk to us and we will suggest a pooja, priest and muhurtham that suits your family.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2 gap-sm-3 flex-shrink-0">
+                    <a href="{{ route('support.contact') }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
+                        Talk to us <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="{{ route('priest.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4">
+                        Browse Priests
+                    </a>
+                </div>
+            </div>
         </div>
-
     </div>
-
 </section>
 
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        var form = document.getElementById('pjFilters');
+        if (form) {
+            var wide = window.matchMedia('(min-width: 992px)');
+            var send = function () { if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); } };
+
+            // Sort applies at once. On computers, ticking a filter applies it too;
+            // in the phone panel the customer picks several and taps Apply Filters.
+            document.getElementById('sortPoojas')?.addEventListener('change', send);
+            form.querySelectorAll('input[type="checkbox"], select').forEach(function (field) {
+                field.addEventListener('change', function () { if (wide.matches) send(); });
+            });
+
+            form.addEventListener('submit', function () {
+                // Keep the address tidy: drop empty fields and the default sort.
+                form.querySelectorAll('input[name], select[name]').forEach(function (field) {
+                    if (!field.value) { field.disabled = true; }
+                });
+                var sort = document.getElementById('sortPoojas');
+                if (sort && sort.value === 'recommended') { sort.disabled = true; }
+                form.classList.add('is-loading');
+            });
+            // Coming back with the browser's Back button: make the form usable again.
+            window.addEventListener('pageshow', function () {
+                form.classList.remove('is-loading');
+                document.querySelectorAll('#pjFilters [disabled], #sortPoojas[disabled]').forEach(function (field) { field.disabled = false; });
+            });
+        }
+
+        // Wishlist heart: saved to the customer's account without leaving the page.
+        var token = document.querySelector('meta[name="csrf-token"]');
+        var counters = document.querySelectorAll('[data-pj-saved-count]');
+        document.querySelectorAll('[data-pj-wish]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                fetch(btn.getAttribute('data-pj-wish'), {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token ? token.content : '', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                }).then(function (res) {
+                    if (res.status === 401 || res.status === 419) { window.location.reload(); throw new Error('session'); }
+                    if (!res.ok) throw new Error('failed');
+                    return res.json();
+                }).then(function (data) {
+                    var name = btn.getAttribute('data-pj-name');
+                    btn.classList.toggle('is-active', data.saved);
+                    btn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+                    btn.setAttribute('aria-label', (data.saved ? 'Remove ' : 'Save ') + name + (data.saved ? ' from wishlist' : ' to wishlist'));
+                    btn.setAttribute('title', data.saved ? 'Saved to wishlist' : 'Save to wishlist');
+                    btn.querySelector('i').className = 'bi ' + (data.saved ? 'bi-heart-fill' : 'bi-heart');
+                    counters.forEach(function (el) { el.textContent = data.count; });
+                }).catch(function (e) {
+                    if (e.message !== 'session') { btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
+                }).finally(function () { btn.disabled = false; });
+            });
+        });
+    })();
+
+    // Gentle reveal on scroll. Content stays visible without JS or with reduced motion.
+    (function () {
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var items = document.querySelectorAll('.pg-reveal');
+        document.documentElement.classList.add('pg-js-reveal');
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+            });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        items.forEach(function (el) { io.observe(el); });
+    })();
+</script>
+@endpush

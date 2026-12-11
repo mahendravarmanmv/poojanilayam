@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\DigitalPoojaController;
 use App\Http\Controllers\Web\PriestController;
 use App\Http\Controllers\Web\PriestWishlistController;
+use App\Http\Controllers\Web\PoojaWishlistController;
 use App\Http\Controllers\Web\TempleController;
 use App\Http\Controllers\Web\StoreCatalogController;
 use App\Http\Controllers\Web\StoreCartController;
@@ -68,6 +69,14 @@ Route::prefix('poojas')
 
         Route::get('/category/{slug}', [PoojaController::class, 'category'])
             ->name('category');
+
+        // Pooja wishlist (heart on the Poojas page cards)
+        Route::middleware('auth')->group(function () {
+            Route::post('/wishlist/{pooja}', [PoojaWishlistController::class, 'toggle'])
+                ->whereNumber('pooja')->middleware('throttle:60,1')->name('wishlist.toggle');
+            Route::get('/wishlist/{pooja}/save', [PoojaWishlistController::class, 'saveAfterLogin'])
+                ->whereNumber('pooja')->name('wishlist.save');
+        });
 
         Route::get('/{slug}', [PoojaController::class, 'show'])
             ->name('show');
