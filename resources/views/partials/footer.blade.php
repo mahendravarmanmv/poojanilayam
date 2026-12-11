@@ -209,7 +209,7 @@
             {{-- Link columns --}}
             @foreach ($pgFooterColumns as $heading => $links)
                 @php $pgColId = 'pgFooterCol' . $loop->index; @endphp
-                <nav class="col-12 col-md-4 {{ $loop->last ? 'col-lg-3' : 'col-lg-2' }}{{ $loop->first ? ' offset-lg-1' : '' }} pg-footer-col"
+                <nav class="col-12 col-md-4 col-lg-auto{{ $loop->first ? ' ms-lg-auto' : '' }} pg-footer-col"
                      aria-label="Footer {{ strtolower($heading) }}">
                     {{-- Phones: tap the heading to open the list. Tablet and up: always open. --}}
                     <h3 class="pg-footer-heading">
