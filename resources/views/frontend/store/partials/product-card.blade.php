@@ -18,7 +18,7 @@
     </a>
 
     @if ($product['badge'])
-        <span class="st-badge {{ $badgeClass }}">{{ $product['badge'] }}</span>
+        <span class="st-badge {{ $badgeClass }}">@if ($product['badge'] === 'Best Seller')<i class="bi bi-star-fill" aria-hidden="true"></i>@endif{{ $product['badge'] }}</span>
     @endif
 
     <button type="button"
@@ -45,6 +45,9 @@
             <span class="st-price">{{ $product['currency_symbol'] }}{{ number_format($product['price'], 2) }}</span>
             @if ($product['compare_at'])
                 <span class="st-price-was"><span class="visually-hidden">Was </span>{{ $product['currency_symbol'] }}{{ number_format($product['compare_at'], 2) }}</span>
+                @if (($product['discount_percent'] ?? 0) >= 5 && ! str_ends_with((string) $product['badge'], 'off'))
+                    <span class="st-price-off">{{ $product['discount_percent'] }}% off</span>
+                @endif
             @endif
         </div>
 

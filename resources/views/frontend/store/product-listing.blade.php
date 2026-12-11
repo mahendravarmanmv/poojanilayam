@@ -57,9 +57,9 @@
                     Explore Collection <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
                 </a>
                 <ul class="st-banner-trust">
-                    <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>Quality<br>Assured</span></li>
-                    <li><i class="bi bi-truck" aria-hidden="true"></i><span>Secure<br>Delivery</span></li>
-                    <li><i class="bi bi-flower1" aria-hidden="true"></i><span>Trusted<br>Pooja Essentials</span></li>
+                    <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>Quality Assured</span></li>
+                    <li><i class="bi bi-truck" aria-hidden="true"></i><span>Secure Delivery</span></li>
+                    <li><i class="bi bi-flower1" aria-hidden="true"></i><span>Trusted Pooja Essentials</span></li>
                 </ul>
             @endunless
         </div>
