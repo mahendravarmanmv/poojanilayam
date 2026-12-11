@@ -373,6 +373,13 @@ iframe {
     height: 80px;
     width: auto;
 }
+
+/* Must follow the base rule above, or the phone size never applies and the header wraps to two rows. */
+@media (max-width: 575.98px) {
+    .pn-brand-logo {
+        height: 56px;
+    }
+}
 .pn-mobile-menu {
     --bs-offcanvas-width: min(400px, 92vw);
 }

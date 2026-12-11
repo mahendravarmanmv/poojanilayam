@@ -143,6 +143,7 @@ class StoreCatalog
             'image' => $category->image_path,
             'count' => (int) ($count ?? $category->active_products_count ?? 0),
             'icon' => $this->categoryIcon($category->name),
+            'icon_image' => $category->image_path ?: $this->categoryIconImage($category->name),
             'url' => route('store.category', $category->slug),
         ];
     }
@@ -214,8 +215,8 @@ class StoreCatalog
     {
         return match (true) {
             $status === 'out_of_stock' => 'Sold out',
+            $product->featured => 'Best Seller',
             $price['discount_percent'] >= 5 => $price['discount_percent'] . '% off',
-            $product->featured => 'Bestseller',
             $product->created_at && $product->created_at->gt(now()->subDays(30)) => 'New',
             default => null,
         };
@@ -232,6 +233,22 @@ class StoreCatalog
         return collect(preg_split("/\R{2,}/", $text))
             ->map(fn ($paragraph) => '<p>' . nl2br(e(trim($paragraph))) . '</p>')
             ->implode('');
+    }
+
+    /** Round illustrated icons shipped in public/images/icons; null falls back to the Bootstrap icon. */
+    private function categoryIconImage(string $name): ?string
+    {
+        $name = Str::lower($name);
+
+        return match (true) {
+            Str::contains($name, ['idol', 'murti']) => 'images/icons/idol-icon.webp',
+            Str::contains($name, ['book', 'guide']) => 'images/icons/books-icon.webp',
+            Str::contains($name, ['kit']) => 'images/icons/pooja-kits-icon.webp',
+            Str::contains($name, ['samagri', 'kumkum']) => 'images/icons/samagri-icon.webp',
+            Str::contains($name, ['decor']) => 'images/icons/home-decor.webp',
+            Str::contains($name, ['diya', 'lamp', 'essential']) => 'images/icons/diya-icon.webp',
+            default => null,
+        };
     }
 
     private function categoryIcon(string $name): string

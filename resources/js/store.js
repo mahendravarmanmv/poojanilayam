@@ -282,4 +282,25 @@
             form.requestSubmit ? form.requestSubmit() : form.submit();
         });
     });
+
+    /* Grid / list layout toggle (remembered on this device) --------------------- */
+    const grid = document.querySelector('[data-product-grid]');
+    const viewButtons = document.querySelectorAll('[data-view]');
+    if (grid && viewButtons.length) {
+        const applyView = view => {
+            grid.classList.toggle('is-list', view === 'list');
+            viewButtons.forEach(btn => {
+                const on = btn.dataset.view === view;
+                btn.classList.toggle('is-active', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        };
+        let saved = 'grid';
+        try { saved = localStorage.getItem('storeView') === 'list' ? 'list' : 'grid'; } catch (e) { /* storage blocked */ }
+        applyView(saved);
+        viewButtons.forEach(btn => btn.addEventListener('click', () => {
+            applyView(btn.dataset.view);
+            try { localStorage.setItem('storeView', btn.dataset.view); } catch (e) { /* storage blocked */ }
+        }));
+    }
 })();
