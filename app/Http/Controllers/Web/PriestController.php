@@ -8,6 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Controller;
 use App\Models\PujariProfile;
 use App\Models\Review;
+use App\Services\Priests\PriestsPageContent;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -158,6 +159,7 @@ class PriestController extends Controller
         'locations' => $locations,
         'specializations' => $specializations,
         'languages' => $languages,
+        'content' => app(PriestsPageContent::class),
     ]);
 }
 

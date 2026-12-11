@@ -7,224 +7,247 @@
     'Find trusted priests for poojas, rituals and devotional services through Pooja Go.'
 )
 
+@php
+    $edge = 'container-fluid px-3 px-md-4 px-lg-5';
+    $total = $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests);
+    $heroImage = asset(ltrim($content->get('hero_image'), '/'));
+    $hasFilters = filled(request('search')) || filled(request('location')) || filled(request('specialization')) || filled(request('language'));
+
+    // "Sri Narasimha Shastry" -> "NS": initials for priests without a photo.
+    $initials = function (string $name): string {
+        $words = array_values(array_filter(
+            preg_split('/\s+/', trim($name)),
+            fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)
+        ));
+        $letters = array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, 0, 2));
+
+        return implode('', $letters) ?: mb_strtoupper(mb_substr($name, 0, 1));
+    };
+@endphp
+
+@push('head')
+    <link rel="preload" as="image" href="{{ $heroImage }}" fetchpriority="high">
+@endpush
+
 @section('content')
 
+{{-- ============================================================
+     HERO
+============================================================ --}}
+<section class="pr-hero position-relative overflow-hidden" style="--pr-hero-img: url('{{ $heroImage }}')">
+    <div class="pr-hero-ring d-none d-lg-block" aria-hidden="true"></div>
+
+    <div class="{{ $edge }} position-relative">
+        <div class="row">
+            <div class="col-12 col-lg-7 col-xl-6">
+                <span class="pg-eyebrow d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase pg-fade-up">
+                    <span class="pg-eyebrow-line"></span>
+                    {{ $content->get('hero_eyebrow') }}
+                </span>
+
+                <h1 class="pr-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up" style="--d: .1s">
+                    {{ $content->get('hero_title') }}
+                    @if ($content->get('hero_highlight') !== '')
+                        <span class="pg-gold-text">{{ $content->get('hero_highlight') }}</span>
+                    @endif
+                </h1>
+
+                <p class="pg-hero-lead mb-4 pg-fade-up" style="--d: .2s">
+                    {{ $content->get('hero_subtitle') }}
+                </p>
+
+                <ul class="list-unstyled d-flex flex-wrap gap-3 gap-sm-4 mb-0 pg-fade-up" style="--d: .3s">
+                    @foreach ([['bi-patch-check-fill', $content->get('trust_1')], ['bi-translate', $content->get('trust_2')], ['bi-shield-lock-fill', $content->get('trust_3')]] as [$icon, $label])
+                        <li class="d-flex align-items-center gap-2">
+                            <span class="pg-trust-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
+                                <i class="bi {{ $icon }}"></i>
+                            </span>
+                            <small class="pg-trust-label fw-medium">{{ $label }}</small>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
 
 
 {{-- ============================================================
-     FILTER SECTION
+     FILTERS (float over the hero edge)
 ============================================================ --}}
-<section class="py-3 bg-light-subtle">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2 mb-3">
-            <div>                
-                <h2 class="fw-bold text-pn-red mb-0">Find a Priest</h2>
+<section class="pr-filter-wrap position-relative">
+    <div class="{{ $edge }}">
+        <form action="{{ route('priest.index') }}" method="GET" class="pr-filter rounded-4 p-3 p-md-4" role="search" aria-label="Find a priest">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-lg-3">
+                    <label for="search" class="pr-label"><i class="bi bi-search"></i> Name or ritual</label>
+                    <input type="search" id="search" name="search" value="{{ request('search') }}"
+                           class="form-control pr-control" placeholder="Search priest or pooja" autocomplete="off">
+                </div>
+
+                <div class="col-6 col-lg">
+                    <label for="location" class="pr-label"><i class="bi bi-geo-alt"></i> Location</label>
+                    <select id="location" name="location" class="form-select pr-control">
+                        <option value="">All locations</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location }}" @selected(request('location') === $location)>{{ $location }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-6 col-lg">
+                    <label for="specialization" class="pr-label"><i class="bi bi-flower1"></i> Specialization</label>
+                    <select id="specialization" name="specialization" class="form-select pr-control">
+                        <option value="">All specializations</option>
+                        @foreach ($specializations as $specialization)
+                            <option value="{{ $specialization }}" @selected(request('specialization') === $specialization)>{{ $specialization }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-6 col-lg">
+                    <label for="language" class="pr-label"><i class="bi bi-translate"></i> Language</label>
+                    <select id="language" name="language" class="form-select pr-control">
+                        <option value="">All languages</option>
+                        @foreach ($languages as $language)
+                            <option value="{{ $language }}" @selected(request('language') === $language)>{{ $language }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-6 col-lg-auto">
+                    <button type="submit" class="btn pr-search-btn w-100 rounded-pill position-relative overflow-hidden">
+                        <i class="bi bi-funnel me-1"></i> Find Priests
+                    </button>
+                </div>
             </div>
-
-            <span class="small text-secondary">
-                Showing
-                <strong>
-                    {{ $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests) }}
-                </strong>
-                priests
-            </span>
-        </div>
-
-        <div class="card border border-warning-subtle rounded-4 mb-3">
-            <div class="card-body p-3 p-md-4">
-                <form action="{{ route('priest.index') }}" method="GET">
-                    <input type="hidden" name="search" value="{{ request('search') }}">
-
-                    <div class="row g-3 align-items-end">
-                        {{-- Location --}}
-                        <div class="col-12 col-md-4">
-                            <label for="location" class="form-label small fw-semibold text-pn-brown">Location</label>
-                            <select id="location" name="location" class="form-select">
-                                <option value="">All locations</option>
-                                @foreach ($locations as $location)
-                                    <option value="{{ $location }}" @selected(request('location') === $location)>
-                                        {{ $location }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        {{-- Specialization --}}
-                        <div class="col-12 col-md-3">
-                            <label for="specialization" class="form-label small fw-semibold text-pn-brown">Specialization</label>
-                            <select id="specialization" name="specialization" class="form-select">
-                                <option value="">All specializations</option>
-                                @foreach ($specializations as $specialization)
-                                    <option value="{{ $specialization }}" @selected(request('specialization') === $specialization)>
-                                        {{ $specialization }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        {{-- Language --}}
-                        <div class="col-12 col-md-3">
-                            <label for="language" class="form-label small fw-semibold text-pn-brown">Language</label>
-                            <select id="language" name="language" class="form-select">
-                                <option value="">All languages</option>
-                                @foreach ($languages as $language)
-                                    <option value="{{ $language }}" @selected(request('language') === $language)>
-                                        {{ $language }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        {{-- Filter Button --}}
-                        <div class="col-12 col-md-2">
-                            <button type="submit" class="btn btn-pn w-100">
-                                <i class="bi bi-funnel me-1"></i> Filter
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        {{-- ====================================================
-             PRIEST CARDS
-        ===================================================== --}}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" data-pn-listing="priests">
-            @forelse($priests as $priest)
-                <div class="col pn-listing-item"
-                     data-pn-item
-                     data-name="{{ $priest['name'] }}"
-                     data-location="{{ $priest['location'] }}"
-                     data-specializations="{{ implode(' ', $priest['specializations']) }}"
-                     data-languages="{{ implode(' ', $priest['languages']) }}"
-                     data-rating="{{ $priest['rating'] }}"
-                     data-reviews="{{ $priest['reviews'] }}"
-                     data-available="{{ $priest['available'] ? '1' : '0' }}"
-                     data-search="{{ $priest['search_text'] ?? ($priest['name'] . ' ' . $priest['title'] . ' ' . $priest['location'] . ' ' . implode(' ', $priest['specializations']) . ' ' . implode(' ', $priest['languages'])) }}">
-
-                    <article class="card border border-warning-subtle rounded-4 overflow-hidden h-100">
-                        {{-- Image Container --}}
-<div class="position-relative bg-light rounded-3 overflow-hidden m-2">
-    {{-- Fixed-ratio image area (replaces height:300px) --}}
-    <div class="ratio ratio-4x3">
-        @if (!empty($priest['image']))
-            <img
-                src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
-                class="card-img-top object-fit-cover"
-                alt="{{ $priest['name'] }}"
-                loading="lazy"
-            >
-        @else
-            <div class="d-flex flex-column align-items-center justify-content-center text-muted bg-pn-cream">
-                <i class="bi bi-person display-3"></i>
-                <span class="small">{{ $priest['name'] }}</span>
-            </div>
-        @endif
+        </form>
     </div>
+</section>
 
-    {{-- Verification Badge --}}
-    @if($priest['verified'])
-        <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-success px-3 py-2">
-            <i class="bi bi-patch-check-fill me-1"></i> Verified
-        </span>
-    @endif
 
-    {{-- Availability Badge --}}
-    <span class="position-absolute bottom-0 start-0 m-3 badge rounded-pill {{ $priest['available'] ? 'bg-success' : 'bg-secondary' }}">
-        <span class="d-inline-block rounded-circle bg-white p-1 me-1 align-middle"></span>
-        {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
-    </span>
+{{-- ============================================================
+     PRIEST CARDS
+============================================================ --}}
+<section class="pr-section pt-4 pb-5">
+    <div class="{{ $edge }}">
 
-    {{-- Wishlist / Favorite --}}
-    <button
-        type="button"
-        class="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 p-2 lh-1 shadow-sm"
-        aria-label="Add {{ $priest['name'] }} to wishlist"
-    >
-        <i class="bi bi-heart fs-5"></i>
-    </button>
-</div>
+        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-2 mb-4">
+            <div>
+                <span class="pg-kicker">{{ $content->get('list_eyebrow') }}</span>
+                <h2 class="pg-title font-serif mb-0">{{ $content->get('list_title') }}</h2>
+                <div class="pg-rule mt-3"></div>
+            </div>
 
-                        {{-- Card Body Content --}}
-                        <div class="card-body p-4 pt-3 d-flex flex-column">
-                            {{-- Title & Rating --}}
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                <span class="small text-pn-primary fw-semibold">
-                                    {{ $priest['title'] ?? 'Pujari' }}
-                                </span>
+            <div class="d-flex align-items-center gap-3">
+                <span class="pr-count rounded-pill">
+                    Showing <strong>{{ $total }}</strong> {{ \Illuminate\Support\Str::plural('priest', $total) }}
+                </span>
+                @if ($hasFilters)
+                    <a href="{{ route('priest.index') }}" class="pr-reset small fw-semibold">
+                        <i class="bi bi-x-circle me-1"></i>Reset
+                    </a>
+                @endif
+            </div>
+        </div>
 
-                                @php
-                                    $displayRating = (!empty($priest['rating']) && $priest['rating'] !== '—') ? $priest['rating'] : '4.9';
-                                    $displayReviews = (!empty($priest['reviews']) && $priest['reviews'] !== '—') ? $priest['reviews'] : '15';
-                                @endphp
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" id="priests">
+            @forelse($priests as $priest)
+                @php
+                    // Real published review average only; new priests show a "New" badge.
+                    $hasReviews = (int) $priest['reviews'] > 0 && $priest['rating'] !== '—';
+                    $profileUrl = route('priest.show', ['slug' => $priest['slug']]);
+                    $hasLocation = filled($priest['location']) && $priest['location'] !== 'Location not specified';
+                @endphp
 
-                                <span class="small text-secondary">
-                                    <i class="bi bi-star-fill text-warning"></i>
-                                    {{ $displayRating }}
-                                    <span class="text-muted">({{ $displayReviews }})</span>
-                                </span>
+                <div class="col">
+
+                    <article class="pr-card h-100 rounded-4 overflow-hidden d-flex flex-column pg-reveal">
+
+                        {{-- Photo --}}
+                        <div class="pr-media position-relative">
+                            <div class="ratio ratio-4x3">
+                                @if (!empty($priest['image']))
+                                    <img src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
+                                         class="object-fit-cover w-100 h-100"
+                                         alt="{{ $priest['name'] }}"
+                                         loading="lazy">
+                                @else
+                                    <div class="pr-placeholder d-flex flex-column align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
+                                        <span class="pr-monogram font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials($priest['name']) }}</span>
+                                        <span class="pr-placeholder-om" aria-hidden="true">ॐ</span>
+                                    </div>
+                                @endif
                             </div>
 
-                            {{-- Name --}}
-                            <h3 class="font-serif h4 text-pn-brown mb-2">
-                                {{ $priest['name'] }}
-                            </h3>
+                            <div class="pr-media-shade" aria-hidden="true"></div>
 
-                            {{-- Location --}}
-                            <p class="small text-secondary mb-2">
-                                <i class="bi bi-geo-alt text-pn-primary me-1"></i>
-                                {{ $priest['location'] }}
-                            </p>
+                            @if($priest['verified'])
+                                <span class="pr-chip pr-chip-gold position-absolute top-0 start-0 m-3">
+                                    <i class="bi bi-patch-check-fill me-1"></i> Verified
+                                </span>
+                            @endif
 
-                            {{-- Experience --}}
-                            <p class="small text-secondary mb-3">
-                                <i class="bi bi-award text-pn-primary me-1"></i>
-                                {{ $priest['experience'] }}
-                            </p>
+                            <button type="button" class="pr-share rounded-circle position-absolute top-0 end-0 m-3 d-inline-flex align-items-center justify-content-center"
+                                    data-pr-share="{{ $profileUrl }}" data-pr-title="{{ $priest['name'] }}"
+                                    aria-label="Share {{ $priest['name'] }}'s profile" title="Share profile">
+                                <i class="bi bi-share"></i>
+                            </button>
 
-                            {{-- Specializations --}}
+                            <span class="pr-chip pr-status position-absolute bottom-0 start-0 m-3 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
+                                <span class="pr-dot"></span>
+                                {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
+                            </span>
+                        </div>
+
+                        {{-- Details --}}
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <span class="pr-speciality text-truncate">{{ $priest['title'] ?? 'Pujari' }}</span>
+                                @if ($hasReviews)
+                                    <span class="pr-rating rounded-pill flex-shrink-0" title="{{ $priest['reviews'] }} {{ \Illuminate\Support\Str::plural('review', $priest['reviews']) }}">
+                                        <i class="bi bi-star-fill"></i> {{ $priest['rating'] }}
+                                        <span class="pr-rating-count">({{ $priest['reviews'] }})</span>
+                                    </span>
+                                @else
+                                    <span class="pr-rating is-new rounded-pill flex-shrink-0"><i class="bi bi-stars"></i> New</span>
+                                @endif
+                            </div>
+
+                            <h3 class="pr-name font-serif h4 mb-3">{{ $priest['name'] }}</h3>
+
+                            <div class="pr-meta d-flex flex-wrap gap-2 mb-3">
+                                <span><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
+                                <span class="{{ $hasLocation ? '' : 'is-muted' }}"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
+                            </div>
+
                             @if(!empty($priest['specializations']))
                                 <div class="d-flex flex-wrap gap-2 mb-3">
                                     @foreach($priest['specializations'] as $specialization)
-                                        <span class="badge rounded-pill pooja-red-background border border-warning-subtle px-3 py-2">
-                                            {{ $specialization }}
-                                        </span>
+                                        <span class="pr-tag rounded-pill">{{ $specialization }}</span>
                                     @endforeach
                                 </div>
                             @endif
 
-                            {{-- Languages --}}
                             @if(!empty($priest['languages']))
-                                <div class="d-flex align-items-start gap-2 mb-4">
-                                    <i class="bi bi-translate text-pn-primary mt-1"></i>
-                                    <div>
-                                        <small class="text-secondary d-block">Languages</small>
-                                        <small class="text-pn-brown">
-                                            {{ implode(' · ', $priest['languages']) }}
-                                        </small>
-                                    </div>
-                                </div>
+                                <p class="pr-langs small mb-4">
+                                    <i class="bi bi-translate"></i>
+                                    {{ implode(' · ', $priest['languages']) }}
+                                </p>
                             @endif
 
-                            {{-- Actions --}}
-                            <div class="mt-auto d-flex flex-column gap-2">
-                                <a
-                                    href="{{ route('priest.show', ['slug' => $priest['slug']]) }}"
-                                    class="btn btn-pn-outline w-100"
-                                >
-                                    View Profile <i class="bi bi-arrow-right ms-2"></i>
+                            <div class="mt-auto pt-3 pr-actions d-flex gap-2">
+                                <a href="{{ $profileUrl }}" class="btn pg-btn-outline rounded-pill flex-fill">
+                                    View Profile
                                 </a>
 
                                 @if($priest['available'])
-                                    <a
-                                        href="{{ route('priest.book', ['slug' => $priest['slug']]) }}"
-                                        class="btn btn-pn w-100"
-                                    >
-                                        Book Priest <i class="bi bi-calendar-check ms-2"></i>
+                                    <a href="{{ route('priest.book', ['slug' => $priest['slug']]) }}" class="btn pg-btn-maroon rounded-pill flex-fill">
+                                        Book Priest <i class="bi bi-arrow-right ms-1"></i>
                                     </a>
                                 @else
-                                    <button type="button" class="btn btn-secondary w-100" disabled>
-                                        Currently Unavailable
+                                    <button type="button" class="btn pr-btn-off rounded-pill flex-fill" disabled>
+                                        Unavailable
                                     </button>
                                 @endif
                             </div>
@@ -232,133 +255,145 @@
                     </article>
                 </div>
             @empty
-                <div class="col-12 py-5 text-center">
-                    <div class="p-5 bg-white rounded-5 border border-warning-subtle">
-                        <i class="bi bi-search display-4 text-muted mb-3 d-block"></i>
-                        <h4 class="font-serif text-pn-brown">No Priests Found</h4>
-                        <p class="text-secondary mb-4">We couldn't find any verified priests matching your search criteria.</p>
-                        <a href="{{ route('priest.index') }}" class="btn btn-pn">
-                            Clear Filters
-                        </a>
+                <div class="col-12">
+                    <div class="pr-empty text-center rounded-4 p-5">
+                        <span class="pr-empty-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <h3 class="h4 font-serif pg-card-title">No priests found</h3>
+                        <p class="text-secondary mb-4 mx-auto pr-empty-text">{{ $content->get('empty_message') }}</p>
+                        <a href="{{ route('priest.index') }}" class="btn pg-btn-maroon rounded-pill px-4">Show all priests</a>
                     </div>
                 </div>
             @endforelse
         </div>
 
-        {{-- ====================================================
-             PAGINATION
-        ===================================================== --}}
         @if ($priests instanceof \Illuminate\Pagination\LengthAwarePaginator)
-            <div class="d-flex justify-content-center mt-5">
-                {{ $priests->withQueryString()->links() }}
+            <div class="pr-pages d-flex justify-content-center mt-5">
+                {{ $priests->withQueryString()->links('pagination::bootstrap-5') }}
             </div>
         @endif
     </div>
 </section>
 
+
 {{-- ============================================================
      HOW IT WORKS
 ============================================================ --}}
-
-<section class="py-5 bg-warning bg-opacity-10">
-    <div class="container text-center">
-
-        <!-- Section Label -->
-        <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
-            <span class="border-top border-warning px-4"></span>
-            <span class="text-warning-emphasis text-uppercase fw-bold">
-                Simple Process
-            </span>
-            <span class="border-top border-warning px-4"></span>
+<section class="pr-how py-5">
+    <div class="{{ $edge }} py-lg-3">
+        <div class="mb-5 pg-reveal">
+            <span class="pg-kicker">{{ $content->get('steps_eyebrow') }}</span>
+            <h2 class="pg-title font-serif mb-0">{{ $content->get('steps_title') }}</h2>
+            <div class="pg-rule mt-3"></div>
         </div>
 
-        <!-- Heading -->
-        <h2 class="display-6 fw-bold text-danger-emphasis font-serif mb-4">
-            Book a Priest with Confidence
-        </h2>
-
-        <div class="d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-4 mx-auto">
-        @include('partials.lotus-devider')
-        </div>
-
-        <!-- Steps -->
-        <div class="row justify-content-center g-4 mt-3">
-
-            <!-- Step 1 -->
-            <div class="col-12 col-md-3 mb-4 mb-md-0">
-                <div class="position-relative d-flex justify-content-center mb-3">
-
-                    <div class="rounded-circle bg-danger-subtle d-flex align-items-center justify-content-center p-4">
-                        <i class="bi bi-search text-danger display-5 lh-1"></i>
+        <div class="row g-4">
+            @foreach ([
+                ['bi-search-heart', $content->get('step_1_title'), $content->get('step_1_text')],
+                ['bi-calendar2-check', $content->get('step_2_title'), $content->get('step_2_text')],
+                ['bi-flower2', $content->get('step_3_title'), $content->get('step_3_text')],
+            ] as $i => [$icon, $heading, $text])
+                <div class="col-12 col-md-4 pg-reveal" style="transition-delay: {{ $i * .1 }}s">
+                    <div class="pr-step h-100 rounded-4 p-4">
+                        <span class="pr-step-num font-serif" aria-hidden="true">0{{ $i + 1 }}</span>
+                        <span class="pr-step-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                            <i class="bi {{ $icon }}"></i>
+                        </span>
+                        <h3 class="h5 font-serif pg-card-title mb-2">{{ $heading }}</h3>
+                        <p class="text-secondary small mb-0">{{ $text }}</p>
                     </div>
-
-                    <span class="position-absolute top-0 start-50 translate-middle
-                                 badge rounded-circle bg-warning-subtle
-                                 text-dark p-3 border border-white">
-                        01
-                    </span>
                 </div>
-
-                <h5 class="fw-bold text-danger-emphasis">
-                    Find Your Priest
-                </h5>
-
-                <p class="text-secondary small mb-0">
-                    Search by language or specialization to find a suitable priest.
-                </p>
-            </div>
-
-            <!-- Step 2 -->
-            <div class="col-12 col-md-3 mb-4 mb-md-0">
-                <div class="position-relative d-flex justify-content-center mb-3">
-
-                    <div class="rounded-circle bg-warning-subtle d-flex align-items-center justify-content-center p-4">
-                        <i class="bi bi-calendar-check text-warning display-5 lh-1"></i>
-                    </div>
-
-                    <span class="position-absolute top-0 start-50 translate-middle
-                                 badge rounded-circle bg-warning-subtle
-                                 text-dark p-3 border border-white">
-                        02
-                    </span>
-                </div>
-
-                <h5 class="fw-bold text-danger-emphasis">
-                    Check Availability
-                </h5>
-
-                <p class="text-secondary small mb-0">
-                    Review the priest profile and choose an available booking option.
-                </p>
-            </div>
-
-            <!-- Step 3 -->
-            <div class="col-12 col-md-3 mb-4 mb-md-0">
-                <div class="position-relative d-flex justify-content-center mb-3">
-
-                    <div class="rounded-circle bg-success-subtle d-flex align-items-center justify-content-center p-4">
-                        <i class="bi bi-clipboard-check text-success display-5 lh-1"></i>
-                    </div>
-
-                    <span class="position-absolute top-0 start-50 translate-middle
-                                 badge rounded-circle bg-warning-subtle
-                                 text-dark p-3 border border-white">
-                        03
-                    </span>
-                </div>
-
-                <h5 class="fw-bold text-danger-emphasis">
-                    Book Your Priest
-                </h5>
-
-                <p class="text-secondary small mb-0">
-                    Provide the required details and continue with the booking.
-                </p>
-            </div>
-
+            @endforeach
         </div>
     </div>
 </section>
 
 
+{{-- ============================================================
+     HELP CTA
+============================================================ --}}
+<section class="pb-5">
+    <div class="{{ $edge }}">
+        <div class="pg-cta position-relative overflow-hidden rounded-4 px-4 py-5 p-md-5 pg-reveal">
+            <div class="position-relative d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
+                <div>
+                    <span class="pg-kicker pg-kicker-light">{{ $content->get('cta_eyebrow') }}</span>
+                    <h2 class="font-serif text-white h2 mb-2">{{ $content->get('cta_title') }}</h2>
+                    <p class="pg-hero-lead mb-0">{{ $content->get('cta_text') }}</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2 gap-sm-3 flex-shrink-0">
+                    <a href="{{ route('support.contact') }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
+                        {{ $content->get('cta_button_text') }} <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="{{ route('pooja.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4">
+                        Browse Poojas
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        // Filters apply as soon as a dropdown changes; the search box applies on Enter or the button.
+        var form = document.querySelector('.pr-filter');
+        if (form) {
+            form.querySelectorAll('select').forEach(function (select) {
+                select.addEventListener('change', function () {
+                    if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+                });
+            });
+            form.addEventListener('submit', function () {
+                // Keep the address tidy: drop empty filters.
+                form.querySelectorAll('input[name], select[name]').forEach(function (field) {
+                    if (!field.value) { field.disabled = true; }
+                });
+                form.classList.add('is-loading');
+            });
+            // Coming back with the browser's Back button: make the form usable again.
+            window.addEventListener('pageshow', function () {
+                form.classList.remove('is-loading');
+                form.querySelectorAll('[disabled]').forEach(function (field) { field.disabled = false; });
+            });
+        }
+
+        // Share a priest's profile: the phone's share sheet, else copy the link.
+        document.querySelectorAll('[data-pr-share]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var url = btn.getAttribute('data-pr-share');
+                var title = btn.getAttribute('data-pr-title');
+                var done = function () {
+                    btn.classList.add('is-done');
+                    btn.querySelector('i').className = 'bi bi-check2';
+                    setTimeout(function () { btn.classList.remove('is-done'); btn.querySelector('i').className = 'bi bi-share'; }, 1800);
+                };
+                if (navigator.share) {
+                    navigator.share({ title: title + ' | Pooja Go', url: url }).catch(function () {});
+                } else if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link', url); });
+                } else {
+                    window.prompt('Copy this link', url);
+                }
+            });
+        });
+    })();
+
+    // Gentle reveal on scroll. Content stays visible without JS or with reduced motion.
+    (function () {
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var items = document.querySelectorAll('.pg-reveal');
+        document.documentElement.classList.add('pg-js-reveal');
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+            });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        items.forEach(function (el) { io.observe(el); });
+    })();
+</script>
+@endpush
