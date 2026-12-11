@@ -1,0 +1,347 @@
+/* PoojaGo home page: layout comes from Bootstrap 5 classes; this file only adds brand colour, depth and motion.
+   Colour tokens (--pg-*) are defined in header.css. */
+
+.pg-gold-text { color: var(--pg-gold-400) !important; }
+.pg-gold-icon { color: var(--pg-gold-600); }
+
+/* ---------- Buttons ---------- */
+.pg-btn-gold {
+    color: var(--pg-maroon-900);
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    border: 0;
+    box-shadow: 0 8px 22px -10px rgba(233, 196, 106, .9);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+.pg-btn-gold::before { /* light sweep */
+    content: "";
+    position: absolute;
+    top: 0; left: -75%;
+    width: 50%; height: 100%;
+    background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .7), transparent);
+    transform: skewX(-20deg);
+}
+.pg-btn-gold:hover, .pg-btn-gold:focus-visible {
+    color: var(--pg-maroon-900);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -8px rgba(233, 196, 106, .95);
+}
+.pg-btn-gold:hover::before { left: 130%; transition: left .7s ease; }
+
+.pg-btn-ghost {
+    color: var(--pg-cream);
+    font-weight: 600;
+    border: 1px solid rgba(233, 196, 106, .55);
+    background: rgba(255, 255, 255, .05);
+    backdrop-filter: blur(4px);
+    transition: all .25s ease;
+}
+.pg-btn-ghost:hover, .pg-btn-ghost:focus-visible {
+    color: var(--pg-maroon-900);
+    background: var(--pg-gold-200);
+    border-color: var(--pg-gold-200);
+    transform: translateY(-2px);
+}
+
+.pg-btn-maroon {
+    color: #fff;
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border: 1px solid rgba(200, 150, 46, .45);
+    box-shadow: 0 8px 20px -12px rgba(46, 7, 4, .9);
+    transition: all .25s ease;
+}
+.pg-btn-maroon i { transition: transform .25s ease; }
+.pg-btn-maroon:hover, .pg-btn-maroon:focus-visible {
+    color: var(--pg-gold-200);
+    border-color: var(--pg-gold-400);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -12px rgba(46, 7, 4, .95);
+}
+.pg-btn-maroon:hover i { transform: translateX(4px); }
+
+.pg-btn-outline {
+    color: var(--pg-maroon-700);
+    font-weight: 600;
+    border: 1px solid rgba(106, 22, 14, .35);
+    background: #fff;
+    transition: all .25s ease;
+}
+.pg-btn-outline:hover, .pg-btn-outline:focus-visible {
+    color: #fff;
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border-color: var(--pg-maroon-900);
+}
+
+/* ---------- Hero ---------- */
+.pg-hero {
+    min-height: 560px;
+    display: flex;
+    align-items: center;
+    background:
+        linear-gradient(90deg, rgba(31, 4, 2, .97) 0%, rgba(46, 7, 4, .93) 38%, rgba(56, 5, 1, .6) 55%, rgba(56, 5, 1, 0) 80%),
+        url("/images/home/hero.webp") right center / cover no-repeat,
+        var(--pg-maroon-900);
+}
+.pg-hero::after { /* gold hairline that echoes the header */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--pg-gold-400), transparent);
+    opacity: .8;
+}
+.pg-hero > div { width: 100%; }
+
+.pg-eyebrow { color: var(--pg-gold-400); letter-spacing: .16em; font-size: .74rem; }
+.pg-eyebrow-line { width: 34px; height: 1px; background: var(--pg-gold-400); }
+
+.pg-hero-title {
+    font-size: clamp(2.3rem, 4.6vw, 3.6rem);
+    line-height: 1.08;
+    letter-spacing: -.01em;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, .35);
+}
+.pg-hero-lead { color: rgba(251, 241, 220, .85); font-size: 1.05rem; max-width: 34rem; }
+
+.pg-trust-icon {
+    width: 40px; height: 40px;
+    color: var(--pg-gold-400);
+    border: 1px solid rgba(233, 196, 106, .55);
+    background: rgba(233, 196, 106, .08);
+    transition: all .3s ease;
+}
+li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maroon-900); transform: rotate(-8deg) scale(1.06); }
+
+.pg-quick {
+    max-width: 520px;
+    background: rgba(251, 241, 220, .96);
+    border: 1px solid rgba(233, 196, 106, .7);
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .7);
+}
+.pg-quick-link { color: var(--pg-maroon-800); transition: background-color .25s ease, transform .25s ease; }
+.pg-quick-link img { transition: transform .3s ease; }
+.pg-quick-link:hover, .pg-quick-link:focus-visible { background: #fff; color: var(--pg-maroon-700); transform: translateY(-3px); }
+.pg-quick-link:hover img { transform: scale(1.1); }
+
+@media (max-width: 991.98px) {
+    .pg-hero {
+        min-height: 0;
+        background:
+            linear-gradient(180deg, rgba(31, 4, 2, .55) 0%, rgba(31, 4, 2, .88) 45%, rgba(31, 4, 2, .97) 100%),
+            url("/images/home/hero.webp") 70% top / cover no-repeat,
+            var(--pg-maroon-900);
+    }
+}
+@media (max-width: 575.98px) {
+    .pg-quick-link span { font-size: .7rem; }
+    .pg-quick-link img { width: 36px; height: 36px; }
+}
+
+/* Entrance on load */
+.pg-fade-up { animation: pg-fade-up .8s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); }
+@keyframes pg-fade-up { from { opacity: 0; transform: translateY(16px); } }
+
+/* ---------- Section headings ---------- */
+.pg-section-cream { background: linear-gradient(180deg, #fdf7eb, #fbf1dc); }
+.pg-kicker {
+    display: inline-block;
+    color: var(--pg-gold-600);
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: .35rem;
+}
+.pg-kicker-light { color: var(--pg-gold-400); }
+.pg-title { color: var(--pg-maroon-800); font-size: clamp(1.75rem, 3vw, 2.35rem); }
+.pg-rule {
+    width: 72px; height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--pg-gold-600), var(--pg-gold-200));
+    position: relative;
+}
+.pg-rule::after { /* small diamond */
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 8px; height: 8px;
+    background: var(--pg-gold-400);
+    transform: translate(-50%, -50%) rotate(45deg);
+    box-shadow: 0 0 0 3px #fff;
+}
+.pg-section-cream .pg-rule::after { box-shadow: 0 0 0 3px #fcf4e3; }
+.pg-section-maroon .pg-rule::after { box-shadow: 0 0 0 3px var(--pg-maroon-800); }
+
+/* ---------- Cards ---------- */
+.pg-card {
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(200, 150, 46, .25), 0 12px 30px -18px rgba(74, 13, 8, .35);
+    outline: 1px solid rgba(200, 150, 46, .18);
+    transition: transform .35s ease, box-shadow .35s ease, outline-color .35s ease;
+}
+.pg-card:hover {
+    transform: translateY(-6px);
+    outline-color: rgba(200, 150, 46, .6);
+    box-shadow: 0 22px 44px -20px rgba(74, 13, 8, .5);
+}
+.pg-card-media img { transition: transform .7s ease; }
+.pg-card:hover .pg-card-media img { transform: scale(1.07); }
+.pg-card-title { color: var(--pg-maroon-800); }
+.pg-price { color: var(--pg-maroon-700); }
+.pg-tiny { font-size: .65rem; letter-spacing: .1em; }
+.pg-hairline { border-color: rgba(200, 150, 46, .25) !important; }
+.pg-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.pg-chip {
+    color: var(--pg-maroon-900);
+    background: rgba(248, 227, 173, .95);
+    font-weight: 600;
+    letter-spacing: .02em;
+    z-index: 2;
+}
+.pg-heart {
+    width: 36px; height: 36px;
+    color: #fff;
+    background: rgba(46, 7, 4, .45);
+    backdrop-filter: blur(4px);
+    z-index: 2;
+}
+.pg-arrow-btn {
+    width: 44px; height: 44px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border: 0;
+    transition: all .3s ease;
+}
+.pg-card:hover .pg-arrow-btn { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); transform: rotate(-45deg); }
+
+/* Priests */
+.pg-priest-band {
+    height: 72px;
+    background:
+        radial-gradient(ellipse 60% 120% at 50% 0%, rgba(233, 196, 106, .3), transparent 70%),
+        linear-gradient(100deg, var(--pg-maroon-900), var(--pg-maroon-700), var(--pg-maroon-900));
+}
+.pg-priest-photo { width: 116px; margin-top: -56px; }
+.pg-priest-photo .ratio { border: 4px solid #fff; box-shadow: 0 0 0 2px var(--pg-gold-400), 0 10px 24px -10px rgba(46, 7, 4, .6); }
+.pg-priest-placeholder { color: var(--pg-maroon-700); background: #fbf1dc; }
+.pg-speciality { color: var(--pg-gold-600); font-size: .72rem; letter-spacing: .08em; }
+.pg-pill { color: var(--pg-maroon-700); background: #fbf1dc; border: 1px solid rgba(200, 150, 46, .3); }
+
+/* How it works */
+.pg-step-icon {
+    width: 76px; height: 76px;
+    font-size: 1.8rem;
+    color: var(--pg-gold-400);
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    box-shadow: 0 0 0 6px #fbf1dc, 0 14px 30px -14px rgba(46, 7, 4, .8);
+    transition: transform .35s ease;
+}
+.pg-step:hover .pg-step-icon { transform: translateY(-4px) rotate(-6deg); }
+.pg-step-num {
+    top: -4px; right: -6px;
+    width: 26px; height: 26px;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 26px;
+    color: var(--pg-maroon-900);
+    background: var(--pg-gold-400);
+}
+.pg-step-text { max-width: 280px; }
+@media (min-width: 768px) {
+    .pg-steps > div { position: relative; }
+    .pg-steps > div:not(:last-child)::after { /* dotted connector */
+        content: "";
+        position: absolute;
+        top: 38px; left: calc(50% + 56px); right: calc(-50% + 56px);
+        border-top: 2px dotted rgba(200, 150, 46, .55);
+    }
+}
+
+/* ---------- Astrology ---------- */
+.pg-section-maroon {
+    background:
+        radial-gradient(ellipse 50% 70% at 50% 0%, rgba(233, 196, 106, .16), transparent 70%),
+        linear-gradient(100deg, var(--pg-maroon-900), var(--pg-maroon-800) 50%, var(--pg-maroon-900));
+}
+.pg-astro {
+    color: var(--pg-cream);
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(233, 196, 106, .28);
+    transition: all .3s ease;
+}
+.pg-astro-icon {
+    width: 58px; height: 58px;
+    font-size: 1.5rem;
+    color: var(--pg-gold-400);
+    border: 1px solid rgba(233, 196, 106, .5);
+    transition: all .3s ease;
+}
+.pg-astro:hover, .pg-astro:focus-visible {
+    color: #fff;
+    background: rgba(233, 196, 106, .1);
+    border-color: var(--pg-gold-400);
+    transform: translateY(-5px);
+    box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .9);
+}
+.pg-astro:hover .pg-astro-icon { color: var(--pg-maroon-900); background: var(--pg-gold-400); transform: rotate(12deg); }
+
+/* ---------- FAQ ---------- */
+.pg-faq .accordion-item { background: #fff; box-shadow: 0 8px 24px -18px rgba(74, 13, 8, .45); outline: 1px solid rgba(200, 150, 46, .2); }
+.pg-faq .accordion-button { color: var(--pg-maroon-800); background: #fff; padding: 1.15rem 1.4rem; box-shadow: none; }
+.pg-faq .accordion-button:not(.collapsed) { color: var(--pg-maroon-700); background: #fff; }
+.pg-faq .accordion-button:focus { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .35); }
+.pg-faq .accordion-button::after {
+    --bs-accordion-btn-icon-width: 1rem;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background-color: #fbf1dc;
+    background-position: center;
+    background-size: .85rem;
+}
+.pg-faq .accordion-body { padding: 0 1.4rem 1.2rem; }
+
+/* ---------- Final CTA ---------- */
+.pg-cta {
+    background:
+        radial-gradient(ellipse 60% 90% at 50% 0%, rgba(233, 196, 106, .22), transparent 70%),
+        linear-gradient(110deg, var(--pg-maroon-900), var(--pg-maroon-700) 50%, var(--pg-maroon-900));
+    border: 1px solid rgba(233, 196, 106, .4);
+    box-shadow: 0 30px 60px -30px rgba(46, 7, 4, .8);
+}
+.pg-cta::before { /* faint mandala ring */
+    content: "";
+    position: absolute;
+    width: 520px; height: 520px;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 1px dashed rgba(233, 196, 106, .18);
+    box-shadow: 0 0 0 40px rgba(233, 196, 106, .03), 0 0 0 80px rgba(233, 196, 106, .02);
+    animation: pg-spin 60s linear infinite;
+}
+@keyframes pg-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* ---------- Scroll reveal (enabled by JS only) ---------- */
+.pg-js-reveal .pg-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.pg-js-reveal .pg-reveal.is-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-fade-up, .pg-cta::before { animation: none; }
+    .pg-card, .pg-card-media img, .pg-astro, .pg-step-icon { transition: none; }
+}
+
+/* ---------- Phone: swipeable card rows instead of a long stack ---------- */
+.pg-trust-label { color: rgba(251, 241, 220, .78); }
+@media (max-width: 575.98px) {
+    .pg-scroll-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        padding-bottom: 1rem;
+    }
+    .pg-scroll-row::-webkit-scrollbar { display: none; }
+    .pg-scroll-row > * { scroll-snap-align: start; }
+}

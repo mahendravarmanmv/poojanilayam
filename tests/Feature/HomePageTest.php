@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\Support\StoreFixtures;
+
+uses(DatabaseTransactions::class, StoreFixtures::class);
+
+it('renders the home page with its sections and working links', function () {
+    $product = $this->storeProduct(250, 5, ['name' => 'Home Page Test Diya']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Popular Poojas')
+        ->assertSee('Our Trusted Priests')
+        ->assertSee('Explore Astrology')
+        ->assertSee('Pooja Samagri')
+        ->assertSee('Frequently Asked Questions')
+        ->assertSee($product->name)
+        ->assertSee('id="homeFaq"', false)
+        ->assertSee('href="' . route('pooja.index') . '"', false)
+        ->assertSee('href="' . route('priest.index') . '"', false)
+        ->assertSee('href="' . route('temple.index') . '"', false)
+        ->assertSee('href="' . route('astrology.index') . '"', false)
+        ->assertSee('href="' . route('store.index') . '"', false)
+        ->assertSee('href="' . route('donation.index') . '"', false)
+        ->assertSee('href="' . route('astrology.kundli') . '"', false)
+        ->assertSee('css/home.css', false);
+});

@@ -37,6 +37,9 @@
 
     <link rel="stylesheet" href="{{ asset('css/header.css') }}?v={{ filemtime(public_path('css/header.css')) }}">
 
+    {{-- Page styles that must load after app.css and header.css (a new name, so pages that push 'styles' are unchanged). --}}
+    @stack('page_styles')
+
 </head>
 
 <body>
