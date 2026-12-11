@@ -2,54 +2,46 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Models\DonationPayment;
-use App\Services\CashfreePaymentService;
-use Illuminate\Http\JsonResponse;
-use Throwable;
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Models\DonationCampaign;
+use App\Models\DonationPayment;
 use App\Models\DonationType;
+use App\Services\CashfreePaymentService;
+use App\Services\Donation\DonationPaymentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class DonationController extends Controller
 {
     private const SUGGESTED_AMOUNTS = [501, 1001, 2501, 5001];
 
+    private const MIN_AMOUNT = 1;
+
+    private const MAX_AMOUNT = 1000000;
+
     public function index(): View
     {
-        $now = now();
-
-        $donationTypes = DonationType::query()
-            ->where('status', 'active')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'description', 'image_path'])
-            ->map(fn (DonationType $type) => [
-                'id' => $type->id,
-                'title' => $type->name,
-                'description' => $type->description,
-				'image' => $type->image_path,
-                'icon' => $this->donationTypeIcon($type->slug),
-            ])
-            ->values();
-
-        $campaigns = $this->publicCampaignQuery($now)
+        $campaigns = $this->publicCampaignQuery(now())
             ->with('donationType:id,name,slug')
             ->orderByDesc('featured')
             ->orderBy('name')
             ->get();
 
-
         return view('frontend.donations.index', [
-            'donationTypes' => $donationTypes,
+            'donationTypes' => $this->activeTypes(),
             'campaigns' => $campaigns,
             'suggestedAmounts' => self::SUGGESTED_AMOUNTS,
+            'minAmount' => self::MIN_AMOUNT,
+            'maxAmount' => self::MAX_AMOUNT,
         ]);
     }
 
@@ -68,597 +60,345 @@ class DonationController extends Controller
 
     public function donate(Request $request): View
     {
-        $now = now();
-
-        $donationTypes = DonationType::query()
-            ->where('status', 'active')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'description'])
-            ->map(fn (DonationType $type) => [
-                'id' => $type->id,
-                'name' => $type->name,
-                'description' => $type->description,
-            ])
-            ->values();
+        $donationTypes = $this->activeTypes();
 
         $selectedCampaign = null;
         if ($campaignSlug = $request->query('campaign')) {
-            $selectedCampaign = $this->publicCampaignQuery($now)
+            $selectedCampaign = $this->publicCampaignQuery(now())
                 ->with('donationType:id,name,slug')
                 ->where('slug', $campaignSlug)
                 ->first();
             abort_unless($selectedCampaign, 404);
         }
 
-        $selectedDonationTypeId = $selectedCampaign?->donation_type_id
-            ?? $request->query('donation_type_id');
-
-        if ($selectedDonationTypeId && ! $donationTypes->contains(fn ($type) => (int) $type['id'] === (int) $selectedDonationTypeId)) {
-            $selectedDonationTypeId = null;
+        $selectedTypeId = (int) ($selectedCampaign?->donation_type_id ?? $request->query('donation_type_id'));
+        if (! $donationTypes->contains(fn ($type) => $type['id'] === $selectedTypeId)) {
+            $selectedTypeId = $donationTypes->count() === 1 ? $donationTypes->first()['id'] : null;
         }
 
         $queryAmount = $request->query('amount', 1001);
         $selectedAmount = is_numeric($queryAmount)
-            && (float) $queryAmount >= 1
-            && (float) $queryAmount <= 9999999999999.99
-                ? $queryAmount
+            && (float) $queryAmount >= self::MIN_AMOUNT
+            && (float) $queryAmount <= self::MAX_AMOUNT
+                ? (int) round((float) $queryAmount)
                 : 1001;
+
+        $user = $request->user();
 
         return view('frontend.donations.donate', [
             'donationTypes' => $donationTypes,
             'suggestedAmounts' => self::SUGGESTED_AMOUNTS,
             'selectedCampaign' => $selectedCampaign,
-            'selectedDonationTypeId' => $selectedDonationTypeId,
+            'selectedDonationTypeId' => $selectedTypeId,
             'selectedAmount' => $selectedAmount,
+            'minAmount' => self::MIN_AMOUNT,
+            'maxAmount' => self::MAX_AMOUNT,
+            'prefill' => [
+                'name' => old('donor_name', $user?->name),
+                'email' => old('donor_email', $user?->email),
+                'mobile' => old('donor_mobile', $user?->mobile),
+            ],
         ]);
     }
 
-    
-public function store(
-    Request $request,
-    CashfreePaymentService $cashfree
-): JsonResponse {
+    public function store(Request $request, CashfreePaymentService $cashfree): JsonResponse
+    {
+        if (! $request->has('donor_message') && $request->has('message')) {
+            $request->merge(['donor_message' => $request->input('message')]);
+        }
 
-    if (!$request->has('donor_message') && $request->has('message')) {
         $request->merge([
-            'donor_message' => $request->input('message')
+            'pan' => $request->filled('pan') ? Str::upper(trim((string) $request->input('pan'))) : null,
+            'donor_mobile' => preg_replace('/\D+/', '', (string) $request->input('donor_mobile')),
         ]);
-    }
 
-    $validated = $request->validate([
-        'donation_type_id' => [
-            'required',
-            'integer',
-            'exists:donation_types,id'
-        ],
-        'donation_campaign_id' => [
-            'nullable',
-            'integer',
-            'exists:donation_campaigns,id'
-        ],
-        'amount' => [
-            'required',
-            'numeric',
-            'min:1',
-            'max:9999999999999.99'
-        ],
-        'donor_name' => [
-            'required',
-            'string',
-            'max:191'
-        ],
-        'donor_email' => [
-            'required',
-            'email',
-            'max:255'
-        ],
-        'donor_mobile' => [
-            'required',
-            'string',
-            'max:15'
-        ],
-        'pan' => [
-            'nullable',
-            'string',
-            'max:10'
-        ],
-        'address' => [
-            'nullable',
-            'string',
-            'max:500'
-        ],
-        'donor_message' => [
-            'nullable',
-            'string',
-            'max:2000'
-        ],
-        'is_anonymous' => [
-            'nullable',
-            'boolean'
-        ],
-        'consent' => [
-            'accepted'
-        ],
-    ]);
-
-    $type = DonationType::query()
-        ->whereKey($validated['donation_type_id'])
-        ->where('status', 'active')
-        ->first();
-
-    if (!$type) {
-        throw ValidationException::withMessages([
-            'donation_type_id' =>
-                'Please select an available donation purpose.',
+        $validated = $request->validate([
+            'donation_type_id' => ['required', 'integer', 'exists:donation_types,id'],
+            'donation_campaign_id' => ['nullable', 'integer', 'exists:donation_campaigns,id'],
+            'amount' => ['required', 'numeric', 'min:' . self::MIN_AMOUNT, 'max:' . self::MAX_AMOUNT],
+            'donor_name' => ['required', 'string', 'max:191'],
+            'donor_email' => ['required', 'email', 'max:255'],
+            'donor_mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
+            'pan' => ['nullable', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'donor_message' => ['nullable', 'string', 'max:2000'],
+            'is_anonymous' => ['nullable', 'boolean'],
+            'consent' => ['accepted'],
+        ], [
+            'donor_mobile.regex' => 'Please enter a valid 10-digit Indian mobile number.',
+            'pan.regex' => 'Please enter a valid PAN, for example ABCDE1234F.',
+            'consent.accepted' => 'Please confirm the donation declaration to continue.',
         ]);
-    }
 
-    $campaign = null;
-
-    if (!empty($validated['donation_campaign_id'])) {
-
-        $campaign = $this->publicCampaignQuery(now())
-            ->whereKey($validated['donation_campaign_id'])
+        $type = DonationType::query()
+            ->whereKey($validated['donation_type_id'])
+            ->where('status', 'active')
             ->first();
 
-        if (!$campaign) {
+        if (! $type) {
             throw ValidationException::withMessages([
-                'donation_campaign_id' =>
-                    'This campaign is no longer accepting donations.',
+                'donation_type_id' => 'Please select an available donation purpose.',
             ]);
         }
-    }
 
-    $reference = $this->uniqueReference('PND');
-    $donationNumber = $this->uniqueReference('DON');
+        $campaign = null;
+        if (! empty($validated['donation_campaign_id'])) {
+            $campaign = $this->publicCampaignQuery(now())->whereKey($validated['donation_campaign_id'])->first();
 
-    $donation = null;
-    $payment = null;
+            if (! $campaign) {
+                throw ValidationException::withMessages([
+                    'donation_campaign_id' => 'This campaign is no longer accepting donations.',
+                ]);
+            }
+        }
 
-    try {
+        $amount = round((float) $validated['amount'], 2);
+        $userId = $request->user()?->id;
+        $customerProfileId = $request->user()?->customerProfile?->id;
 
-        /*
-        |--------------------------------------------------------------------------
-        | 1. Create Donation and Payment Records
-        |--------------------------------------------------------------------------
-        */
-
-        DB::transaction(function () use (
-            $validated,
-            $type,
-            $campaign,
-            $reference,
-            $donationNumber,
-            &$donation,
-            &$payment
-        ) {
-
+        /** @var Donation $donation */
+        /** @var DonationPayment $payment */
+        [$donation, $payment] = DB::transaction(function () use ($validated, $type, $campaign, $amount, $userId, $customerProfileId) {
             $donation = Donation::create([
-                'customer_profile_id' => auth()->id(),
+                'customer_profile_id' => $customerProfileId,
                 'donation_type_id' => $type->id,
                 'donation_campaign_id' => $campaign?->id,
                 'temple_id' => $campaign?->temple_id,
-
-                'donation_id' => $donationNumber,
-                'reference_id' => $reference,
-
-                'amount' => $validated['amount'],
+                'donation_id' => $this->uniqueReference('DON'),
+                'reference_id' => $this->uniqueReference('PND'),
+                'amount' => $amount,
                 'currency_code' => 'INR',
                 'status' => 'pending',
-
                 'donor_name' => $validated['donor_name'],
                 'donor_email' => $validated['donor_email'],
                 'donor_mobile' => $validated['donor_mobile'],
-
                 'pan' => $validated['pan'] ?? null,
                 'address' => $validated['address'] ?? null,
-
-                'is_anonymous' =>
-                    (bool) ($validated['is_anonymous'] ?? false),
-
+                'is_anonymous' => (bool) ($validated['is_anonymous'] ?? false),
                 'purpose' => $type->name,
-                'donor_message' =>
-                    $validated['donor_message'] ?? null,
+                'donor_message' => $validated['donor_message'] ?? null,
             ]);
-
-            $gatewayOrderId = 'DONATION_' .
-                $donation->id . '_' .
-                Str::upper(Str::random(8));
 
             $payment = DonationPayment::create([
                 'donation_id' => $donation->id,
                 'gateway' => 'cashfree',
-                'gateway_order_id' => $gatewayOrderId,
-                'amount' => $donation->amount,
+                'gateway_order_id' => 'DONATION_' . $donation->id . '_' . Str::upper(Str::random(8)),
+                'amount' => $amount,
                 'currency' => 'INR',
                 'payment_status' => 'pending',
             ]);
 
-            DB::table('donation_status_histories')->insert([
-                'donation_id' => $donation->id,
-                'changed_by_user_id' => auth()->id(),
-                'from_status' => null,
-                'to_status' => 'pending',
-                'source' => 'frontend',
-                'remarks' =>
-                    'Donation created. Awaiting Cashfree payment.',
-                'changed_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $this->recordHistory($donation, null, 'pending', 'Donation created. Awaiting Cashfree payment.', 'frontend', $userId);
 
+            return [$donation, $payment];
         });
 
-        /*
-        |--------------------------------------------------------------------------
-        | 2. Create Cashfree Order
-        |--------------------------------------------------------------------------
-        */
+        try {
+            $order = $cashfree->createOrder(
+                $payment->gateway_order_id,
+                $amount,
+                [
+                    'customer_id' => 'DONOR' . $donation->id,
+                    'customer_name' => $donation->donor_name,
+                    'customer_email' => $donation->donor_email,
+                    'customer_phone' => $donation->donor_mobile,
+                ],
+                route('donation.payment.return', ['order_id' => $payment->gateway_order_id]),
+                $this->notifyUrl()
+            );
 
-        $returnUrl = route('donation.payment.return', [
-            'order_id' => $payment->gateway_order_id,
-        ]);
+            $payment->update([
+                'payment_session_id' => $order['payment_session_id'],
+                'gateway_response' => $order,
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
 
-        $notifyUrl = route('donation.cashfree.webhook');
+            DB::transaction(function () use ($donation, $payment, $exception, $userId) {
+                $payment->update([
+                    'payment_status' => 'failed',
+                    'gateway_response' => ['error' => $exception->getMessage()],
+                ]);
+                $donation->update(['status' => 'failed']);
+                $this->recordHistory($donation, 'pending', 'failed', 'Cashfree payment order creation failed.', 'frontend', $userId);
+            });
 
-        $cashfreeResponse = $cashfree->createOrder(
-            $payment->gateway_order_id,
-            (float) $donation->amount,
-            [
-                'customer_id' => 'DONOR' . $donation->id,
-                'customer_name' => $donation->donor_name,
-                'customer_email' => $donation->donor_email,
-                'customer_phone' => $donation->donor_mobile,
-            ],
-            $returnUrl,
-            $notifyUrl
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | 3. Save Cashfree Response
-        |--------------------------------------------------------------------------
-        */
-
-        $payment->update([
-            'payment_session_id' =>
-                $cashfreeResponse['payment_session_id'],
-
-            'gateway_response' => $cashfreeResponse,
-        ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | 4. Return Payment Details to Frontend
-        |--------------------------------------------------------------------------
-        */
+            return response()->json([
+                'success' => false,
+                'message' => 'We could not start the payment right now. Please try again in a moment.',
+            ], 422);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Donation created. Proceed with payment.',
-
             'donation_id' => $donation->donation_id,
             'reference_id' => $donation->reference_id,
-
             'order_id' => $payment->gateway_order_id,
-
-            'payment_session_id' =>
-                $cashfreeResponse['payment_session_id'],
-
+            'payment_session_id' => $order['payment_session_id'],
             'amount' => (float) $donation->amount,
             'currency' => 'INR',
         ]);
-
-    } catch (Throwable $exception) {
-
-        report($exception);
-
-        /*
-        |--------------------------------------------------------------------------
-        | 5. Handle Cashfree Order Creation Failure
-        |--------------------------------------------------------------------------
-        */
-
-        if ($donation) {
-
-            DB::transaction(function () use ($donation, $payment, $exception) {
-
-                if ($payment) {
-                    $payment->update([
-                        'payment_status' => 'failed',
-                        'gateway_response' => [
-                            'error' => $exception->getMessage(),
-                        ],
-                    ]);
-                }
-
-                $donation->update([
-                    'status' => 'failed',
-                ]);
-
-                DB::table('donation_status_histories')->insert([
-                    'donation_id' => $donation->id,
-                    'changed_by_user_id' => auth()->id(),
-                    'from_status' => 'pending',
-                    'to_status' => 'failed',
-                    'source' => 'frontend',
-                    'remarks' =>
-                        'Cashfree payment order creation failed.',
-                    'changed_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-            });
-        }
-
-        return response()->json([
-            'success' => false,
-            'message' =>
-                'Unable to initiate payment. Please try again.',
-        ], 422);
     }
-}
-
 
     public function success(Request $request): View
     {
         $reference = (string) $request->query('reference', '');
-
         abort_if($reference === '', 404);
 
         $donation = Donation::query()
-            ->with(['donationType', 'donationCampaign'])
+            ->with(['donationType', 'donationCampaign', 'receipt', 'payments' => fn ($q) => $q->latest('id')])
             ->where('reference_id', $reference)
             ->firstOrFail();
 
-        return view('frontend.donations.success', compact('donation'));
-    }
-	
-	
-/**
- * Verify Cashfree payment after customer returns.
- */
-public function paymentReturn(
-    Request $request,
-    CashfreePaymentService $cashfree
-) {
-    $orderId = $request->query('order_id');
-
-    if (!$orderId) {
-        abort(400, 'Missing Cashfree order ID.');
+        return view('frontend.donations.success', [
+            'donation' => $donation,
+            'payment' => $donation->payments->first(),
+        ]);
     }
 
-    $payment = DonationPayment::with('donation')
-        ->where('gateway_order_id', $orderId)
-        ->where('gateway', 'cashfree')
-        ->firstOrFail();
+    /**
+     * Donor returns from Cashfree checkout: verify with Cashfree, never trust the query string.
+     */
+    public function paymentReturn(Request $request, DonationPaymentService $payments): RedirectResponse
+    {
+        $orderId = (string) $request->query('order_id', '');
+        abort_if($orderId === '', 400, 'Missing Cashfree order ID.');
 
-    $donation = $payment->donation;
+        $payment = DonationPayment::with('donation')
+            ->where('gateway_order_id', $orderId)
+            ->where('gateway', 'cashfree')
+            ->firstOrFail();
 
-    try {
-
-        // Fetch order directly from Cashfree.
-        $order = $cashfree->fetchOrder($orderId);
-
-        // Verify order ID.
-        if (($order['order_id'] ?? null) !== $payment->gateway_order_id) {
-            throw new \RuntimeException('Cashfree order ID mismatch.');
+        try {
+            $payments->sync($payment);
+        } catch (Throwable $exception) {
+            report($exception);
         }
 
-        // Verify amount and currency.
-        if (
-            abs(
-                (float) ($order['order_amount'] ?? 0)
-                - (float) $payment->amount
-            ) > 0.001
-            ||
-            ($order['order_currency'] ?? '') !== $payment->currency
-        ) {
-            throw new \RuntimeException(
-                'Cashfree order amount or currency mismatch.'
-            );
-        }
+        return redirect()->route('donation.success', ['reference' => $payment->donation->reference_id]);
+    }
 
-        // Check whether Cashfree has marked the order as PAID.
-        if (($order['order_status'] ?? '') === 'PAID') {
+    /**
+     * Cashfree server-to-server notification. Signature is checked, then the order
+     * state is fetched from Cashfree rather than trusted from the payload.
+     */
+    public function webhook(Request $request, CashfreePaymentService $cashfree, DonationPaymentService $payments): JsonResponse
+    {
+        $rawBody = $request->getContent();
 
-            $payments = $cashfree->fetchPayments($orderId);
-
-            // Find matching successful payment.
-            $successfulPayment = collect($payments)->first(
-                function ($item) use ($payment, $orderId) {
-
-                    return ($item['order_id'] ?? null) === $orderId
-                        && ($item['payment_status'] ?? null) === 'SUCCESS'
-                        && ($item['payment_currency'] ?? '') === $payment->currency
-                        && abs(
-                            (float) ($item['payment_amount'] ?? 0)
-                            - (float) $payment->amount
-                        ) <= 0.001;
-                }
-            );
-
-            if (!$successfulPayment) {
-                throw new \RuntimeException(
-                    'Matching successful Cashfree payment not found.'
-                );
-            }
-
-            // Update donation and payment records atomically.
-            DB::transaction(function () use (
-                $payment,
-                $order,
-                $successfulPayment
-            ) {
-
-                $lockedPayment = DonationPayment::query()
-                    ->whereKey($payment->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $lockedDonation = Donation::query()
-                    ->whereKey($lockedPayment->donation_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                // Prevent duplicate payment processing.
-                if ($lockedPayment->payment_status === 'success') {
-                    return;
-                }
-
-                $gatewayPaymentId =
-                    (string) $successfulPayment['cf_payment_id'];
-
-                $lockedPayment->update([
-                    'gateway_payment_id' => $gatewayPaymentId,
-                    'payment_status' => 'success',
-                    'paid_at' => now(),
-                    'gateway_response' => [
-                        'order' => $order,
-                        'payment' => $successfulPayment,
-                    ],
-                ]);
-
-                $previousStatus = $lockedDonation->status;
-
-                $lockedDonation->update([
-                    'status' => 'successful',
-                    'payment_reference' => $gatewayPaymentId,
-                    'paid_at' => now(),
-                ]);
-
-                if ($previousStatus !== 'successful') {
-
-                    DB::table('donation_status_histories')->insert([
-                        'donation_id' => $lockedDonation->id,
-                        'changed_by_user_id' => null,
-                        'from_status' => $previousStatus,
-                        'to_status' => 'successful',
-                        'source' => 'cashfree',
-                        'remarks' => 'Cashfree payment verified successfully.',
-                        'changed_at' => now(),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-
-            });
-
-        } elseif (in_array(
-            $order['order_status'] ?? '',
-            ['EXPIRED', 'TERMINATED'],
-            true
+        if (! $cashfree->verifyWebhookSignature(
+            $rawBody,
+            (string) $request->header('x-webhook-timestamp'),
+            (string) $request->header('x-webhook-signature')
         )) {
-
-            // Only mark failed when Cashfree confirms terminal order status.
-            DB::transaction(function () use ($payment, $order) {
-
-                $lockedPayment = DonationPayment::query()
-                    ->whereKey($payment->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $lockedDonation = Donation::query()
-                    ->whereKey($lockedPayment->donation_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                if ($lockedPayment->payment_status === 'success') {
-                    return;
-                }
-
-                $previousStatus = $lockedDonation->status;
-
-                $lockedPayment->update([
-                    'payment_status' => 'failed',
-                    'gateway_response' => [
-                        'order' => $order,
-                    ],
-                ]);
-
-                $lockedDonation->update([
-                    'status' => 'failed',
-                ]);
-
-                if ($previousStatus !== 'failed') {
-
-                    DB::table('donation_status_histories')->insert([
-                        'donation_id' => $lockedDonation->id,
-                        'changed_by_user_id' => null,
-                        'from_status' => $previousStatus,
-                        'to_status' => 'failed',
-                        'source' => 'cashfree',
-                        'remarks' => 'Cashfree payment order expired or terminated.',
-                        'changed_at' => now(),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-
-            });
+            return response()->json(['success' => false, 'message' => 'Invalid webhook signature.'], 401);
         }
 
-        $payment->refresh();
+        $orderId = data_get(json_decode($rawBody, true), 'data.order.order_id');
+        if (! $orderId) {
+            return response()->json(['success' => false, 'message' => 'Missing order ID.'], 400);
+        }
 
-        $donation->refresh();
+        $payment = DonationPayment::query()
+            ->where('gateway', 'cashfree')
+            ->where('gateway_order_id', $orderId)
+            ->first();
 
-        return redirect()->route('donation.success', [
-            'reference' => $donation->reference_id,
-        ])->with(
-            'payment_status',
-            $payment->payment_status
-        );
+        if (! $payment) {
+            // Not a donation order; acknowledge so Cashfree stops retrying.
+            return response()->json(['success' => true, 'message' => 'Ignored.']);
+        }
 
-    } catch (Throwable $exception) {
+        try {
+            $payments->sync($payment);
+        } catch (Throwable $exception) {
+            Log::error('Donation Cashfree webhook failed', ['order_id' => $orderId, 'error' => $exception->getMessage()]);
 
-        report($exception);
+            return response()->json(['success' => false, 'message' => 'Webhook processing failed.'], 500);
+        }
 
-        return redirect()->route('donation.success', [
-            'reference' => $donation->reference_id,
-        ])->with(
-            'payment_status',
-            'pending'
-        );
+        return response()->json(['success' => true]);
     }
-}
 
+    private function activeTypes(): Collection
+    {
+        return DonationType::query()
+            ->where('status', 'active')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'description', 'image_path'])
+            ->map(fn (DonationType $type) => [
+                'id' => $type->id,
+                'title' => $type->name,
+                'name' => $type->name,
+                'description' => $type->description,
+                'image' => $type->image_path && is_file(public_path($type->image_path)) ? asset($type->image_path) : null,
+                'icon' => $this->donationTypeIcon($type->slug),
+            ])
+            ->values();
+    }
+
+    /**
+     * Cashfree only accepts public https notify URLs, so local http sites rely on the return URL.
+     */
+    private function notifyUrl(): ?string
+    {
+        $url = route('donation.cashfree.webhook');
+
+        return str_starts_with($url, 'https://') ? $url : null;
+    }
+
+    private function recordHistory(Donation $donation, ?string $from, string $to, string $remarks, string $source, ?int $userId): void
+    {
+        DB::table('donation_status_histories')->insert([
+            'donation_id' => $donation->id,
+            'changed_by_user_id' => $userId,
+            'from_status' => $from,
+            'to_status' => $to,
+            'source' => $source,
+            'remarks' => $remarks,
+            'changed_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
 
     private function publicCampaignQuery($now)
     {
         return DonationCampaign::query()
             ->where('active', true)
             ->where('status', 'active')
-            ->where(function ($query) use ($now) {
-                $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
-            })
-            ->where(function ($query) use ($now) {
-                $query->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
-            });
+            ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
     }
 
     private function uniqueReference(string $prefix): string
     {
         do {
             $reference = $prefix . '-' . now()->format('ymd') . '-' . Str::upper(Str::random(12));
-        } while (Donation::withTrashed()->where(function ($query) use ($reference) {
-            $query->where('reference_id', $reference)
-                ->orWhere('donation_id', $reference);
-        })->exists());
+        } while (Donation::withTrashed()->where(fn ($query) => $query
+            ->where('reference_id', $reference)
+            ->orWhere('donation_id', $reference))->exists());
 
         return $reference;
     }
 
     private function donationTypeIcon(?string $slug): string
     {
-        return match ($slug) {
-            'temple-support' => 'bi-bank2',
-            'annadanam' => 'bi-people',
-            'pooja-seva' => 'bi-flower1',
-            'temple-development' => 'bi-building',
+        $slug = (string) $slug;
+
+        return match (true) {
+            str_contains($slug, 'birthday') => 'bi-cake2',
+            str_contains($slug, 'anniversary') || str_contains($slug, 'wedding') => 'bi-balloon-heart',
+            str_contains($slug, 'memory') || str_contains($slug, 'memorial') || str_contains($slug, 'tribute') => 'bi-flower3',
+            str_contains($slug, 'festival') => 'bi-stars',
+            str_contains($slug, 'anna') || str_contains($slug, 'food') || str_contains($slug, 'meal') => 'bi-basket2',
+            str_contains($slug, 'educat') || str_contains($slug, 'school') => 'bi-book',
+            str_contains($slug, 'temple') => 'bi-bank2',
+            str_contains($slug, 'pooja') || str_contains($slug, 'seva') => 'bi-flower1',
+            str_contains($slug, 'health') || str_contains($slug, 'medical') => 'bi-heart-pulse',
             default => 'bi-heart',
         };
     }
-
 }

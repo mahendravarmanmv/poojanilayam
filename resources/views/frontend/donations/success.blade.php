@@ -1,85 +1,145 @@
 @extends('layouts.app')
 
-@section('title', 'Donation Request | Pooja Go')
-@section('meta_description', 'View your donation request reference and pending status.')
+@php
+    $state = match (true) {
+        $donation->status === 'successful' => 'success',
+        in_array($donation->status, ['failed', 'cancelled'], true) => 'failed',
+        default => 'pending',
+    };
+
+    $copy = [
+        'success' => [
+            'title' => 'Thank you for your donation',
+            'eyebrow' => 'Payment successful',
+            'lead' => 'Your gift has been received. A child will smile because of you today.',
+            'icon' => 'bi-check-lg',
+            'status' => 'Paid',
+        ],
+        'pending' => [
+            'title' => 'We are confirming your payment',
+            'eyebrow' => 'Payment pending',
+            'lead' => 'Your bank has not confirmed the payment yet. This usually takes a few minutes. Refresh this page to check again.',
+            'icon' => 'bi-hourglass-split',
+            'status' => 'Pending',
+        ],
+        'failed' => [
+            'title' => 'Your payment did not go through',
+            'eyebrow' => 'Payment not completed',
+            'lead' => 'No money was taken. If an amount was debited, your bank will reverse it automatically. You can try again below.',
+            'icon' => 'bi-x-lg',
+            'status' => 'Not paid',
+        ],
+    ][$state];
+@endphp
+
+@section('title', $copy['title'] . ' | Pooja Go')
+@section('meta_description', 'Your donation status and receipt on Pooja Go.')
+
+@push('head')
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/donations.css') }}?v={{ filemtime(public_path('css/donations.css')) }}">
+@endpush
 
 @section('content')
-<section class="bg-pn-cream border-bottom">
-    <div class="container py-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-pn-primary">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('donation.index') }}" class="text-pn-primary">Donations</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Request confirmation</li>
-            </ol>
-        </nav>
-    </div>
-</section>
-
-<section class="bg-pn-cream py-5">
+<section class="don-page-head" style="padding-bottom: 3rem;">
     <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-12 col-lg-8 text-center">
-                <div class="rounded-circle bg-warning-subtle text-warning-emphasis d-flex align-items-center justify-content-center mx-auto mb-4" style="width:88px;height:88px">
-                    <i class="bi bi-hourglass-split display-5"></i>
-                </div>
-                <span class="small text-pn-gold fw-semibold text-uppercase">Request recorded</span>
-                <h1 class="font-serif display-5 text-pn-brown mt-2 mb-3">Thank you for your intention to donate.</h1>
-                <p class="lead text-secondary">Your donation request has been saved. <strong>No payment has been processed</strong> because the payment gateway is not enabled yet.</p>
-                <div class="d-inline-flex flex-column flex-sm-row align-items-center gap-2 gap-sm-3 bg-white border border-warning-subtle rounded-4 px-4 py-3 mt-3">
-                    <span class="small text-secondary">Reference</span>
-                    <strong class="text-pn-primary">{{ $donation->reference_id }}</strong>
-                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Pending</span>
-                </div>
-            </div>
+        <div class="don-result__badge don-result__badge--{{ $state }}">
+            <i class="bi {{ $copy['icon'] }}"></i>
         </div>
+        <span class="don-eyebrow don-eyebrow--both">{{ $copy['eyebrow'] }}</span>
+        <h1 class="don-title don-serif">{{ $copy['title'] }}</h1>
+        <p class="don-lead mx-auto mb-0" style="max-width: 560px;">{{ $copy['lead'] }}</p>
     </div>
 </section>
 
-<section class="py-5">
+<section class="py-5" style="background: #fffcf7;">
     <div class="container">
         <div class="row justify-content-center">
-            <div class="col-12 col-lg-8">
-                <div class="card border border-warning-subtle rounded-5">
-                    <div class="card-body p-4 p-md-5">
-                        <h2 class="font-serif h3 text-pn-brown mb-4">Donation request details</h2>
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <small class="text-secondary d-block mb-1">Donor</small>
-                                <strong>{{ $donation->is_anonymous ? 'Anonymous donor' : $donation->donor_name }}</strong>
-                            </div>
-                            <div class="col-sm-6">
-                                <small class="text-secondary d-block mb-1">Amount requested</small>
-                                <strong class="text-pn-primary">₹{{ number_format((float) $donation->amount, 2) }}</strong>
-                            </div>
-                            <div class="col-sm-6">
-                                <small class="text-secondary d-block mb-1">Donation purpose</small>
-                                <strong>{{ $donation->donationType?->name ?? $donation->purpose ?? 'Donation' }}</strong>
-                            </div>
+            <div class="col-12 col-lg-8 col-xl-7">
+                <div class="don-receipt">
+                    <div class="don-receipt__head">
+                        <div>
+                            <small class="text-secondary d-block">{{ $donation->receipt ? 'Receipt number' : 'Reference' }}</small>
+                            <strong class="text-pn-red fs-5">{{ $donation->receipt?->receipt_number ?? $donation->reference_id }}</strong>
+                        </div>
+                        <span class="don-status don-status--{{ $state }}">
+                            <i class="bi {{ $state === 'success' ? 'bi-check-circle-fill' : ($state === 'failed' ? 'bi-x-circle-fill' : 'bi-clock-fill') }}"></i>
+                            {{ $copy['status'] }}
+                        </span>
+                    </div>
+                    <div class="don-receipt__body">
+                        <dl>
+                            <dt>Amount</dt>
+                            <dd class="text-pn-red fs-5">₹{{ number_format((float) $donation->amount, 2) }}</dd>
+
+                            <dt>Occasion</dt>
+                            <dd>{{ $donation->donationType?->name ?? $donation->purpose ?? 'Donation' }}</dd>
+
                             @if($donation->donationCampaign)
-                                <div class="col-12">
-                                    <small class="text-secondary d-block mb-1">Campaign</small>
-                                    <strong>{{ $donation->donationCampaign->name }}</strong>
-                                </div>
+                                <dt>Campaign</dt>
+                                <dd>{{ $donation->donationCampaign->name }}</dd>
                             @endif
-                            <div class="col-sm-6">
-                                <small class="text-secondary d-block mb-1">Request date</small>
-                                <strong>{{ $donation->created_at?->format('d M Y, h:i A') }}</strong>
-                            </div>
-                            <div class="col-sm-6">
-                                <small class="text-secondary d-block mb-1">Status</small>
-                                <strong class="text-warning-emphasis">{{ ucfirst($donation->status) }}</strong>
-                            </div>
-                        </div>
-                        <div class="alert alert-info mt-4 mb-0" role="status">
-                            This is not a payment confirmation or tax receipt. A receipt should only be issued after a future payment integration confirms successful payment.
-                        </div>
-                        <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
-                            <a href="{{ route('donation.index') }}" class="btn btn-pn">Back to Donations</a>
-                            <a href="{{ route('home') }}" class="btn btn-pn-outline">Return Home</a>
-                        </div>
+
+                            <dt>Donor</dt>
+                            <dd>{{ $donation->donor_name }}</dd>
+
+                            <dt>Donation ID</dt>
+                            <dd>{{ $donation->donation_id }}</dd>
+
+                            @if($donation->receipt)
+                                <dt>Reference</dt>
+                                <dd>{{ $donation->reference_id }}</dd>
+                            @endif
+
+                            @if($donation->payment_reference)
+                                <dt>Payment ID</dt>
+                                <dd>{{ $donation->payment_reference }}</dd>
+                            @endif
+
+                            <dt>{{ $donation->paid_at ? 'Paid on' : 'Date' }}</dt>
+                            <dd>{{ ($donation->paid_at ?? $donation->created_at)?->timezone(config('app.timezone'))->format('d M Y, h:i A') }}</dd>
+
+                            @if($donation->pan)
+                                <dt>PAN</dt>
+                                <dd>{{ \Illuminate\Support\Str::mask($donation->pan, '*', 2, 5) }}</dd>
+                            @endif
+
+                            @if($donation->donor_message)
+                                <dt>Dedication</dt>
+                                <dd class="fw-normal fst-italic">“{{ $donation->donor_message }}”</dd>
+                            @endif
+                        </dl>
                     </div>
                 </div>
+
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-4 don-no-print">
+                    @if($state === 'success')
+                        <button type="button" class="don-btn don-btn--primary" onclick="window.print()">
+                            <i class="bi bi-printer"></i> Print receipt
+                        </button>
+                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost">Back to donations</a>
+                    @elseif($state === 'failed')
+                        <a href="{{ route('donation.donate', ['donation_type_id' => $donation->donation_type_id, 'amount' => (int) $donation->amount]) }}"
+                           class="don-btn don-btn--primary">
+                            <i class="bi bi-arrow-repeat"></i> Try again
+                        </a>
+                        <a href="{{ route('support.contact') }}" class="don-btn don-btn--ghost">Contact support</a>
+                    @else
+                        <a href="{{ request()->fullUrl() }}" class="don-btn don-btn--primary">
+                            <i class="bi bi-arrow-clockwise"></i> Check status again
+                        </a>
+                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost">Back to donations</a>
+                    @endif
+                </div>
+
+                @if($state === 'success')
+                    <p class="text-center small text-secondary mt-4 mb-0">
+                        A copy of these details is saved with your donation. Keep the receipt number for your records.
+                    </p>
+                @endif
             </div>
         </div>
     </div>

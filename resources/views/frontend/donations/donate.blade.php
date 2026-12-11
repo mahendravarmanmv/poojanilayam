@@ -2,1432 +2,412 @@
 
 @section('title', 'Donate Now | Pooja Go')
 
-@section(
-    'meta_description',
-    'Make a devotional contribution to a spiritual initiative through Pooja Go.'
-)
+@section('meta_description', 'Complete your donation securely through Pooja Go. Pay with UPI, cards or net banking via Cashfree.')
+
+@push('head')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/donations.css') }}?v={{ filemtime(public_path('css/donations.css')) }}">
+@endpush
 
 @section('content')
 
-{{-- Donation data is supplied by DonationController@donate. --}}
-
-
-{{-- ============================================================
-     BREADCRUMB
-============================================================ --}}
-
-@if ($errors->any())
-    <div class="alert alert-danger rounded-4 mb-4">
-        <ul class="mb-0">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
+@php
+    $selectedType = $donationTypes->firstWhere('id', $selectedDonationTypeId);
+    $isPreset = in_array((int) $selectedAmount, $suggestedAmounts, true);
+@endphp
 
 {{-- ============================================================
      PAGE HEADER
 ============================================================ --}}
-
-<section class="py-3">
-
+<section class="don-page-head">
     <div class="container">
-
-        <div class="row justify-content-center">
-
-            <div class="col-12 col-lg-9 text-center">              
-
-
-                <h1
-                    class="font-serif
-                           display-4
-                           text-pn-brown
-                           mt-2
-                           mb-2"
-                >
-                    Make a Donation
-                </h1>
-
-            </div>
-
-        </div>
-
+        <nav class="don-crumbs" aria-label="breadcrumb">
+            <a href="{{ route('home') }}">Home</a>
+            <span class="mx-1">/</span>
+            <a href="{{ route('donation.index') }}">Donations</a>
+            <span class="mx-1">/</span>
+            <span>Donate</span>
+        </nav>
+        <h1 class="don-title don-serif">Make a Donation</h1>
+        <p class="don-lead mb-0">
+            @if($selectedCampaign)
+                Supporting <strong class="text-pn-red">{{ $selectedCampaign->name }}</strong>
+            @else
+                A few details and you are done. It takes less than a minute.
+            @endif
+        </p>
     </div>
-
 </section>
-
 
 {{-- ============================================================
      DONATION FORM
 ============================================================ --}}
-
-<section class="py-3">
-
+<section class="py-5" style="background: #fffcf7;">
     <div class="container">
 
-		<form
-		id="donationForm"
-		method="POST"
-		action="{{ route('donation.submit') }}"
-		data-cashfree-mode="{{ config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox' }}"
-		>
+        <div id="donationErrors" class="don-alert mb-4 {{ $errors->any() ? '' : 'd-none' }}" role="alert" aria-live="assertive">
+            @if($errors->any())
+                <ul class="mb-0 ps-3">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+
+        @if($donationTypes->isEmpty())
+            <div class="don-empty">
+                <i class="bi bi-flower1 fs-2 text-pn-gold d-block mb-2"></i>
+                Donations are not open right now. Please check back soon.
+            </div>
+        @else
+        <form
+            id="donationForm"
+            class="don-form"
+            method="POST"
+            action="{{ route('donation.submit') }}"
+            data-cashfree-mode="{{ config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox' }}"
+            novalidate
+        >
+            @csrf
 
             @if($selectedCampaign)
                 <input type="hidden" name="donation_campaign_id" value="{{ $selectedCampaign->id }}">
             @endif
 
-            @csrf
-
             <div class="row g-4 g-xl-5">
 
-                {{-- ====================================================
-                     LEFT FORM
-                ===================================================== --}}
-
+                {{-- ================= LEFT: steps ================= --}}
                 <div class="col-12 col-lg-7">
 
-                    {{-- ==================================================
-                         1. DONATION PURPOSE
-                    =================================================== --}}
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5
-                               mb-4"
-                    >
-
-                        <div class="card-body p-4 p-md-5">
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3
-                                       mb-4"
-                            >
-
-                                <div
-                                    class="rounded-circle
-                                           bg-pn-cream
-                                           text-pn-primary
-                                           d-flex
-                                           align-items-center
-                                           justify-content-center
-                                           flex-shrink-0"
-                                    style="width:52px;height:52px;"
-                                >
-
-                                    <i
-                                        class="bi bi-heart
-                                               fs-5"
-                                    ></i>
-
-                                </div>
-
-
-                                <div>
-
-                                    <span
-                                        class="small
-                                               text-pn-gold
-                                               fw-semibold
-                                               text-uppercase"
-                                    >
-                                        Step 1
-                                    </span>
-
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mt-1
-                                               mb-1"
-                                    >
-                                        Choose Donation Type
-                                    </h2>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-0"
-                                    >
-                                        Select the purpose for your
-                                        contribution.
-                                    </p>
-
-                                </div>
-
+                    {{-- 1. Occasion --}}
+                    <div class="don-card">
+                        <div class="don-card__head">
+                            <span class="don-step-num">1</span>
+                            <div>
+                                <h2 class="don-serif">Choose an occasion</h2>
+                                <p>What would you like this donation to celebrate?</p>
                             </div>
+                        </div>
 
-
-                            <div
-                                class="row
-                                       row-cols-1
-                                       row-cols-sm-2
-                                       g-3"
-                            >
-
-                                @foreach(
-                                    $donationTypes as $type
-                                )
-
-                                    <div class="col">
-
-                                        <input
-                                            type="radio"
-                                            class="btn-check"
-                                            name="donation_type_id"
-                                            id="donationType{{ $type['id'] }}"
-                                            value="{{ $type['id'] }}"
-                                            @checked((int) old('donation_type_id', $selectedDonationTypeId) === (int) $type['id'])
-                                            required
-                                        >
-
-
-                                        <label
-                                            for="donationType{{ $type['id'] }}"
-                                            class="donation-type-option
-                                                   border
-                                                   border-warning-subtle
-                                                   rounded-4
-                                                   p-3
-                                                   h-100
-                                                   d-block"
-                                            style="cursor:pointer;"
-                                        >
-
-                                            <strong
-                                                class="d-block
-                                                       text-pn-brown
-                                                       mb-1"
-                                            >
-                                                {{ $type['name'] }}
-                                            </strong>
-
-
-                                            <small
-                                                class="text-secondary"
-                                            >
-                                                {{ $type['description'] }}
-                                            </small>
-
+                        <div class="row g-3">
+                            @foreach($donationTypes as $type)
+                                <div class="col-12 col-md-6">
+                                    <div class="don-purpose">
+                                        <input type="radio" name="donation_type_id" id="donationType{{ $type['id'] }}"
+                                               value="{{ $type['id'] }}" data-label="{{ $type['title'] }}" required
+                                               @checked((int) old('donation_type_id', $selectedDonationTypeId) === $type['id'])>
+                                        <label for="donationType{{ $type['id'] }}">
+                                            <span class="don-purpose__icon">
+                                                @if($type['image'])
+                                                    <img src="{{ $type['image'] }}" alt="" loading="lazy">
+                                                @else
+                                                    <i class="bi {{ $type['icon'] }}"></i>
+                                                @endif
+                                            </span>
+                                            <span class="min-w-0">
+                                                <strong>{{ $type['title'] }}</strong>
+                                                @if($type['description'])
+                                                    <small>{{ $type['description'] }}</small>
+                                                @endif
+                                            </span>
+                                            <span class="don-purpose__check"><i class="bi bi-check-lg"></i></span>
                                         </label>
-
                                     </div>
-
-                                @endforeach
-
-                            </div>
-
+                                </div>
+                            @endforeach
                         </div>
-
                     </div>
 
+                    {{-- 2. Amount --}}
+                    <div class="don-card">
+                        <div class="don-card__head">
+                            <span class="don-step-num">2</span>
+                            <div>
+                                <h2 class="don-serif">Choose an amount</h2>
+                                <p>Select a suggested amount or enter your own.</p>
+                            </div>
+                        </div>
 
-                    {{-- ==================================================
-                         3. AMOUNT
-                    =================================================== --}}
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5
-                               mb-4"
-                    >
-
-                        <div class="card-body p-4 p-md-5">
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3
-                                       mb-4"
-                            >
-
-                                <div
-                                    class="rounded-circle
-                                           bg-pn-cream
-                                           text-pn-primary
-                                           d-flex
-                                           align-items-center
-                                           justify-content-center
-                                           flex-shrink-0"
-                                    style="width:52px;height:52px;"
-                                >
-
-                                    <i
-                                        class="bi bi-currency-rupee
-                                               fs-5"
-                                    ></i>
-
+                        <div class="don-amounts mb-3">
+                            @foreach($suggestedAmounts as $amount)
+                                <div class="don-amount">
+                                    <input type="radio" name="preset_amount" id="presetAmount{{ $amount }}" value="{{ $amount }}"
+                                           class="donation-amount-btn" @checked($isPreset && (int) $selectedAmount === $amount)>
+                                    <label for="presetAmount{{ $amount }}">
+                                        @if($loop->index === 1)
+                                            <span class="don-amount__badge">Most chosen</span>
+                                        @endif
+                                        <span class="don-amount__value">₹{{ number_format($amount) }}</span>
+                                    </label>
                                 </div>
+                            @endforeach
+                        </div>
 
+                        <label for="donationAmount" class="form-label">Donation amount (₹)</label>
+                        <div class="don-custom">
+                            <span class="don-custom__prefix">₹</span>
+                            <input type="number" id="donationAmount" name="amount" inputmode="numeric"
+                                   min="{{ $minAmount }}" max="{{ $maxAmount }}" step="1" required
+                                   value="{{ old('amount', $selectedAmount) }}" placeholder="Enter amount">
+                        </div>
+                        <div class="form-text">Minimum ₹{{ number_format($minAmount) }}. One-time donation in INR.</div>
+                    </div>
 
-                                <div>
+                    {{-- 3. Donor details --}}
+                    <div class="don-card">
+                        <div class="don-card__head">
+                            <span class="don-step-num">3</span>
+                            <div>
+                                <h2 class="don-serif">Your details</h2>
+                                <p>We send your receipt and updates to these details.</p>
+                            </div>
+                        </div>
 
-                                    <span
-                                        class="small
-                                               text-pn-gold
-                                               fw-semibold
-                                               text-uppercase"
-                                    >
-                                        Step 2
-                                    </span>
-
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mt-1
-                                               mb-1"
-                                    >
-                                        Enter Amount
-                                    </h2>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-0"
-                                    >
-                                        Choose a suggested amount or
-                                        enter your own contribution.
-                                    </p>
-
-                                </div>
-
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="donorName" class="form-label">Full name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="donorName" name="donor_name" maxlength="191"
+                                       autocomplete="name" required value="{{ $prefill['name'] }}" placeholder="As it should appear on the receipt">
+                                <div class="invalid-feedback">Please enter your name.</div>
                             </div>
 
-
-                            <label
-                                class="form-label
-                                       fw-semibold
-                                       text-pn-brown"
-                            >
-                                Suggested Amounts
-                            </label>
-
-
-                            <div
-                                class="d-flex
-                                       flex-wrap
-                                       gap-2
-                                       mb-4"
-                            >
-
-                                @foreach(
-                                    $suggestedAmounts as $amount
-                                )
-
-                                    <button
-                                        type="button"
-                                        class="btn
-                                               btn-outline-secondary
-                                               rounded-pill
-                                               px-4
-                                               donation-amount-btn"
-                                        data-amount="{{ $amount }}"
-                                    >
-                                        ₹{{ number_format($amount) }}
-                                    </button>
-
-                                @endforeach
-
+                            <div class="col-12 col-md-6">
+                                <label for="donorEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="donorEmail" name="donor_email" maxlength="255"
+                                       autocomplete="email" required value="{{ $prefill['email'] }}" placeholder="you@example.com">
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
                             </div>
 
+                            <div class="col-12 col-md-6">
+                                <label for="donorMobile" class="form-label">Mobile number <span class="text-danger">*</span></label>
+                                <div class="input-group has-validation">
+                                    <span class="input-group-text">+91</span>
+                                    <input type="tel" class="form-control" id="donorMobile" name="donor_mobile" inputmode="numeric"
+                                           pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" required
+                                           value="{{ $prefill['mobile'] }}" placeholder="10-digit mobile">
+                                    <div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>
+                                </div>
+                            </div>
 
-                            <label
-                                for="donationAmount"
-                                class="form-label
-                                       fw-semibold
-                                       text-pn-brown"
-                            >
-                                Donation Amount
+                            <div class="col-12 col-md-6">
+                                <label for="donorPan" class="form-label">PAN <span class="text-secondary fw-normal">(optional)</span></label>
+                                <input type="text" class="form-control text-uppercase" id="donorPan" name="pan" maxlength="10"
+                                       pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" value="{{ old('pan') }}" placeholder="ABCDE1234F">
+                                <div class="invalid-feedback">Please enter a valid PAN, for example ABCDE1234F.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="donorAddress" class="form-label">Address <span class="text-secondary fw-normal">(optional)</span></label>
+                                <input type="text" class="form-control" id="donorAddress" name="address" maxlength="500"
+                                       autocomplete="street-address" value="{{ old('address') }}" placeholder="City, State">
+                            </div>
+
+                            <div class="col-12">
+                                <label for="donationMessage" class="form-label">Dedication or message <span class="text-secondary fw-normal">(optional)</span></label>
+                                <textarea class="form-control" id="donationMessage" name="donor_message" rows="3" maxlength="2000"
+                                          placeholder="For example: On my daughter's 5th birthday">{{ old('donor_message') }}</textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="isAnonymous" name="is_anonymous" value="1" @checked(old('is_anonymous'))>
+                                    <label class="form-check-label small text-secondary" for="isAnonymous">
+                                        Keep my name private in public acknowledgements
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Declaration --}}
+                    <div class="don-card" style="background: var(--don-cream);">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="donationConsent" name="consent" value="1" required>
+                            <label class="form-check-label small" for="donationConsent">
+                                I confirm that the information above is correct and I agree to proceed with this donation.
                                 <span class="text-danger">*</span>
                             </label>
-
-
-                            <div class="input-group input-group-lg">
-
-                                <span
-                                    class="input-group-text
-                                           bg-pn-cream
-                                           text-pn-primary
-                                           border-warning-subtle"
-                                >
-                                    ₹
-                                </span>
-
-
-                                <input
-    type="number"
-    id="donationAmount"
-    name="amount"
-    class="form-control border-warning-subtle"
-    value="{{ old('amount', $selectedAmount ?? 1001) }}"
-    min="1"
-    step="1"
-    placeholder="Enter amount"
-    inputmode="numeric"
-    required
->
-
-                            </div>
-
-
-                            <small
-                                class="text-secondary
-                                       d-block
-                                       mt-2"
-                            >
-                                Enter the amount you wish to donate.
-                            </small>
-
+                            <div class="invalid-feedback">Please confirm to continue.</div>
                         </div>
-
                     </div>
-
-
-                    {{-- ==================================================
-                         4. DONOR DETAILS
-                    =================================================== --}}
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5
-                               mb-4"
-                    >
-
-                        <div class="card-body p-4 p-md-5">
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3
-                                       mb-4"
-                            >
-
-                                <div
-                                    class="rounded-circle
-                                           bg-pn-cream
-                                           text-pn-primary
-                                           d-flex
-                                           align-items-center
-                                           justify-content-center
-                                           flex-shrink-0"
-                                    style="width:52px;height:52px;"
-                                >
-
-                                    <i
-                                        class="bi bi-person
-                                               fs-5"
-                                    ></i>
-
-                                </div>
-
-
-                                <div>
-
-                                    <span
-                                        class="small
-                                               text-pn-gold
-                                               fw-semibold
-                                               text-uppercase"
-                                    >
-                                        Step 3
-                                    </span>
-
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mt-1
-                                               mb-1"
-                                    >
-                                        Donor Details
-                                    </h2>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-0"
-                                    >
-                                        Enter the details required
-                                        for your donation confirmation
-                                        and receipt.
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-
-                            {{-- Name --}}
-
-                            <div class="mb-3">
-
-                                <label
-                                    for="donorName"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    Full Name
-                                    <span class="text-danger">*</span>
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="donorName"
-                                    name="donor_name"
-                                    class="form-control
-                                           form-control-lg"
-                                    placeholder="Enter your full name"
-                                    autocomplete="name"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Email --}}
-
-                            <div class="mb-3">
-
-                                <label
-                                    for="donorEmail"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    Email Address
-                                    <span class="text-danger">*</span>
-                                </label>
-
-
-                                <input
-                                    type="email"
-                                    id="donorEmail"
-                                    name="donor_email"
-                                    class="form-control
-                                           form-control-lg"
-                                    placeholder="you@example.com"
-                                    autocomplete="email"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Mobile --}}
-
-                            <div class="mb-3">
-
-                                <label
-                                    for="donorMobile"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    Mobile Number
-                                    <span class="text-danger">*</span>
-                                </label>
-
-
-                                <div class="input-group input-group-lg">
-
-                                    <span class="input-group-text">
-                                        +91
-                                    </span>
-
-
-                                    <input
-                                        type="tel"
-                                        id="donorMobile"
-                                        name="donor_mobile"
-                                        class="form-control"
-                                        placeholder="Enter mobile number"
-                                        inputmode="numeric"
-                                        autocomplete="tel"
-                                        maxlength="10"
-                                        required
-                                    >
-
-                                </div>
-
-                            </div>
-
-
-                            {{-- PAN --}}
-
-                            <div class="mb-3">
-
-                                <label
-                                    for="donorPan"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    PAN Number
-                                    <span
-                                        class="text-secondary
-                                               fw-normal"
-                                    >
-                                        (Optional)
-                                    </span>
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="donorPan"
-                                    name="pan"
-                                    class="form-control
-                                           form-control-lg
-                                           text-uppercase"
-                                    placeholder="Enter PAN number"
-                                    maxlength="10"
-                                    autocomplete="off"
-                                >
-
-
-                                <small
-                                    class="text-secondary
-                                           d-block
-                                           mt-2"
-                                >
-                                    Provide PAN only if required for
-                                    the applicable donation/receipt
-                                    process.
-                                </small>
-
-                            </div>
-
-
-                            {{-- Address --}}
-
-                            <div class="mb-3">
-
-                                <label
-                                    for="donorAddress"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    Address
-                                    <span
-                                        class="text-secondary
-                                               fw-normal"
-                                    >
-                                        (Optional)
-                                    </span>
-                                </label>
-
-
-                                <textarea
-                                    id="donorAddress"
-                                    name="address"
-                                    class="form-control"
-                                    rows="3"
-                                    placeholder="Enter your address"
-                                    autocomplete="street-address"
-                                ></textarea>
-
-                            </div>
-
-
-                            {{-- Dedication --}}
-
-                            <div class="mb-0">
-
-                                <label
-                                    for="donationMessage"
-                                    class="form-label
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-                                    Dedication / Message
-                                    <span
-                                        class="text-secondary
-                                               fw-normal"
-                                    >
-                                        (Optional)
-                                    </span>
-                                </label>
-
-
-                               <textarea
-    id="donationMessage"
-    name="donor_message"
-    class="form-control"
-    rows="3"
-    placeholder="Add a dedication or message"
-    maxlength="500"
->{{ old('donor_message') }}</textarea>
-
-
-                                <small
-                                    class="text-secondary
-                                           d-block
-                                           mt-2"
-                                >
-                                    You may add a short devotional
-                                    message or dedication.
-                                </small>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {{-- ==================================================
-                         CONSENT
-                    =================================================== --}}
-
-                    <div
-                        class="border
-                               border-warning-subtle
-                               rounded-5
-                               bg-pn-cream
-                               p-4"
-                    >
-
-                        <div class="form-check">
-
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                id="donationConsent"
-                                name="consent"
-                                required
-                            >
-
-
-                            <label
-                                class="form-check-label
-                                       small
-                                       text-secondary"
-                                for="donationConsent"
-                            >
-
-                                I confirm that the information
-                                provided above is correct and I agree
-                                to proceed with this donation.
-
-                                <span class="text-danger">*</span>
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
                 </div>
 
-
-                {{-- ====================================================
-                     RIGHT SUMMARY
-                ===================================================== --}}
-
+                {{-- ================= RIGHT: summary ================= --}}
                 <div class="col-12 col-lg-5">
+                    <div class="don-sticky">
+                        <div class="don-panel">
+                            <div class="don-summary">
+                                <span class="don-summary__label">Donation summary</span>
+                                <div class="don-summary__amount don-serif" id="summaryAmount">₹{{ number_format((float) old('amount', $selectedAmount)) }}</div>
+                                <p class="text-white-50 small mb-4">One-time donation &middot; INR</p>
 
-                    <aside
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5
-                               sticky-lg-top"
-                        style="top:90px;"
-                    >
-
-                        <div class="card-body p-4 p-md-5">
-
-                            <span
-                                class="small
-                                       text-pn-gold
-                                       fw-semibold
-                                       text-uppercase"
-                            >
-                                Donation Summary
-                            </span>
-
-
-                            <h2
-                                class="font-serif
-                                       h3
-                                       text-pn-brown
-                                       mt-1
-                                       mb-4"
-                            >
-                                Review Your Donation
-                            </h2>
-
-
-                            {{-- Donation Purpose --}}
-
-                            <div
-                                class="border
-                                       border-warning-subtle
-                                       rounded-4
-                                       p-4
-                                       mb-3"
-                            >
-
-                                <div
-                                    class="d-flex
-                                           align-items-start
-                                           gap-3"
-                                >
-
-                                    <i
-                                        class="bi bi-heart
-                                               text-pn-primary
-                                               fs-5"
-                                    ></i>
-
-
-                                    <div>
-
-                                        <small
-                                            class="text-secondary
-                                                   d-block
-                                                   mb-1"
-                                        >
-                                            Donation Purpose
-                                        </small>
-
-
-                                        <strong
-                                            id="summaryType"
-                                            class="d-block
-                                                   text-pn-brown"
-                                        >
-                                            Not selected
-                                        </strong>
-
+                                <div class="don-summary__row">
+                                    <span>Occasion</span>
+                                    <span id="summaryType">{{ $selectedType['title'] ?? 'Not selected' }}</span>
+                                </div>
+                                @if($selectedCampaign)
+                                    <div class="don-summary__row">
+                                        <span>Campaign</span>
+                                        <span>{{ $selectedCampaign->name }}</span>
                                     </div>
-
+                                @endif
+                                <div class="don-summary__row">
+                                    <span>Donor</span>
+                                    <span id="summaryDonor">{{ $prefill['name'] ?: 'Not entered' }}</span>
+                                </div>
+                                <div class="don-summary__row">
+                                    <span>Payment</span>
+                                    <span>UPI, cards, net banking</span>
                                 </div>
 
+                                <button type="submit" id="continueDonationButton" class="don-btn don-btn--light mt-3">
+                                    <i class="bi bi-lock-fill"></i> Proceed to secure payment
+                                </button>
+
+                                <ul class="don-summary__list">
+                                    <li><i class="bi bi-shield-check"></i> Payment handled by Cashfree. We never see your card or bank details.</li>
+                                    <li><i class="bi bi-receipt"></i> Receipt issued instantly after successful payment.</li>
+                                    <li><i class="bi bi-camera"></i> Photos &amp; videos of your contribution follow by email.</li>
+                                </ul>
                             </div>
-
-
-                            {{-- Amount --}}
-
-                            <div
-                                class="border
-                                       border-warning-subtle
-                                       rounded-4
-                                       bg-pn-cream
-                                       p-4
-                                       mb-4"
-                            >
-
-                                <div
-                                    class="d-flex
-                                           align-items-center
-                                           justify-content-between
-                                           gap-3"
-                                >
-
-                                    <span
-                                        class="text-secondary"
-                                    >
-                                        Donation Amount
-                                    </span>
-
-
-                                    <strong
-                                        id="summaryAmount"
-                                        class="fs-3
-                                               text-pn-primary"
-                                    >
-                                        ₹0
-                                    </strong>
-
-                                </div>
-
-                            </div>
-
-
-                            {{-- Donor --}}
-
-                            <div class="mb-4">
-
-                                <small
-                                    class="text-secondary
-                                           d-block
-                                           mb-1"
-                                >
-                                    Donor
-                                </small>
-
-
-                                <strong
-                                    id="summaryDonor"
-                                    class="text-pn-brown"
-                                >
-                                    Not entered
-                                </strong>
-
-                            </div>
-
-
-                            <hr
-                                class="border-warning-subtle
-                                       my-4"
-                            >
-
-
-                            {{-- Donation Request Status --}}
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3
-                                       mb-4"
-                            >
-
-                                <div
-                                    class="rounded-circle
-                                           bg-pn-cream
-                                           text-pn-primary
-                                           d-flex
-                                           align-items-center
-                                           justify-content-center
-                                           flex-shrink-0"
-                                    style="width:46px;height:46px;"
-                                >
-
-                                    <i
-                                        class="bi bi-shield-lock"
-                                    ></i>
-
-                                </div>
-
-
-                                <div>
-
-                                    <strong
-                                        class="d-block
-                                               small
-                                               text-pn-brown
-                                               mb-1"
-                                    >
-                                        Donation Request Status
-                                    </strong>
-
-
-                                    <small
-                                        class="text-secondary"
-                                    >
-                                        Your request will be saved as pending. No payment will be processed at this stage.
-                                    </small>
-
-                                </div>
-
-                            </div>
-
-
-                            {{-- Continue Button --}}
-
-                            <div class="d-grid">
-
-                               <button
-    type="submit"
-    id="continueDonationButton"
-    class="btn btn-pn btn-lg"
->
-    Proceed to Payment
-    <i class="bi bi-arrow-right ms-2"></i>
-</button>
-
-                            </div>
-
-
-                            <small
-                                class="text-secondary
-                                       text-center
-                                       d-block
-                                       mt-3"
-                            >
-
-                                Your donation will be processed
-                                securely.
-
-                            </small>
-
                         </div>
 
-                    </aside>
-
+                        <p class="small text-secondary text-center mt-3 mb-0">
+                            Need help? <a href="{{ route('support.contact') }}" class="text-pn-red">Contact us</a>
+                        </p>
+                    </div>
                 </div>
-
             </div>
-
         </form>
-
+        @endif
     </div>
-
 </section>
-
-
-{{-- ============================================================
-     TRUST SECTION
-============================================================ --}}
-
-<section class="py-5 bg-pn-cream">
-
-    <div class="container">
-
-        <div class="row g-4">
-
-            <div class="col-12 col-md-4">
-
-                <div
-                    class="text-center
-                           h-100"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-white
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               mx-auto
-                               mb-3"
-                        style="width:58px;height:58px;"
-                    >
-
-                        <i
-                            class="bi bi-shield-check fs-5"
-                        ></i>
-
-                    </div>
-
-
-                    <h3
-                        class="font-serif
-                               h5
-                               text-pn-brown"
-                    >
-                        Secure
-                    </h3>
-
-
-                    <p
-                        class="small
-                               text-secondary
-                               mb-0"
-                    >
-                        Your payment journey is designed with
-                        secure processing in mind.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-12 col-md-4">
-
-                <div
-                    class="text-center
-                           h-100"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-white
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               mx-auto
-                               mb-3"
-                        style="width:58px;height:58px;"
-                    >
-
-                        <i
-                            class="bi bi-receipt fs-5"
-                        ></i>
-
-                    </div>
-
-
-                    <h3
-                        class="font-serif
-                               h5
-                               text-pn-brown"
-                    >
-                        Donation Receipt
-                    </h3>
-
-
-                    <p
-                        class="small
-                               text-secondary
-                               mb-0"
-                    >
-                        A receipt will be generated after a
-                        successful donation.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-12 col-md-4">
-
-                <div
-                    class="text-center
-                           h-100"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-white
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               mx-auto
-                               mb-3"
-                        style="width:58px;height:58px;"
-                    >
-
-                        <i
-                            class="bi bi-heart fs-5"
-                        ></i>
-
-                    </div>
-
-
-                    <h3
-                        class="font-serif
-                               h5
-                               text-pn-brown"
-                    >
-                        Give With Purpose
-                    </h3>
-
-
-                    <p
-                        class="small
-                               text-secondary
-                               mb-0"
-                    >
-                        Support the devotional purpose that matters
-                        to you.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     PAGE SCRIPT
-============================================================ --}}
-
-@push('scripts')
-
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-const donationAmount =
-        document.getElementById('donationAmount');
-
-    const donorName =
-        document.getElementById('donorName');
-const summaryType =
-        document.getElementById('summaryType');
-
-    const summaryAmount =
-        document.getElementById('summaryAmount');
-
-    const summaryDonor =
-        document.getElementById('summaryDonor');
-
-    const amountButtons =
-        document.querySelectorAll(
-            '.donation-amount-btn'
-        );
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Suggested Donation Amount
-    |--------------------------------------------------------------------------
-    */
-
-    amountButtons.forEach(function (button) {
-
-        button.addEventListener(
-            'click',
-            function () {
-
-                const amount =
-                    this.dataset.amount;
-
-                donationAmount.value =
-                    amount;
-
-
-                amountButtons.forEach(
-                    function (item) {
-
-                        item.classList.remove(
-                            'btn-pn'
-                        );
-
-                        item.classList.add(
-                            'btn-outline-secondary'
-                        );
-
-                    }
-                );
-
-
-                this.classList.remove(
-                    'btn-outline-secondary'
-                );
-
-                this.classList.add(
-                    'btn-pn'
-                );
-
-
-                updateSummary();
-
-            }
-        );
-
-    });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Donation Type Summary
-    |--------------------------------------------------------------------------
-    */
-
-    document
-        .querySelectorAll(
-            'input[name="donation_type_id"]'
-        )
-        .forEach(function (radio) {
-
-            radio.addEventListener(
-                'change',
-                function () {
-
-                    const label =
-                        document.querySelector(
-                            'label[for="' +
-                            this.id +
-                            '"]'
-                        );
-
-
-                    const title =
-                        label?.querySelector(
-                            'strong'
-                        );
-
-
-                    if (summaryType) summaryType.textContent = title?.textContent.trim() || 'Not selected';
-
-                }
-            );
-
-        });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Amount / Donor Summary
-    |--------------------------------------------------------------------------
-    */
-
-    donationAmount?.addEventListener(
-        'input',
-        updateSummary
-    );
-
-
-    donorName?.addEventListener(
-        'input',
-        updateSummary
-    );
-
-
-    function updateSummary() {
-
-        const amount =
-            Number(
-                donationAmount?.value || 0
-            );
-
-
-        if (summaryAmount) summaryAmount.textContent =
-            '₹' +
-            amount.toLocaleString(
-                'en-IN'
-            );
-
-
-        if (summaryDonor) summaryDonor.textContent =
-            donorName?.value.trim()
-            || 'Not entered';
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Form Validation
-    |--------------------------------------------------------------------------
-    */
-
-    
-/*
-|--------------------------------------------------------------------------
-| Cashfree Payment Integration
-|--------------------------------------------------------------------------
-*/
-
-const donationForm = document.getElementById('donationForm');
-
-const continueButton = document.getElementById(
-    'continueDonationButton'
-);
-
-donationForm?.addEventListener('submit', async function (event) {
-
-    event.preventDefault();
-
-    // Validate form
-    if (!donationForm.checkValidity()) {
-
-        donationForm.classList.add('was-validated');
-
-        return;
-    }
-
-    // Prevent multiple submissions
-    if (continueButton.disabled) {
-        return;
-    }
-
-    const originalButtonHtml = continueButton.innerHTML;
-
-    continueButton.disabled = true;
-
-    continueButton.innerHTML =
-        '<span class="spinner-border spinner-border-sm me-2"></span>' +
-        'Initiating Payment...';
-
-    try {
-
-        // Initialize Cashfree
-        const cashfree = Cashfree({
-            mode: donationForm.dataset.cashfreeMode
-        });
-
-        // Submit donation details to Laravel
-        const response = await fetch(donationForm.action, {
-
-            method: 'POST',
-
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-
-            body: new FormData(donationForm)
-
-        });
-
-        const result = await response.json();
-
-        // Handle Laravel validation / payment errors
-        if (!response.ok || !result.success) {
-
-            let errorMessage = result.message ||
-                'Unable to initiate donation payment.';
-
-            if (result.errors) {
-                errorMessage = Object.values(result.errors)
-                    .flat()
-                    .join('\n');
-            }
-
-            throw new Error(errorMessage);
-        }
-
-        // Validate payment session
-        if (!result.payment_session_id) {
-            throw new Error('Cashfree payment session was not received.');
-        }
-
-        // Open Cashfree Checkout
-        await cashfree.checkout({
-
-            paymentSessionId: result.payment_session_id,
-
-            redirectTarget: '_self'
-
-        });
-
-    } catch (error) {
-
-        console.error('Donation Payment Error:', error);
-
-        alert(
-            error.message ||
-            'Something went wrong. Please try again.'
-        );
-
-        continueButton.disabled = false;
-
-        continueButton.innerHTML = originalButtonHtml;
-
-    }
-
-});
-
-
-
-    updateSummary();
-
-});
-</script>
-
-@endpush
 
 @endsection
+
+@push('scripts')
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('donationForm');
+    if (!form) return;
+
+    const amountInput = document.getElementById('donationAmount');
+    const donorName = document.getElementById('donorName');
+    const mobile = document.getElementById('donorMobile');
+    const pan = document.getElementById('donorPan');
+    const presets = form.querySelectorAll('input[name="preset_amount"]');
+    const summaryAmount = document.getElementById('summaryAmount');
+    const summaryType = document.getElementById('summaryType');
+    const summaryDonor = document.getElementById('summaryDonor');
+    const button = document.getElementById('continueDonationButton');
+    const errorBox = document.getElementById('donationErrors');
+
+    const format = (value) => '₹' + Number(value || 0).toLocaleString('en-IN');
+
+    function syncPresets() {
+        const value = Number(amountInput.value);
+        presets.forEach((radio) => { radio.checked = Number(radio.value) === value; });
+        summaryAmount.textContent = format(value);
+    }
+
+    presets.forEach((radio) => radio.addEventListener('change', function () {
+        amountInput.value = this.value;
+        syncPresets();
+    }));
+
+    amountInput.addEventListener('input', syncPresets);
+
+    form.querySelectorAll('input[name="donation_type_id"]').forEach((radio) => radio.addEventListener('change', function () {
+        summaryType.textContent = this.dataset.label;
+    }));
+
+    donorName.addEventListener('input', () => {
+        summaryDonor.textContent = donorName.value.trim() || 'Not entered';
+    });
+
+    mobile.addEventListener('input', () => {
+        mobile.value = mobile.value.replace(/\D+/g, '').slice(0, 10);
+    });
+
+    pan.addEventListener('input', () => {
+        pan.value = pan.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    });
+
+    function showErrors(messages) {
+        errorBox.innerHTML = '';
+        const list = document.createElement('ul');
+        list.className = 'mb-0 ps-3';
+        messages.forEach((message) => {
+            const item = document.createElement('li');
+            item.textContent = message;
+            list.appendChild(item);
+        });
+        errorBox.appendChild(list);
+        errorBox.classList.remove('d-none');
+        errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        if (!form.querySelector('input[name="donation_type_id"]:checked')) {
+            showErrors(['Please choose an occasion for your donation.']);
+            return;
+        }
+
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            const firstInvalid = form.querySelector(':invalid');
+            firstInvalid?.focus();
+            return;
+        }
+
+        if (button.disabled) return;
+
+        errorBox.classList.add('d-none');
+        const original = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Starting secure payment...';
+
+        try {
+            if (typeof Cashfree !== 'function') {
+                throw new Error('The payment window could not load. Please check your connection and try again.');
+            }
+
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+
+            let result = {};
+            try { result = await response.json(); } catch (e) { /* non-JSON error page */ }
+
+            if (response.status === 419) {
+                throw ['Your session expired. Please refresh the page and try again.'];
+            }
+            if (response.status === 429) {
+                throw ['Too many attempts. Please wait a minute and try again.'];
+            }
+            if (!response.ok || !result.success) {
+                throw result.errors ? Object.values(result.errors).flat() : [result.message || 'Unable to start the payment. Please try again.'];
+            }
+
+            const cashfree = Cashfree({ mode: form.dataset.cashfreeMode });
+            await cashfree.checkout({ paymentSessionId: result.payment_session_id, redirectTarget: '_self' });
+        } catch (error) {
+            console.error('Donation payment error:', error);
+            showErrors(Array.isArray(error) ? error : [error.message || 'Something went wrong. Please try again.']);
+            button.disabled = false;
+            button.innerHTML = original;
+        }
+    });
+
+    syncPresets();
+});
+</script>
+@endpush

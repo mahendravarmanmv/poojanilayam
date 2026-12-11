@@ -343,24 +343,25 @@ Route::prefix('donations')
 
         // Submit donation request
         Route::post('/donate', 'store')
+            ->middleware('throttle:10,1')
             ->name('submit');
 
         // Donation confirmation page
         Route::get('/success', 'success')
             ->name('success');
 
+        // Cashfree payment return (verified server-side with Cashfree)
+        Route::get('/payment/return', 'paymentReturn')
+            ->name('payment.return');
+
+        // Cashfree webhook (CSRF-exempt in bootstrap/app.php)
+        Route::post('/cashfree/webhook', 'webhook')
+            ->name('cashfree.webhook');
+
         // Individual donation campaign
         Route::get('/{slug}', 'show')
             ->where('slug', '[A-Za-z0-9-]+')
             ->name('show');
-			
-		// Cashfree payment return
-		Route::get('/payment/return', 'paymentReturn')
-		->name('payment.return');
-
-		// Cashfree webhook
-		Route::post('/cashfree/webhook', 'webhook')
-		->name('cashfree.webhook');
     });
 
 

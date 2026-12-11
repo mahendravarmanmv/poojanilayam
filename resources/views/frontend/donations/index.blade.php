@@ -1,176 +1,337 @@
 @extends('layouts.app')
 
-@section('title', 'Astrology Services | Pooja Go')
+@section('title', 'Donate for Your Special Occasion | Pooja Go')
 
 @section(
     'meta_description',
-    'Explore astrology services including Horoscope, Kundli, Match Making, Numerology, Palm Reading and Vastu Consultation.'
+    'Celebrate birthdays, anniversaries and special days by supporting food, education and care for children in need. Secure online donations through Pooja Go.'
 )
 
+@push('head')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/donations.css') }}?v={{ filemtime(public_path('css/donations.css')) }}">
+@endpush
+
 @section('content')
+
+@php
+    $popularAmount = $suggestedAmounts[1] ?? $suggestedAmounts[0];
+    $defaultTypeId = $donationTypes->count() === 1 ? $donationTypes->first()['id'] : null;
+@endphp
 
 {{-- ============================================================
      HERO
 ============================================================ --}}
+<section class="don-hero">
+    <div class="container-fluid px-3 px-md-4 px-lg-5">
+        <div class="don-hero__inner">
 
-<section class="thankyou-hero d-flex align-items-center">
-    <div class="container-fluid px-3 px-md-4 px-lg-5 position-relative py-5" style="z-index: 1;">
-        <div class="row">
-            <div class="col-12 col-sm-8 col-md-6 col-lg-5 astrology-hero-content text-start">                
+            <span class="don-eyebrow">Celebrate with purpose</span>
 
-                <h1 class="font-serif display-5 fw-semibold text-pn-brown pn-hero-accent mt-2 mb-3">
-				Your<br>Special Occasion<br>Can Create Smiles
-				</h1>
+            <h1 class="don-hero__title don-serif">
+                Your Special Occasion
+                <em>can create smiles.</em>
+            </h1>
 
-                <p class="text-dark mb-4">
-                    Celebrate your special moments by supporting a child's education, food and well-being.
-                </p>
-				
-				<div class="d-flex align-items-stretch mt-3">
-				<!-- Real Impact -->
-				<div class="d-flex flex-column align-items-start justify-content-start pe-4 border-end border-warning">
-				<i class="bi bi-heart fs-2 pn-hero-accent rounded-circle border border-warning d-inline-flex align-items-center justify-content-center p-2 mb-1"></i>
-				<small class="text-dark">Real Impact</small>
-				</div>
+            <p class="don-hero__text">
+                Mark a birthday, anniversary or a day of remembrance by giving a child food,
+                education and care. A small gift on your day becomes a big day for them.
+            </p>
 
-				<!-- Photos & Videos -->
-				<div class="d-flex flex-column align-items-center justify-content-start px-4 border-end border-warning">
-				<i class="bi bi-camera fs-2 pn-hero-accent rounded-circle border border-warning d-inline-flex align-items-center justify-content-center p-2 mb-1"></i>
-				<small class="text-center text-dark">Photos &amp; Videos<br>of Your Contribution</small>
-				</div>
+            <div class="don-hero__actions d-flex flex-wrap align-items-center gap-3">
+                <a href="#quick-donate" class="don-btn don-btn--primary">
+                    <i class="bi bi-heart-fill"></i> Donate now
+                </a>
+                <a href="#occasions" class="don-btn don-btn--ghost">
+                    Choose an occasion <i class="bi bi-arrow-down-short fs-5"></i>
+                </a>
+            </div>
 
-				<!-- Donation Certificate -->
-				<div class="d-flex flex-column align-items-center justify-content-start px-4 border-end border-warning">
-				<i class="bi bi-file-earmark-check fs-2 pn-hero-accent rounded-circle border border-warning d-inline-flex align-items-center justify-content-center p-2 mb-1"></i>
-				<small class="text-center text-dark">Donation<br>Certificate</small>
-				</div>
-				</div>
-               
+            <div class="don-trust" role="list">
+                <div class="don-trust__item" role="listitem">
+                    <span class="don-trust__icon"><i class="bi bi-heart"></i></span>
+                    <span>
+                        <span class="don-trust__label">Real impact</span>
+                        <span class="don-trust__sub">Food, education &amp; care</span>
+                    </span>
+                </div>
+                <div class="don-trust__item" role="listitem">
+                    <span class="don-trust__icon"><i class="bi bi-camera"></i></span>
+                    <span>
+                        <span class="don-trust__label">Photos &amp; videos</span>
+                        <span class="don-trust__sub">Of your contribution</span>
+                    </span>
+                </div>
+                <div class="don-trust__item" role="listitem">
+                    <span class="don-trust__icon"><i class="bi bi-patch-check"></i></span>
+                    <span>
+                        <span class="don-trust__label">Donation receipt</span>
+                        <span class="don-trust__sub">Issued after payment</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <span class="don-secure-note">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    Secure payments by Cashfree &middot; UPI, cards &amp; net banking
+                </span>
             </div>
         </div>
     </div>
 </section>
 
-<section class="pt-4">
+{{-- ============================================================
+     OCCASIONS (Donation Types managed in admin)
+============================================================ --}}
+<section class="don-section" id="occasions">
     <div class="container-fluid px-3 px-md-4 px-lg-5">
-        <div class="bg-pn-cream border border-warning-subtle rounded-4 p-3 p-md-4">
 
-            <div class="text-center">
+        <div class="don-heading">
+            <span class="don-eyebrow don-eyebrow--both">Choose an occasion</span>
+            <h2 class="don-title don-serif">Donate for Your Special Occasion</h2>
+            <p class="don-lead mb-0">
+                Make your celebration more meaningful. Pick the occasion closest to your heart.
+            </p>
+        </div>
 
-                <h2 class="section-title font-serif fw-bold text-pn-red mb-1">
-                    Donate for Your Special Occasion
-                </h2>
-
-                {{-- Decorative Divider --}}
-                <div class="d-none d-sm-flex align-items-center justify-content-center gap-1 my-2">
-                        <span class="border-top border-warning px-5"></span>
-                        <span class="text-warning lh-1 small">◆</span>
-                        <span class="border-top border-warning px-5"></span>
-                    </div>
-
-                <p class="text-secondary mb-0">
-                    Make your celebrations more meaningful. Support a noble cause and create a positive impact.
-                </p>
-				
-				
-            <div class="row row-cols-2 row-cols-sm-5 g-2 mt-1">
+        @if($donationTypes->isEmpty())
+            <div class="don-empty">
+                <i class="bi bi-flower1 fs-2 text-pn-gold d-block mb-2"></i>
+                Donation occasions will appear here soon.
+            </div>
+        @else
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-{{ min(5, max(3, $donationTypes->count())) }} g-3 g-lg-4 justify-content-center">
                 @foreach($donationTypes as $type)
                     <div class="col">
-                        <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}" class="d-block h-100">
-                            <div class="occasion-card pn-service-card h-100 bg-donation-card border border-warning-subtle rounded-3 shadow-sm overflow-hidden text-center">
-							<div class="ratio ratio-4x3 overflow-hidden">
-							<img src="{{ asset($type['image']) }}" alt="{{ $type['title'] }}" class="w-100 h-100 object-fit-cover" loading="lazy" >
-							</div>
-                                <div class="occasion-icon rounded-circle bg-donation-card border text-pn-primary d-flex align-items-center justify-content-center mx-auto position-relative z-2">
-                                   
-                                </div>
-                                <div class="px-1 pb-2 pt-1">
-                                    <h3 class="font-serif fs-12 fw-bold text-pn-red text-truncate mb-1" title="{{ $type['title'] }}">
-                                        {{ $type['title'] }}
-                                    </h3>
-                                    <p class="occasion-desc fs-9 text-secondary mb-1">
-                                        {{ $type['description'] }}
-                                    </p>
-                                    <i class="bi bi-arrow-right text-pn-primary small"></i>
-                                </div>
+                        <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}" class="don-occasion">
+                            <div class="don-occasion__media">
+                                @if($type['image'])
+                                    <img src="{{ $type['image'] }}" alt="{{ $type['title'] }}" loading="lazy">
+                                @else
+                                    <span class="don-occasion__glyph"><i class="bi {{ $type['icon'] }}"></i></span>
+                                @endif
+                            </div>
+                            <div class="don-occasion__body">
+                                <h3 class="don-occasion__title don-serif">{{ $type['title'] }}</h3>
+                                @if($type['description'])
+                                    <p class="don-occasion__desc">{{ $type['description'] }}</p>
+                                @endif
+                                <span class="don-occasion__cta">Donate for this occasion <i class="bi bi-arrow-right"></i></span>
                             </div>
                         </a>
                     </div>
                 @endforeach
             </div>
-
-            </div>
-
-        </div>
+        @endif
     </div>
 </section>
-
-<section class="pt-4">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
-        <div class="bg-pn-cream border border-warning-subtle rounded-4 p-3 p-md-4">
-
-            <div class="text-center">
-
-                <h2 class="section-title font-serif fw-bold text-pn-red mb-1">
-                    Choose Your Donation Amount
-                </h2>
-
-                {{-- Decorative Divider --}}
-                <div class="d-none d-sm-flex align-items-center justify-content-center gap-1 my-2">
-                        <span class="border-top border-warning px-5"></span>
-                        <span class="text-warning lh-1 small">◆</span>
-                        <span class="border-top border-warning px-5"></span>
-                    </div>
-
-                <p class="text-secondary mb-0">
-                    You can choose from a suggested amount or enter a custom amount.
-                </p>
-				
-				<div class="row g-2 justify-content-center mt-2">
-				@foreach($suggestedAmounts as $amount)
-					<div class="col-6 col-sm-4 col-md-3 col-lg-2">
-						<a href="{{ route('donation.donate', ['amount' => $amount]) }}"
-						   class="btn btn-outline-secondary rounded-pill w-100">
-							₹{{ number_format($amount) }}
-						</a>
-					</div>
-				@endforeach
-				</div>				
-				
-            
-
-            </div>
-
-        </div>
-    </div>
-</section>
-
 
 {{-- ============================================================
-     EXPERT ASTROLOGERS CTA
+     QUICK DONATE (amount picker)
 ============================================================ --}}
+<section class="don-section don-section--cream" id="quick-donate">
+    <div class="container-fluid px-3 px-md-4 px-lg-5">
 
-<section class="d-flex align-items-center">
-    <div class="container-fluid px-3 px-md-4 px-lg-5 position-relative py-5" style="z-index: 1;">
-        <div class="row justify-content-center">
-            <div class="col-12 col-sm-10 col-md-8 col-lg-7 astrology-hero-content text-center">
+        <div class="don-heading">
+            <span class="don-eyebrow don-eyebrow--both">Quick donate</span>
+            <h2 class="don-title don-serif">Choose Your Donation Amount</h2>
+            <p class="don-lead mb-0">Pick a suggested amount or enter your own. You will add your details on the next step.</p>
+        </div>
 
-                <h1 class="font-serif display-5 fw-semibold text-pn-brown pn-hero-accent mt-2 mb-3">
-                    Your Contribution Matters
-                </h1>
+        <form action="{{ route('donation.donate') }}" method="GET" class="don-panel" id="quickDonateForm">
+            <div class="row g-0">
+                <div class="col-12 col-lg-7">
+                    <div class="don-panel__body">
 
-                <p class="text-dark mb-4">
-                    Your donation helps provide food, education and essential support to children in need.
-                </p>
+                        @if($donationTypes->isNotEmpty())
+                            <div class="mb-4">
+                                <div class="don-step-label"><span class="don-step-num">1</span> Occasion</div>
+                                <div class="don-chips">
+                                    @foreach($donationTypes as $type)
+                                        <div class="don-chip">
+                                            <input type="radio" name="donation_type_id" id="qdType{{ $type['id'] }}" value="{{ $type['id'] }}"
+                                                   data-label="{{ $type['title'] }}" @checked($defaultTypeId === $type['id'])>
+                                            <label for="qdType{{ $type['id'] }}"><i class="bi {{ $type['icon'] }}"></i>{{ $type['title'] }}</label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
 
-                <a href="{{ route('donation.donate', ['amount' => 1001]) }}" class="btn btn-pn px-4">
-                    Continue to Donate
-                    <i class="bi bi-arrow-right ms-2"></i>
-                </a>
+                        <div class="don-step-label">
+                            <span class="don-step-num">{{ $donationTypes->isNotEmpty() ? 2 : 1 }}</span> Amount
+                        </div>
 
+                        <div class="don-amounts mb-3">
+                            @foreach($suggestedAmounts as $amount)
+                                <div class="don-amount">
+                                    <input type="radio" name="preset" id="qdAmount{{ $amount }}" value="{{ $amount }}" @checked($amount === $popularAmount)>
+                                    <label for="qdAmount{{ $amount }}">
+                                        @if($amount === $popularAmount)
+                                            <span class="don-amount__badge">Most chosen</span>
+                                        @endif
+                                        <span class="don-amount__value">₹{{ number_format($amount) }}</span>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <label for="qdCustom" class="small fw-semibold text-secondary mb-2 d-block">Or enter a custom amount</label>
+                        <div class="don-custom">
+                            <span class="don-custom__prefix">₹</span>
+                            <input type="number" id="qdCustom" inputmode="numeric" min="{{ $minAmount }}" max="{{ $maxAmount }}" step="1" placeholder="Enter amount">
+                        </div>
+
+                        <input type="hidden" name="amount" id="qdAmount" value="{{ $popularAmount }}">
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <div class="don-summary d-flex flex-column">
+                        <span class="don-summary__label">Your gift</span>
+                        <div class="don-summary__amount don-serif" id="qdSummaryAmount">₹{{ number_format($popularAmount) }}</div>
+                        <p class="text-white-50 small mb-4">One-time donation &middot; INR</p>
+
+                        <div class="don-summary__row">
+                            <span>Occasion</span>
+                            <span id="qdSummaryType">{{ $defaultTypeId ? $donationTypes->first()['title'] : 'Choose on next step' }}</span>
+                        </div>
+                        <div class="don-summary__row">
+                            <span>Payment</span>
+                            <span>UPI, cards, net banking</span>
+                        </div>
+
+                        <button type="submit" class="don-btn don-btn--light mt-3">
+                            Continue to donate <i class="bi bi-arrow-right"></i>
+                        </button>
+
+                        <ul class="don-summary__list">
+                            <li><i class="bi bi-shield-check"></i> Secure checkout powered by Cashfree</li>
+                            <li><i class="bi bi-receipt"></i> Receipt issued as soon as payment succeeds</li>
+                            <li><i class="bi bi-envelope-heart"></i> Updates on your contribution</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
+        </form>
+    </div>
+</section>
+
+{{-- ============================================================
+     HOW IT WORKS
+============================================================ --}}
+<section class="don-section">
+    <div class="container-fluid px-3 px-md-4 px-lg-5">
+        <div class="don-heading">
+            <span class="don-eyebrow don-eyebrow--both">How it works</span>
+            <h2 class="don-title don-serif">Three simple steps</h2>
+        </div>
+
+        <div class="row g-3 g-lg-4 don-steps">
+            <div class="col-12 col-md-4">
+                <div class="don-stepcard">
+                    <span class="don-stepcard__num">01</span>
+                    <div class="don-stepcard__icon"><i class="bi bi-calendar-heart"></i></div>
+                    <h3>Pick your occasion</h3>
+                    <p>Birthday, anniversary, a festival or in memory of a loved one.</p>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="don-stepcard">
+                    <span class="don-stepcard__num">02</span>
+                    <div class="don-stepcard__icon"><i class="bi bi-credit-card-2-front"></i></div>
+                    <h3>Donate securely</h3>
+                    <p>Choose an amount and pay with UPI, card or net banking through Cashfree.</p>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="don-stepcard">
+                    <span class="don-stepcard__num">03</span>
+                    <div class="don-stepcard__icon"><i class="bi bi-emoji-smile"></i></div>
+                    <h3>See the smiles</h3>
+                    <p>Get your receipt instantly, followed by photos of your contribution.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ============================================================
+     CLOSING CTA
+============================================================ --}}
+<section class="pb-5">
+    <div class="container-fluid px-3 px-md-4 px-lg-5">
+        <div class="don-cta">
+            <span class="don-eyebrow don-eyebrow--both" style="color: var(--don-gold-soft);">Your contribution matters</span>
+            <h2 class="don-serif mt-3">Turn your special day into theirs</h2>
+            <p>Your donation helps provide food, education and essential support to children in need.</p>
+            <a href="#quick-donate" class="don-btn don-btn--light">
+                Continue to donate <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
     </div>
 </section>
 
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('quickDonateForm');
+    if (!form) return;
+
+    const amountField = document.getElementById('qdAmount');
+    const custom = document.getElementById('qdCustom');
+    const presets = form.querySelectorAll('input[name="preset"]');
+    const summaryAmount = document.getElementById('qdSummaryAmount');
+    const summaryType = document.getElementById('qdSummaryType');
+    const min = Number(custom.min), max = Number(custom.max);
+
+    const format = (value) => '₹' + Number(value || 0).toLocaleString('en-IN');
+
+    function setAmount(value) {
+        amountField.value = value;
+        summaryAmount.textContent = format(value);
+    }
+
+    presets.forEach((radio) => radio.addEventListener('change', function () {
+        custom.value = '';
+        setAmount(this.value);
+    }));
+
+    custom.addEventListener('input', function () {
+        if (this.value === '') {
+            const checked = form.querySelector('input[name="preset"]:checked');
+            setAmount(checked ? checked.value : '');
+            return;
+        }
+        presets.forEach((radio) => { radio.checked = false; });
+        setAmount(Math.round(Number(this.value)));
+    });
+
+    form.querySelectorAll('input[name="donation_type_id"]').forEach((radio) => radio.addEventListener('change', function () {
+        summaryType.textContent = this.dataset.label;
+    }));
+
+    form.addEventListener('submit', function (event) {
+        const value = Number(amountField.value);
+        if (!value || value < min || value > max) {
+            event.preventDefault();
+            custom.focus();
+            custom.setCustomValidity('Please enter an amount between ₹' + min.toLocaleString('en-IN') + ' and ₹' + max.toLocaleString('en-IN') + '.');
+            custom.reportValidity();
+            setTimeout(() => custom.setCustomValidity(''), 2500);
+            return;
+        }
+        // Keep the URL clean: only type and amount are sent.
+        presets.forEach((radio) => radio.disabled = true);
+    });
+
+    // Coming back with the browser's Back button restores the page from cache.
+    window.addEventListener('pageshow', () => presets.forEach((radio) => radio.disabled = false));
+});
+</script>
+@endpush

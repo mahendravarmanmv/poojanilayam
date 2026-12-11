@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'priests/booking/cashfree/webhook',
             'pooja-booking/cashfree/webhook',
             'store/cashfree/webhook',
+            'donations/cashfree/webhook',
         ]
     );
 	})
