@@ -1,0 +1,335 @@
+/* ==========================================================================
+   Astrology: daily horoscope page and a sign's reading page.
+   Colour tokens (--pg-*) come from header.css; buttons, kickers, rules and
+   the fade-up/reveal helpers come from home.css.
+   ========================================================================== */
+
+.as-muted { color: #7a665d; }
+.as-sign-name { color: var(--pg-maroon-800); }
+.as-medal, .as-switch .fs-5, .as-empty-icon span { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", sans-serif; font-variant-emoji: text; }
+.as-section { background: linear-gradient(180deg, #fff, #fdf8ee 60%, #fff); }
+.as-anchor { position: relative; top: -110px; }
+
+/* ---------- Hero ---------- */
+.as-hero {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    background:
+        linear-gradient(90deg, rgba(31, 4, 2, .97) 0%, rgba(46, 7, 4, .92) 38%, rgba(56, 5, 1, .55) 58%, rgba(56, 5, 1, .05) 85%),
+        var(--as-hero-img, url("/images/astrology-hero.webp")) right center / cover no-repeat,
+        var(--pg-maroon-900);
+}
+.as-hero > div:last-child { width: 100%; }
+.as-hero::after,
+.as-sign-hero::after { /* gold hairline that echoes the header */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--pg-gold-400), transparent);
+    opacity: .8;
+}
+.as-hero-title {
+    font-size: clamp(2.4rem, 5vw, 3.9rem);
+    line-height: 1.05;
+    letter-spacing: -.01em;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, .35);
+}
+
+/* Slow turning ring behind the text: quiet nod to the zodiac wheel */
+.as-hero-wheel {
+    position: absolute;
+    width: 620px; height: 620px;
+    left: 28%; top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 1px dashed rgba(233, 196, 106, .16);
+    box-shadow: 0 0 0 46px rgba(233, 196, 106, .025), 0 0 0 92px rgba(233, 196, 106, .02);
+    animation: as-spin 90s linear infinite;
+    pointer-events: none;
+}
+@keyframes as-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+@media (max-width: 991.98px) {
+    .as-hero {
+        min-height: 0;
+        background:
+            linear-gradient(180deg, rgba(31, 4, 2, .55) 0%, rgba(31, 4, 2, .9) 45%, rgba(31, 4, 2, .97) 100%),
+            var(--as-hero-img, url("/images/astrology-hero.webp")) 70% top / cover no-repeat,
+            var(--pg-maroon-900);
+    }
+}
+
+/* ---------- Date selector (floats over the hero edge) ---------- */
+.as-date-wrap { margin-top: -46px; z-index: 2; }
+.as-date-card {
+    background: rgba(255, 252, 246, .98);
+    border: 1px solid rgba(200, 150, 46, .35);
+    box-shadow: 0 24px 50px -28px rgba(46, 7, 4, .55), 0 2px 0 rgba(233, 196, 106, .35);
+}
+.as-pick-btn {
+    color: var(--pg-maroon-700);
+    background: #fbf1dc;
+    border: 1px solid rgba(200, 150, 46, .45);
+    font-weight: 600;
+    transition: all .25s ease;
+}
+.as-pick-btn:hover, .as-pick-btn:focus-visible, .as-pick-btn.show {
+    color: var(--pg-gold-200);
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border-color: var(--pg-maroon-900);
+}
+.as-pick-menu { border: 1px solid rgba(200, 150, 46, .35); border-radius: 1rem; box-shadow: 0 18px 40px -18px rgba(46, 7, 4, .5); min-width: 240px; }
+.as-pick-menu .form-label { color: var(--pg-maroon-800); }
+
+.as-nav-btn {
+    width: 42px; height: 42px;
+    color: var(--pg-maroon-700);
+    background: #fff;
+    border: 1px solid rgba(200, 150, 46, .45);
+    text-decoration: none;
+    transition: all .25s ease;
+}
+.as-nav-btn:hover, .as-nav-btn:focus-visible {
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400));
+    border-color: var(--pg-gold-400);
+    transform: scale(1.06);
+}
+.as-nav-btn.disabled { opacity: .35; pointer-events: none; }
+
+.as-days { scrollbar-width: none; padding: .5rem .4rem 1rem !important; margin: -.5rem -.4rem -1rem; }
+.as-days::-webkit-scrollbar { display: none; }
+.as-day {
+    min-width: 88px;
+    position: relative;
+    color: var(--pg-maroon-800);
+    background: #fff;
+    border: 1px solid rgba(200, 150, 46, .28);
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease, background-color .3s ease;
+}
+.as-day-label { color: #8a6f5f; font-weight: 500; }
+.as-day-num { font-size: 1.9rem; line-height: 1; color: var(--pg-maroon-800); }
+.as-day-month { color: #a08876; letter-spacing: .08em; text-transform: uppercase; font-size: .7rem; }
+.as-day-dot {
+    position: absolute;
+    left: 50%; bottom: 7px;
+    width: 5px; height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--pg-gold-600);
+}
+.as-day:hover, .as-day:focus-visible {
+    color: var(--pg-maroon-800);
+    background: #fffaf0;
+    border-color: var(--pg-gold-400);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 24px -16px rgba(74, 13, 8, .55);
+}
+.as-day.is-active {
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(233, 196, 106, .28), transparent 70%),
+        linear-gradient(160deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border-color: var(--pg-gold-400);
+    box-shadow: 0 16px 30px -16px rgba(46, 7, 4, .85), inset 0 0 0 1px rgba(233, 196, 106, .35);
+}
+.as-day.is-active .as-day-label { color: var(--pg-gold-200); }
+.as-day.is-active .as-day-num { color: #fff; }
+.as-day.is-active .as-day-month { color: var(--pg-gold-400); }
+.as-day.is-active .as-day-dot { background: var(--pg-gold-400); }
+
+.as-date-chip {
+    color: var(--pg-maroon-700);
+    background: #fbf1dc;
+    border: 1px solid rgba(200, 150, 46, .35);
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+/* ---------- Sign cards ---------- */
+.as-sign-card {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(233, 196, 106, .14), transparent 45%),
+        #fff;
+    box-shadow: 0 1px 0 rgba(200, 150, 46, .25), 0 12px 30px -20px rgba(74, 13, 8, .35);
+    outline: 1px solid rgba(200, 150, 46, .2);
+    transition: transform .35s ease, box-shadow .35s ease, outline-color .35s ease;
+}
+.as-sign-card::before { /* gold top edge that lights up on hover */
+    content: "";
+    position: absolute;
+    left: 1.5rem; right: 1.5rem; top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--pg-gold-400), transparent);
+    opacity: 0;
+    transition: opacity .35s ease;
+}
+.as-sign-card:hover, .as-sign-card:focus-within {
+    transform: translateY(-6px);
+    outline-color: rgba(200, 150, 46, .65);
+    box-shadow: 0 24px 44px -22px rgba(74, 13, 8, .55);
+}
+.as-sign-card:hover::before, .as-sign-card:focus-within::before { opacity: 1; }
+.as-sign-card.is-pending { background: #fdfaf4; }
+.as-sign-card.is-pending:hover { transform: none; box-shadow: 0 1px 0 rgba(200, 150, 46, .25), 0 12px 30px -20px rgba(74, 13, 8, .35); outline-color: rgba(200, 150, 46, .2); }
+.as-sign-card.is-pending::before { display: none; }
+
+.as-medal {
+    width: 58px; height: 58px;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--pg-gold-400);
+    background:
+        radial-gradient(circle at 30% 25%, rgba(233, 196, 106, .3), transparent 55%),
+        linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(200, 150, 46, .55), 0 10px 20px -10px rgba(46, 7, 4, .7);
+    transition: transform .45s cubic-bezier(.2, .7, .2, 1), box-shadow .35s ease, color .35s ease;
+}
+.as-sign-card:hover .as-medal {
+    color: var(--pg-gold-200);
+    transform: rotate(-12deg) scale(1.08);
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pg-gold-400), 0 0 26px rgba(233, 196, 106, .55);
+}
+.as-sign-card.is-pending .as-medal { filter: grayscale(.35); opacity: .75; }
+.as-medal-xl {
+    width: 104px; height: 104px;
+    font-size: 3.2rem;
+    box-shadow: 0 0 0 4px rgba(233, 196, 106, .25), 0 0 0 5px var(--pg-gold-400), 0 0 40px rgba(233, 196, 106, .35);
+}
+
+.as-stars { color: var(--pg-gold-600); letter-spacing: .1em; }
+.as-summary { color: #4b3a32; line-height: 1.6; }
+.as-read { color: var(--pg-maroon-700); }
+.as-read i { display: inline-block; transition: transform .25s ease; }
+.as-sign-card:hover .as-read { color: var(--pg-gold-600); }
+.as-sign-card:hover .as-read i { transform: translateX(5px); }
+
+/* ---------- Empty state ---------- */
+.as-empty {
+    background:
+        radial-gradient(ellipse 60% 70% at 50% 0%, rgba(233, 196, 106, .18), transparent 70%),
+        #fffaf0;
+    border: 1px dashed rgba(200, 150, 46, .55);
+}
+.as-empty-icon {
+    width: 76px; height: 76px;
+    font-size: 2rem;
+    color: var(--pg-gold-400);
+    background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    box-shadow: 0 0 0 6px #fbf1dc, 0 14px 30px -14px rgba(46, 7, 4, .8);
+}
+
+/* ---------- Life areas ---------- */
+.as-area {
+    background: #fffaf0;
+    border: 1px solid rgba(200, 150, 46, .25);
+    transition: transform .3s ease, background-color .3s ease, border-color .3s ease;
+}
+.as-area:hover { transform: translateY(-4px); background: #fff; border-color: rgba(200, 150, 46, .6); }
+.as-area-icon {
+    width: 48px; height: 48px;
+    font-size: 1.25rem;
+    color: var(--pg-maroon-700);
+    background: #fbf1dc;
+    border: 1px solid rgba(200, 150, 46, .4);
+    transition: all .3s ease;
+}
+.as-area:hover .as-area-icon,
+.as-area-card:hover .as-area-icon {
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400));
+    transform: rotate(-8deg);
+}
+.as-area-icon-sm { width: 36px; height: 36px; font-size: 1rem; }
+
+/* ---------- Call to action ---------- */
+.as-cta {
+    background:
+        radial-gradient(ellipse 60% 90% at 20% 0%, rgba(233, 196, 106, .22), transparent 70%),
+        linear-gradient(110deg, var(--pg-maroon-900), var(--pg-maroon-700) 55%, var(--pg-maroon-900));
+    border: 1px solid rgba(233, 196, 106, .4);
+    box-shadow: 0 30px 60px -30px rgba(46, 7, 4, .8);
+}
+.as-cta-title { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.12; }
+.as-cta-photo {
+    min-height: 340px;
+    background:
+        linear-gradient(90deg, var(--pg-maroon-900) 0%, rgba(46, 7, 4, .2) 40%, transparent 70%),
+        url("/images/astrologer.webp") center / cover no-repeat;
+    transition: transform 1.2s ease;
+}
+.as-cta:hover .as-cta-photo { transform: scale(1.04); }
+.as-cta-pill {
+    color: var(--pg-gold-200);
+    background: rgba(233, 196, 106, .08);
+    border: 1px solid rgba(233, 196, 106, .35);
+}
+
+/* ---------- Sign reading page ---------- */
+.as-sign-hero {
+    padding-bottom: 46px;
+    background:
+        radial-gradient(ellipse 50% 90% at 85% 10%, rgba(233, 196, 106, .2), transparent 70%),
+        linear-gradient(110deg, #1f0402, var(--pg-maroon-800) 55%, var(--pg-maroon-900));
+}
+.as-sign-hero .as-hero-wheel { left: auto; right: -160px; }
+.as-crumbs { --bs-breadcrumb-divider-color: rgba(233, 196, 106, .6); }
+.as-crumbs a { color: var(--pg-gold-200); text-decoration: none; }
+.as-crumbs a:hover { color: var(--pg-gold-400); }
+.as-crumbs .active { color: rgba(251, 241, 220, .7); }
+
+.as-rating-box {
+    background: rgba(233, 196, 106, .08);
+    border: 1px solid rgba(233, 196, 106, .4);
+    min-width: 150px;
+}
+.as-rating-num { font-size: 2.6rem; line-height: 1; color: var(--pg-gold-400); }
+.as-rating-num small { font-size: 1rem; color: rgba(251, 241, 220, .7); }
+.as-rating-box .as-stars { color: var(--pg-gold-400); }
+
+.as-switcher { scrollbar-width: none; }
+.as-switcher::-webkit-scrollbar { display: none; }
+.as-switch {
+    min-width: 72px;
+    color: var(--pg-maroon-700);
+    border: 1px solid transparent;
+    transition: all .25s ease;
+}
+.as-switch-name { font-size: .7rem; font-weight: 500; color: #8a6f5f; }
+.as-switch:hover, .as-switch:focus-visible { background: #fbf1dc; border-color: rgba(200, 150, 46, .45); transform: translateY(-2px); }
+.as-switch.is-active { color: var(--pg-gold-400); background: linear-gradient(160deg, var(--pg-maroon-700), var(--pg-maroon-900)); border-color: var(--pg-gold-400); }
+.as-switch.is-active .as-switch-name { color: var(--pg-gold-200); }
+
+.as-reading {
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(200, 150, 46, .25), 0 12px 30px -20px rgba(74, 13, 8, .35);
+    outline: 1px solid rgba(200, 150, 46, .2);
+}
+.as-lead { color: #4b3a32; font-size: 1.06rem; line-height: 1.75; }
+.as-area-card {
+    background: #fffaf0;
+    border: 1px solid rgba(200, 150, 46, .25);
+    transition: transform .3s ease, border-color .3s ease, background-color .3s ease;
+}
+.as-area-card:hover { transform: translateY(-3px); background: #fff; border-color: rgba(200, 150, 46, .6); }
+.as-lucky {
+    background:
+        radial-gradient(ellipse 70% 80% at 100% 0%, rgba(233, 196, 106, .22), transparent 70%),
+        linear-gradient(150deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border: 1px solid rgba(233, 196, 106, .4);
+}
+.as-lucky-line { border-bottom: 1px solid rgba(233, 196, 106, .18); }
+
+@media (max-width: 575.98px) {
+    .as-date-wrap { margin-top: -28px; }
+    .as-day { min-width: 74px; }
+    .as-day-num { font-size: 1.6rem; }
+    .as-medal-xl { width: 84px; height: 84px; font-size: 2.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .as-hero-wheel { animation: none; }
+    .as-sign-card, .as-medal, .as-day, .as-area, .as-area-card, .as-cta-photo, .as-read i { transition: none; }
+}

@@ -225,7 +225,7 @@ Route::prefix('astrology')
         Route::get('/', [\App\Http\Controllers\Web\AstrologyController::class, 'index'])
             ->name('index');
 
-        Route::view('/horoscope', 'frontend.astrology.horoscope')
+        Route::get('/horoscope', [\App\Http\Controllers\Web\AstrologyController::class, 'horoscope'])
             ->name('horoscope');
 
         Route::view('/kundli', 'frontend.astrology.kundli')

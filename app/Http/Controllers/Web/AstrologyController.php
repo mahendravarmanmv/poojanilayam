@@ -3,123 +3,134 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\AstrologerProfile;
-use App\Models\AstrologyService;
+use App\Models\DailyHoroscope;
+use App\Models\ZodiacSign;
+use App\Services\Astrology\AstrologyPageContent;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class AstrologyController extends Controller
 {
     /**
-     * Display the public astrology catalogue and approved astrologers.
+     * Daily horoscope page. ?date= picks the day, ?from= the first day of the 7-day strip.
      */
-    public function index(Request $request): View
+    public function index(Request $request, AstrologyPageContent $content): View
     {
-        $services = AstrologyService::query()
-            ->where('active', true)
-            ->where('status', 'published')
-            ->with('category:id,name,slug')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(function (AstrologyService $service): array {
-                $slug = $service->slug;
+        [$selected, $from] = $this->dates($request);
 
-                $icon = match ($slug) {
-                    'horoscope' => 'bi-stars',
-                    'kundli' => 'bi-diagram-3',
-                    'match-making' => 'bi-heart',
-                    'numerology' => 'bi-123',
-                    'palm-reading' => 'bi-hand-index-thumb',
-                    'vastu-consultation' => 'bi-house-heart',
-                    default => 'bi-stars',
-                };
+        $days = collect(range(0, 6))->map(fn (int $i) => $from->copy()->addDays($i));
 
-                return [
-                    'id' => $service->id,
-                    'title' => $service->name,
-                    'subtitle' => $service->service_type,
-                    'description' => $service->short_description ?: $service->description,
-                    'icon' => $icon,
-                    'color' => 'bg-pn-cream',
-                    'slug' => $slug,
-                ];
-            })
-            ->values();
+        $signs = $this->signs();
+        $horoscopes = $this->horoscopesFor($selected, $signs);
 
-        $astrologers = AstrologerProfile::query()
-            ->where('status', 'active')
-            ->where('verification_status', 'approved')
-            ->with([
-                'languages.language:id,name',
-                'services' => fn ($query) => $query
-                    ->where('active', true)
-                    ->with('astrologyService:id,name,slug'),
-            ])
-            ->orderByDesc('approved_at')
-            ->orderBy('display_name')
-            ->limit(6)
-            ->get()
-            ->map(function (AstrologerProfile $astrologer): array {
-                $specialization = $astrologer->specializations;
-
-                if (is_string($specialization)) {
-                    $decoded = json_decode($specialization, true);
-                    $specialization = is_array($decoded) ? implode(', ', $decoded) : $specialization;
-                }
-
-                $languages = $astrologer->languages
-                    ->map(fn ($item) => $item->language?->name)
-                    ->filter()
-                    ->implode(' · ');
-
-                return [
-                    'id' => $astrologer->id,
-                    'name' => $astrologer->display_name,
-                    'specialization' => $specialization ?: ($astrologer->headline ?: 'Astrology Consultation'),
-                    'experience' => $astrologer->experience_years !== null
-                        ? $astrologer->experience_years . '+ Years'
-                        : 'Experience not specified',
-                    'rating' => null,
-                    'reviews' => 0,
-                    'languages' => $languages ?: 'Languages not specified',
-                    'image' => $astrologer->profile_photo,
-                    'verified' => true,
-                    'headline' => $astrologer->headline,
-                ];
-            })
-            ->values();
+        $publishedDays = $this->hasHoroscopeTables()
+            ? DailyHoroscope::query()
+                ->published()
+                ->whereBetween('horoscope_date', [$from->toDateString(), $from->copy()->addDays(6)->toDateString()])
+                ->distinct()
+                ->pluck('horoscope_date')
+                ->map(fn ($date) => Carbon::parse($date)->toDateString())
+                ->all()
+            : [];
 
         return view('frontend.astrology.index', [
-            'services' => $services,
-            'astrologers' => $astrologers,
-            'consultationTypes' => [
-                [
-                    'title' => 'Video Consultation',
-                    'icon' => 'bi-camera-video',
-                    'description' => 'Connect with an astrologer through a video consultation.',
-                ],
-                [
-                    'title' => 'Audio Consultation',
-                    'icon' => 'bi-telephone',
-                    'description' => 'Speak directly with an astrologer through an audio consultation.',
-                ],
-                [
-                    'title' => 'Chat Consultation',
-                    'icon' => 'bi-chat-dots',
-                    'description' => 'Discuss your questions through a convenient chat consultation.',
-                ],
-            ],
-            'topics' => [
-                'Career',
-                'Marriage',
-                'Relationships',
-                'Finance',
-                'Family',
-                'Education',
-                'Health',
-                'Business',
-            ],
+            'content' => $content,
+            'selected' => $selected,
+            'from' => $from,
+            'days' => $days,
+            'signs' => $signs,
+            'horoscopes' => $horoscopes,
+            'publishedDays' => $publishedDays,
         ]);
+    }
+
+    /**
+     * One sign's full reading (?sign=aries&date=YYYY-MM-DD).
+     * Without a known sign this keeps showing the original horoscope service page.
+     */
+    public function horoscope(Request $request, AstrologyPageContent $content): View
+    {
+        $signs = $this->signs();
+        $sign = $signs->firstWhere('slug', strtolower((string) $request->query('sign')));
+
+        if (! $sign) {
+            return view('frontend.astrology.horoscope');
+        }
+
+        [$selected] = $this->dates($request);
+
+        $horoscope = $this->hasHoroscopeTables()
+            ? DailyHoroscope::query()
+                ->published()
+                ->where('zodiac_sign_id', $sign->id)
+                ->whereDate('horoscope_date', $selected)
+                ->first()
+            : null;
+
+        return view('frontend.astrology.sign', [
+            'content' => $content,
+            'sign' => $sign,
+            'signs' => $signs,
+            'selected' => $selected,
+            'horoscope' => $horoscope,
+            'areas' => DailyHoroscope::AREAS,
+        ]);
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} selected day and first day of the strip */
+    private function dates(Request $request): array
+    {
+        $parse = function ($value): ?Carbon {
+            if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return null;
+            }
+
+            try {
+                return Carbon::createFromFormat('!Y-m-d', $value);
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        $selected = $parse($request->query('date')) ?? today();
+        $from = $parse($request->query('from')) ?? today();
+
+        // Keep the selected day visible inside the strip
+        if ($selected->lt($from) || $selected->gt($from->copy()->addDays(6))) {
+            $from = $selected->copy();
+        }
+
+        return [$selected, $from];
+    }
+
+    private function signs(): Collection
+    {
+        if (! Schema::hasTable('zodiac_signs')) {
+            return collect();
+        }
+
+        return ZodiacSign::query()->active()->ordered()->get();
+    }
+
+    private function horoscopesFor(Carbon $date, Collection $signs): Collection
+    {
+        if ($signs->isEmpty() || ! $this->hasHoroscopeTables()) {
+            return collect();
+        }
+
+        return DailyHoroscope::query()
+            ->published()
+            ->whereDate('horoscope_date', $date)
+            ->whereIn('zodiac_sign_id', $signs->pluck('id'))
+            ->get()
+            ->keyBy('zodiac_sign_id');
+    }
+
+    private function hasHoroscopeTables(): bool
+    {
+        return Schema::hasTable('daily_horoscopes');
     }
 }
