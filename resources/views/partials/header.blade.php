@@ -20,13 +20,16 @@ $headerMenu = [
     ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions'],
 ];
 
+// Pages with full-width sections set header_container so the logo lines up with their content.
+$headerContainer = trim($__env->yieldContent('header_container')) ?: 'container';
+
 $headerUserName = auth()->check() ? (auth()->user()->name ?: 'Devotee') : null;
 $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserName), 0, 1)) : null;
 @endphp
 
 {{-- Slim trust strip (desktop only, scrolls away) --}}
 <div class="pg-topbar d-none d-lg-block small">
-    <div class="container d-flex justify-content-between align-items-center py-1">
+    <div class="{{ $headerContainer }} d-flex justify-content-between align-items-center py-1">
         <div class="d-flex align-items-center gap-4">
             <span><i class="bi bi-patch-check-fill me-1"></i>Verified priests</span>
             <span><i class="bi bi-flower2 me-1"></i>Authentic Vedic rituals</span>
@@ -39,7 +42,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
 <header class="pg-header sticky-top" id="pgHeader">
 
     <nav class="navbar navbar-expand-xl py-0" aria-label="Main navigation">
-        <div class="container">
+        <div class="{{ $headerContainer }}">
 
             {{-- Brand --}}
             <a href="{{ route('home') }}" class="navbar-brand d-flex align-items-center py-1 me-xl-4">

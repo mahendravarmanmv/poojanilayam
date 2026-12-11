@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('header_container', 'container-fluid px-3 px-md-4 px-lg-5')
+
 @section('title', 'Pooja Go | Modern Divine')
 
 @section(
