@@ -151,7 +151,7 @@
             </div>
         </div>
 
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" id="priests">
+        <div class="row g-3 g-lg-4" id="priests">
             @forelse($priests as $priest)
                 @php
                     // Real published review average only; new priests show a "New" badge.
@@ -160,7 +160,7 @@
                     $hasLocation = filled($priest['location']) && $priest['location'] !== 'Location not specified';
                 @endphp
 
-                <div class="col">
+                <div class="col-6 col-md-4 col-xl-3">
 
                     <article class="pr-card h-100 rounded-4 overflow-hidden d-flex flex-column pg-reveal">
 
@@ -183,25 +183,25 @@
                             <div class="pr-media-shade" aria-hidden="true"></div>
 
                             @if($priest['verified'])
-                                <span class="pr-chip pr-chip-gold position-absolute top-0 start-0 m-3">
+                                <span class="pr-chip pr-chip-gold position-absolute top-0 start-0 m-2">
                                     <i class="bi bi-patch-check-fill me-1"></i> Verified
                                 </span>
                             @endif
 
-                            <button type="button" class="pr-share rounded-circle position-absolute top-0 end-0 m-3 d-inline-flex align-items-center justify-content-center"
+                            <button type="button" class="pr-share rounded-circle position-absolute top-0 end-0 m-2 d-inline-flex align-items-center justify-content-center"
                                     data-pr-share="{{ $profileUrl }}" data-pr-title="{{ $priest['name'] }}"
                                     aria-label="Share {{ $priest['name'] }}'s profile" title="Share profile">
                                 <i class="bi bi-share"></i>
                             </button>
 
-                            <span class="pr-chip pr-status position-absolute bottom-0 start-0 m-3 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
+                            <span class="pr-chip pr-status position-absolute bottom-0 start-0 m-2 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
                                 <span class="pr-dot"></span>
                                 {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
                             </span>
                         </div>
 
                         {{-- Details --}}
-                        <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="pr-body d-flex flex-column flex-grow-1">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                                 <span class="pr-speciality text-truncate">{{ $priest['title'] ?? 'Pujari' }}</span>
                                 @if ($hasReviews)
@@ -214,15 +214,15 @@
                                 @endif
                             </div>
 
-                            <h3 class="pr-name font-serif h4 mb-3">{{ $priest['name'] }}</h3>
+                            <h3 class="pr-name font-serif mb-2">{{ $priest['name'] }}</h3>
 
-                            <div class="pr-meta d-flex flex-wrap gap-2 mb-3">
+                            <div class="pr-meta d-flex flex-wrap gap-1 mb-2">
                                 <span><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
                                 <span class="{{ $hasLocation ? '' : 'is-muted' }}"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
                             </div>
 
                             @if(!empty($priest['specializations']))
-                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                <div class="pr-tags d-flex flex-wrap gap-1 mb-2">
                                     @foreach($priest['specializations'] as $specialization)
                                         <span class="pr-tag rounded-pill">{{ $specialization }}</span>
                                     @endforeach
@@ -230,7 +230,7 @@
                             @endif
 
                             @if(!empty($priest['languages']))
-                                <p class="pr-langs small mb-4">
+                                <p class="pr-langs mb-3">
                                     <i class="bi bi-translate"></i>
                                     {{ implode(' · ', $priest['languages']) }}
                                 </p>
