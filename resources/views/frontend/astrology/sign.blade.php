@@ -34,19 +34,19 @@
 ============================================================ --}}
 
 <section class="as-sign-hero position-relative overflow-hidden">
-    <div class="as-hero-wheel" aria-hidden="true"></div>
+    <div class="as-hero-wheel position-absolute rounded-circle pe-none" aria-hidden="true"></div>
     <div class="{{ $edge }} position-relative py-4 py-lg-5">
         <nav aria-label="breadcrumb" class="mb-3 pg-fade-up">
             <ol class="breadcrumb as-crumbs small mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('astrology.index', ['date' => $selected->toDateString()]) }}#todays-horoscope">Daily Horoscope</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-decoration-none">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('astrology.index', ['date' => $selected->toDateString()]) }}#todays-horoscope" class="text-decoration-none">Daily Horoscope</a></li>
                 <li class="breadcrumb-item active" aria-current="page">{{ $sign->english_name }}</li>
             </ol>
         </nav>
 
         <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
             <span class="as-medal as-medal-xl rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 pg-fade-up" aria-hidden="true">{{ $sign->glyph() }}</span>
-            <div class="flex-grow-1 pg-fade-up" style="--d: .1s">
+            <div class="flex-grow-1 pg-fade-up pg-d-1">
                 <span class="pg-eyebrow d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase">
                     <span class="pg-eyebrow-line"></span>{{ $dayLabel }} · {{ $selected->format('d F Y') }}
                 </span>
@@ -60,7 +60,7 @@
                 </div>
             </div>
             @if ($horoscope?->rating !== null && $horoscope)
-                <div class="as-rating-box text-center rounded-4 px-4 py-3 pg-fade-up" style="--d: .2s">
+                <div class="as-rating-box text-center rounded-4 px-4 py-3 pg-fade-up pg-d-2">
                     <div class="font-serif as-rating-num">{{ rtrim(rtrim(number_format($horoscope->rating, 1), '0'), '.') }}<small>/5</small></div>
                     <div class="as-stars">
                         @for ($i = 1; $i <= 5; $i++)
@@ -79,7 +79,7 @@
      SIGN SWITCHER + DAY NAV
 ============================================================ --}}
 
-<section class="as-date-wrap position-relative">
+<section class="as-date-wrap position-relative z-2">
     <div class="{{ $edge }}">
         <div class="as-date-card rounded-4 p-2 p-md-3">
             <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-3">
@@ -90,7 +90,7 @@
                            title="{{ $item->english_name }} ({{ $item->name }})"
                            @if ($item->is($sign)) aria-current="page" @endif>
                             <span class="d-block fs-5 lh-1">{{ $item->glyph() }}</span>
-                            <span class="d-block as-switch-name">{{ $item->english_name }}</span>
+                            <span class="d-block as-switch-name fw-medium">{{ $item->english_name }}</span>
                         </a>
                     @endforeach
                 </div>
@@ -98,7 +98,7 @@
                     <a href="{{ $canGoPrev ? $signLink($sign->slug, $prevDay) : '#' }}" class="as-nav-btn rounded-circle d-inline-flex align-items-center justify-content-center {{ $canGoPrev ? '' : 'disabled' }}" aria-label="Previous day" @if (! $canGoPrev) aria-disabled="true" tabindex="-1" @endif>
                         <i class="bi bi-chevron-left"></i>
                     </a>
-                    <span class="as-date-chip rounded-pill px-3 py-2 text-nowrap"><i class="bi bi-calendar-event me-2"></i>{{ $selected->format('D, d M Y') }}</span>
+                    <span class="as-date-chip fw-medium rounded-pill px-3 py-2 text-nowrap"><i class="bi bi-calendar-event me-2"></i>{{ $selected->format('D, d M Y') }}</span>
                     <a href="{{ $signLink($sign->slug, $nextDay) }}" class="as-nav-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-label="Next day">
                         <i class="bi bi-chevron-right"></i>
                     </a>
@@ -121,7 +121,7 @@
                     <span class="font-serif">{{ $sign->glyph() }}</span>
                 </div>
                 <h2 class="font-serif fw-normal pg-title fs-3 mb-2">{{ $sign->english_name }} reading coming soon</h2>
-                <p class="as-muted mx-auto mb-4" style="max-width: 34rem">{{ $content->get('empty_message') }}</p>
+                <p class="as-muted as-narrow mx-auto mb-4">{{ $content->get('empty_message') }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     @unless ($selected->isToday())
                         <a href="{{ $signLink($sign->slug, today()) }}" class="btn pg-btn-maroon rounded-pill px-4">See today's {{ $sign->english_name }} reading <i class="bi bi-arrow-right ms-1"></i></a>
@@ -132,7 +132,7 @@
         @else
             <div class="row g-4">
                 <div class="col-12 col-lg-8">
-                    <article class="as-reading rounded-4 p-4 p-md-5 h-100">
+                    <article class="as-reading bg-white rounded-4 p-4 p-md-5 h-100">
                         <span class="pg-kicker">{{ $dayLabel }}'s reading</span>
                         <h2 class="font-serif fw-normal pg-title mb-2">{{ $horoscope->summary }}</h2>
                         <div class="pg-rule mb-4"></div>
@@ -176,7 +176,7 @@
                         </div>
                     @endif
 
-                    <div class="as-reading rounded-4 p-4">
+                    <div class="as-reading bg-white rounded-4 p-4">
                         <span class="pg-kicker">About {{ $sign->name }}</span>
                         <p class="small as-muted mb-0 mt-1">
                             {{ $sign->description ?: $sign->english_name . ' (' . $sign->name . ' rashi) is a ' . strtolower($sign->element ?: 'zodiac') . ' sign' . ($sign->ruling_planet ? ' ruled by ' . $sign->ruling_planet : '') . '.' }}

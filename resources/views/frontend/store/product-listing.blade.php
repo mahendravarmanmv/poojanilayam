@@ -30,8 +30,8 @@
 @section('store')
 
 {{-- Hero --}}
-<section class="st-banner {{ $isCategory ? 'is-compact' : '' }}">
-    <div class="container">
+<section class="st-banner position-relative overflow-hidden d-flex align-items-center {{ $isCategory ? 'is-compact' : '' }}">
+    <div class="container position-relative z-1">
         <div class="st-banner-inner">
             @if ($isCategory)
                 <nav aria-label="breadcrumb">
@@ -45,21 +45,21 @@
                     </ol>
                 </nav>
             @endif
-            <p class="st-banner-eyebrow">{{ $isCategory ? 'Collection' : 'Pooja Store' }}</p>
-            <h1 class="st-banner-title">{{ $isCategory ? $category['name'] : 'Sacred products for every occasion' }}</h1>
+            <p class="st-banner-eyebrow d-inline-flex align-items-center fw-bold text-uppercase">{{ $isCategory ? 'Collection' : 'Pooja Store' }}</p>
+            <h1 class="st-banner-title fw-bold">{{ $isCategory ? $category['name'] : 'Sacred products for every occasion' }}</h1>
             <p class="st-banner-text">
                 {{ $isCategory
                     ? ($category['description'] ?: 'Thoughtfully chosen products for your daily worship and festivals.')
                     : 'Bring home divine products and pooja essentials for a more meaningful worship experience.' }}
             </p>
             @unless ($isCategory)
-                <a href="#products" class="btn st-btn st-btn-primary st-banner-cta">
-                    Explore Collection <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+                <a href="#products" class="btn st-btn st-btn-primary st-banner-cta position-relative overflow-hidden fw-semibold rounded-pill">
+                    Explore Collection <i class="bi bi-arrow-right ms-2 d-inline-block" aria-hidden="true"></i>
                 </a>
-                <ul class="st-banner-trust">
-                    <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>Quality Assured</span></li>
-                    <li><i class="bi bi-truck" aria-hidden="true"></i><span>Secure Delivery</span></li>
-                    <li><i class="bi bi-flower1" aria-hidden="true"></i><span>Trusted Pooja Essentials</span></li>
+                <ul class="st-banner-trust d-flex flex-wrap list-unstyled">
+                    <li class="d-flex align-items-center rounded-pill fw-medium"><i class="bi bi-shield-check d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle" aria-hidden="true"></i><span>Quality Assured</span></li>
+                    <li class="d-flex align-items-center rounded-pill fw-medium"><i class="bi bi-truck d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle" aria-hidden="true"></i><span>Secure Delivery</span></li>
+                    <li class="d-flex align-items-center rounded-pill fw-medium"><i class="bi bi-flower1 d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle" aria-hidden="true"></i><span>Trusted Pooja Essentials</span></li>
                 </ul>
             @endunless
         </div>
@@ -69,22 +69,22 @@
 {{-- Category icons --}}
 <section class="st-cats">
     <div class="container">
-        <nav class="st-cat-row" aria-label="Product categories">
-            <a href="{{ route('store.index', request()->only('q', 'sort')) }}" class="st-cat {{ $allActive ? 'is-active' : '' }}" @if ($allActive) aria-current="page" @endif>
-                <span class="st-cat-icon st-cat-icon-all"><i class="bi bi-grid" aria-hidden="true"></i></span>
-                <span class="st-cat-name">All</span>
+        <nav class="st-cat-row d-flex overflow-x-auto" aria-label="Product categories">
+            <a href="{{ route('store.index', request()->only('q', 'sort')) }}" class="st-cat d-flex flex-column align-items-center flex-shrink-0 text-center text-decoration-none {{ $allActive ? 'is-active' : '' }}" @if ($allActive) aria-current="page" @endif>
+                <span class="st-cat-icon st-cat-icon-all position-relative d-flex align-items-center justify-content-center rounded-circle"><i class="bi bi-grid" aria-hidden="true"></i></span>
+                <span class="st-cat-name position-relative">All</span>
             </a>
             @foreach ($categories as $item)
                 @php $active = ($isCategory && ($category['slug'] === $item['slug'] || ($category['parent']['slug'] ?? null) === $item['slug'])) || (! $isCategory && $filters['category'] === [$item['slug']]); @endphp
-                <a href="{{ $item['url'] }}" class="st-cat {{ $active ? 'is-active' : '' }}" @if ($active) aria-current="page" @endif>
-                    <span class="st-cat-icon">
+                <a href="{{ $item['url'] }}" class="st-cat d-flex flex-column align-items-center flex-shrink-0 text-center text-decoration-none {{ $active ? 'is-active' : '' }}" @if ($active) aria-current="page" @endif>
+                    <span class="st-cat-icon position-relative d-flex align-items-center justify-content-center rounded-circle">
                         @if ($item['icon_image'])
                             <img src="{{ asset($item['icon_image']) }}" alt="" width="56" height="56" loading="lazy">
                         @else
                             <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
                         @endif
                     </span>
-                    <span class="st-cat-name">{{ $item['name'] }}<span class="visually-hidden"> ({{ $item['count'] }})</span></span>
+                    <span class="st-cat-name position-relative">{{ $item['name'] }}<span class="visually-hidden"> ({{ $item['count'] }})</span></span>
                 </a>
             @endforeach
         </nav>
@@ -101,32 +101,32 @@
 <section class="container pb-5" id="products">
 
     {{-- Search --}}
-    <form method="get" action="{{ $clearUrl }}" class="st-searchbar" role="search">
+    <form method="get" action="{{ $clearUrl }}" class="st-searchbar position-relative" role="search">
         @foreach (request()->except('q', 'page') as $key => $value)
             @foreach ((array) $value as $v)
                 <input type="hidden" name="{{ is_array($value) ? $key . '[]' : $key }}" value="{{ $v }}">
             @endforeach
         @endforeach
-        <i class="bi bi-search" aria-hidden="true"></i>
+        <i class="bi bi-search position-absolute top-50 translate-middle-y pe-none" aria-hidden="true"></i>
         <label for="storeSearch" class="visually-hidden">Search products</label>
         <input type="search" id="storeSearch" name="q" class="form-control" placeholder="Search products, pooja essentials..." value="{{ $filters['q'] }}" maxlength="100">
     </form>
 
     {{-- Count, layout, filters, sort --}}
-    <div class="st-results-bar">
-        <span class="st-results-count" role="status">
+    <div class="st-results-bar d-flex align-items-center">
+        <span class="st-results-count me-auto" role="status">
             Showing <strong>{{ $products->total() }}</strong> {{ \Illuminate\Support\Str::plural('product', $products->total()) }}
             @if (filled($filters['q'])) for “{{ $filters['q'] }}”@endif
         </span>
 
-        <div class="st-view-toggle" role="group" aria-label="Product layout">
-            <button type="button" class="is-active" data-view="grid" aria-pressed="true" aria-label="Grid view"><i class="bi bi-grid" aria-hidden="true"></i></button>
-            <button type="button" data-view="list" aria-pressed="false" aria-label="List view"><i class="bi bi-list-ul" aria-hidden="true"></i></button>
+        <div class="st-view-toggle d-inline-flex rounded-pill" role="group" aria-label="Product layout">
+            <button type="button" class="d-inline-flex align-items-center justify-content-center border-0 rounded-circle is-active" data-view="grid" aria-pressed="true" aria-label="Grid view"><i class="bi bi-grid" aria-hidden="true"></i></button>
+            <button type="button" class="d-inline-flex align-items-center justify-content-center border-0 rounded-circle" data-view="list" aria-pressed="false" aria-label="List view"><i class="bi bi-list-ul" aria-hidden="true"></i></button>
         </div>
 
-        <button class="st-filter-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#storeFilters" aria-controls="storeFilters">
+        <button class="st-filter-btn d-inline-flex align-items-center rounded-pill fw-medium" type="button" data-bs-toggle="offcanvas" data-bs-target="#storeFilters" aria-controls="storeFilters">
             <i class="bi bi-sliders" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">Filters</span>
-            @if ($panelFilterCount)<span class="st-filter-count">{{ $panelFilterCount }}</span>@endif
+            @if ($panelFilterCount)<span class="st-filter-count rounded-pill text-center">{{ $panelFilterCount }}</span>@endif
         </button>
 
         <form method="get" action="{{ $clearUrl }}" class="st-sort" data-autosubmit>
@@ -136,7 +136,7 @@
                 @endforeach
             @endforeach
             <label for="sortProducts" class="visually-hidden">Sort by</label>
-            <select id="sortProducts" name="sort" class="form-select">
+            <select id="sortProducts" name="sort" class="form-select rounded-pill">
                 @foreach ($sorts as $value => $label)
                     <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
                 @endforeach

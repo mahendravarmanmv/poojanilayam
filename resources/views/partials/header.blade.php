@@ -71,7 +71,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     @php $isActive = request()->routeIs($item['active']); @endphp
                     <li class="nav-item">
                         <a href="{{ route($item['route']) }}"
-                            class="nav-link pg-nav-link position-relative px-xl-3 py-4 {{ $isActive ? 'active' : '' }}"
+                            class="nav-link pg-nav-link fw-medium position-relative px-xl-3 py-4 {{ $isActive ? 'active' : '' }}"
                             @if($isActive) aria-current="page" @endif>
                             {{ $item['name'] }}
                         </a>
@@ -97,7 +97,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                         <button class="btn pg-account-btn rounded-pill d-flex align-items-center gap-2 ps-1 pe-3 py-1 dropdown-toggle"
                             type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="pg-avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold">{{ $headerUserInitial }}</span>
-                            <span class="text-truncate" style="max-width: 110px;">{{ \Illuminate\Support\Str::words($headerUserName, 1, '') }}</span>
+                            <span class="pg-account-name text-truncate">{{ \Illuminate\Support\Str::words($headerUserName, 1, '') }}</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-2 mt-2 pg-dropdown">
                             <li class="px-3 py-2 small text-secondary">Namaste, <span class="fw-semibold text-dark">{{ $headerUserName }}</span></li>
@@ -116,7 +116,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                         </ul>
                     </div>
                     @else
-                    <a href="{{ route('auth.login') }}" class="btn pg-login-btn rounded-pill fw-semibold px-4 py-2 position-relative overflow-hidden">
+                    <a href="{{ route('auth.login') }}" class="btn pg-login-btn border-0 rounded-pill fw-semibold px-4 py-2 position-relative overflow-hidden">
                         <i class="bi bi-person-circle me-1"></i> Login
                     </a>
                     @endauth
@@ -130,7 +130,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
     <div class="offcanvas offcanvas-end pn-mobile-menu pg-offcanvas border-0" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
 
         <div class="offcanvas-header pg-offcanvas-head text-white py-3">
-            <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid" style="height: 52px;" id="mobileMenuLabel">
+            <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid pg-m-logo" id="mobileMenuLabel">
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
         </div>
 
@@ -158,7 +158,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
 
             {{-- Menu --}}
             <nav class="px-3 flex-grow-1" aria-label="Mobile navigation">
-                <div class="small text-uppercase fw-semibold text-pn-gold px-2 mb-2" style="letter-spacing: .12em;">Explore</div>
+                <div class="small text-uppercase fw-semibold text-pn-gold pg-m-heading px-2 mb-2">Explore</div>
                 <div class="list-group gap-2">
                     @foreach($headerMenu as $item)
                     @php $isActive = request()->routeIs($item['active']); @endphp
@@ -178,7 +178,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                 </div>
 
                 @auth
-                <div class="small text-uppercase fw-semibold text-pn-gold px-2 mt-4 mb-2" style="letter-spacing: .12em;">My Account</div>
+                <div class="small text-uppercase fw-semibold text-pn-gold pg-m-heading px-2 mt-4 mb-2">My Account</div>
                 <div class="row g-2">
                     <div class="col-6"><a href="{{ route('dashboard.bookings') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-calendar2-check d-block fs-5 text-pn-primary"></i>Bookings</a></div>
                     <div class="col-6"><a href="{{ route('dashboard.orders') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-box-seam d-block fs-5 text-pn-primary"></i>Orders</a></div>

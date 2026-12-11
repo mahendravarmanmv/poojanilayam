@@ -51,12 +51,12 @@
                 </span>
                 @auth
                     @if ($showSaved)
-                        <a href="{{ route('priest.index') }}" class="pr-saved-link is-active rounded-pill">
+                        <a href="{{ route('priest.index') }}" class="pr-saved-link is-active rounded-pill d-inline-flex align-items-center fw-semibold">
                             <i class="bi bi-heart-fill"></i> Saved <span data-pr-saved-count>{{ count($savedIds) }}</span>
                             <i class="bi bi-x-lg ms-1 small"></i>
                         </a>
                     @else
-                        <a href="{{ route('priest.index', ['saved' => 1]) }}" class="pr-saved-link rounded-pill">
+                        <a href="{{ route('priest.index', ['saved' => 1]) }}" class="pr-saved-link rounded-pill d-inline-flex align-items-center fw-semibold">
                             <i class="bi bi-heart"></i> Saved <span data-pr-saved-count>{{ count($savedIds) }}</span>
                         </a>
                     @endif
@@ -70,7 +70,7 @@
         </div>
 
         @if (session('success'))
-            <div class="pr-flash rounded-pill d-inline-flex align-items-center gap-2 mb-3" role="status">
+            <div class="pr-flash fw-medium rounded-pill d-inline-flex align-items-center gap-2 mb-3" role="status">
                 <i class="bi bi-heart-fill"></i> {{ session('success') }}
             </div>
         @endif
@@ -79,14 +79,14 @@
             @if ($showSaved)<input type="hidden" name="saved" value="1">@endif
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-lg-3">
-                    <label for="search" class="pr-label"><i class="bi bi-search"></i> Name or ritual</label>
+                    <label for="search" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-search"></i> Name or ritual</label>
                     <input type="search" id="search" name="search" value="{{ request('search') }}"
-                           class="form-control pr-control" placeholder="Search priest or pooja" autocomplete="off">
+                           class="form-control pr-control rounded-pill bg-white" placeholder="Search priest or pooja" autocomplete="off">
                 </div>
 
                 <div class="col-6 col-lg">
-                    <label for="location" class="pr-label"><i class="bi bi-geo-alt"></i> Location</label>
-                    <select id="location" name="location" class="form-select pr-control">
+                    <label for="location" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-geo-alt"></i> Location</label>
+                    <select id="location" name="location" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All locations</option>
                         @foreach ($locations as $location)
                             <option value="{{ $location }}" @selected(request('location') === $location)>{{ $location }}</option>
@@ -95,8 +95,8 @@
                 </div>
 
                 <div class="col-6 col-lg">
-                    <label for="specialization" class="pr-label"><i class="bi bi-flower1"></i> Specialization</label>
-                    <select id="specialization" name="specialization" class="form-select pr-control">
+                    <label for="specialization" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-flower1"></i> Specialization</label>
+                    <select id="specialization" name="specialization" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All specializations</option>
                         @foreach ($specializations as $specialization)
                             <option value="{{ $specialization }}" @selected(request('specialization') === $specialization)>{{ $specialization }}</option>
@@ -105,8 +105,8 @@
                 </div>
 
                 <div class="col-6 col-lg">
-                    <label for="language" class="pr-label"><i class="bi bi-translate"></i> Language</label>
-                    <select id="language" name="language" class="form-select pr-control">
+                    <label for="language" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-translate"></i> Language</label>
+                    <select id="language" name="language" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All languages</option>
                         @foreach ($languages as $language)
                             <option value="{{ $language }}" @selected(request('language') === $language)>{{ $language }}</option>
@@ -115,7 +115,7 @@
                 </div>
 
                 <div class="col-6 col-lg-auto">
-                    <button type="submit" class="btn pr-search-btn w-100 rounded-pill position-relative overflow-hidden">
+                    <button type="submit" class="btn pr-search-btn fw-semibold text-nowrap w-100 rounded-pill position-relative overflow-hidden">
                         <i class="bi bi-funnel me-1"></i> Find Priests
                     </button>
                 </div>
@@ -143,10 +143,10 @@
 
                 <div class="col-6 col-md-4 col-xl-3 pr-col" id="priest-{{ $priest['id'] }}">
 
-                    <article class="pr-card h-100 rounded-4 overflow-hidden d-flex flex-column pg-reveal">
+                    <article class="pr-card position-relative bg-white h-100 rounded-4 overflow-hidden d-flex flex-column pg-reveal">
 
                         {{-- Photo --}}
-                        <div class="pr-media position-relative">
+                        <div class="pr-media position-relative overflow-hidden">
                             <div class="ratio ratio-4x3">
                                 @if (!empty($priest['image']))
                                     <img src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
@@ -155,23 +155,23 @@
                                          loading="lazy">
                                 @else
                                     <div class="pr-placeholder d-flex flex-column align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
-                                        <span class="pr-monogram font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials($priest['name']) }}</span>
-                                        <span class="pr-placeholder-om" aria-hidden="true">ॐ</span>
+                                        <span class="pr-monogram position-relative z-1 font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials($priest['name']) }}</span>
+                                        <span class="pr-placeholder-om position-absolute lh-1 d-none d-sm-block" aria-hidden="true">ॐ</span>
                                     </div>
                                 @endif
                             </div>
 
-                            <div class="pr-media-shade" aria-hidden="true"></div>
+                            <div class="pr-media-shade position-absolute top-0 start-0 end-0 bottom-0 pe-none" aria-hidden="true"></div>
 
                             @if($priest['verified'])
-                                <span class="pr-chip pr-chip-gold position-absolute top-0 start-0 m-2">
-                                    <i class="bi bi-patch-check-fill me-1"></i> Verified
+                                <span class="pr-chip pr-chip-gold z-2 d-inline-flex align-items-center rounded-pill fw-semibold position-absolute top-0 start-0 m-2">
+                                    <i class="bi bi-patch-check-fill me-1 d-none d-sm-inline"></i> Verified
                                 </span>
                             @endif
 
-                            <div class="pr-tools position-absolute top-0 end-0 m-2 d-flex flex-column gap-1">
+                            <div class="pr-tools z-2 position-absolute top-0 end-0 m-2 d-flex flex-column gap-1">
                                 @auth
-                                    <button type="button" class="pr-icon-btn pr-wish rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
+                                    <button type="button" class="pr-icon-btn pr-wish z-2 text-decoration-none rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
                                             data-pr-wish="{{ route('priest.wishlist.toggle', $priest['id']) }}"
                                             aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
                                             aria-label="{{ $isSaved ? 'Remove ' . $priest['name'] . ' from wishlist' : 'Save ' . $priest['name'] . ' to wishlist' }}"
@@ -179,77 +179,77 @@
                                         <i class="bi {{ $isSaved ? 'bi-heart-fill' : 'bi-heart' }}"></i>
                                     </button>
                                 @else
-                                    <a href="{{ route('priest.wishlist.save', $priest['id']) }}" class="pr-icon-btn pr-wish rounded-circle d-inline-flex align-items-center justify-content-center"
+                                    <a href="{{ route('priest.wishlist.save', $priest['id']) }}" class="pr-icon-btn pr-wish z-2 text-decoration-none rounded-circle d-inline-flex align-items-center justify-content-center"
                                        aria-label="Log in to save {{ $priest['name'] }} to your wishlist" title="Log in to save">
                                         <i class="bi bi-heart"></i>
                                     </a>
                                 @endauth
-                                <button type="button" class="pr-icon-btn pr-share rounded-circle d-inline-flex align-items-center justify-content-center"
+                                <button type="button" class="pr-icon-btn pr-share z-2 rounded-circle d-inline-flex align-items-center justify-content-center"
                                         data-pr-share="{{ $profileUrl }}" data-pr-title="{{ $priest['name'] }}"
                                         aria-label="Share {{ $priest['name'] }}'s profile" title="Share profile">
                                     <i class="bi bi-share"></i>
                                 </button>
                             </div>
 
-                            <span class="pr-chip pr-status position-absolute bottom-0 start-0 m-2 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
-                                <span class="pr-dot"></span>
+                            <span class="pr-chip pr-status z-2 d-inline-flex align-items-center rounded-pill fw-semibold position-absolute bottom-0 start-0 m-2 {{ $priest['available'] ? 'is-on' : 'is-off' }}">
+                                <span class="pr-dot rounded-circle"></span>
                                 {{ $priest['available'] ? 'Available' : 'Currently Unavailable' }}
                             </span>
                         </div>
 
                         {{-- Details --}}
                         <div class="pr-body d-flex flex-column flex-grow-1">
-                            <span class="pr-speciality text-truncate mb-1">{{ $priest['title'] ?? 'Pujari' }}</span>
+                            <span class="pr-speciality fw-bold text-uppercase text-truncate mb-1">{{ $priest['title'] ?? 'Pujari' }}</span>
 
-                            <h3 class="pr-name font-serif mb-1">{{ $priest['name'] }}</h3>
+                            <h3 class="pr-name lh-sm font-serif mb-1">{{ $priest['name'] }}</h3>
 
                             {{-- Average of published reviews (moderated in admin > Reviews) --}}
-                            <div class="pr-stars d-flex align-items-center gap-1 mb-2"
+                            <div class="pr-stars lh-1 d-flex align-items-center gap-1 mb-2"
                                  aria-label="{{ $hasReviews ? 'Rated ' . $priest['rating'] . ' out of 5 from ' . $priest['reviews'] . ' ' . \Illuminate\Support\Str::plural('review', $priest['reviews']) : 'No reviews yet' }}">
-                                <span class="pr-star-row {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
+                                <span class="pr-star-row d-inline-flex {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
                                     @for ($i = 1; $i <= 5; $i++)
                                         <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
                                     @endfor
                                 </span>
                                 @if ($hasReviews)
                                     <strong class="pr-rating-value">{{ $priest['rating'] }}</strong>
-                                    <span class="pr-rating-count">({{ $priest['reviews'] }})</span>
+                                    <span class="pr-rating-count fw-normal d-none d-sm-inline">({{ $priest['reviews'] }})</span>
                                 @else
-                                    <span class="pr-new rounded-pill">New</span>
+                                    <span class="pr-new fw-bold rounded-pill">New</span>
                                 @endif
                             </div>
 
                             <div class="pr-meta d-flex flex-wrap gap-1 mb-2">
-                                <span><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
-                                <span class="{{ $hasLocation ? '' : 'is-muted' }}"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
+                                <span class="d-inline-flex align-items-center"><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
+                                <span class="d-none d-sm-inline-flex align-items-center {{ $hasLocation ? '' : 'is-muted' }}"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
                             </div>
 
                             @if(!empty($priest['specializations']))
-                                <div class="pr-tags d-flex flex-wrap gap-1 mb-2">
+                                <div class="pr-tags d-none d-sm-flex flex-wrap gap-1 mb-2">
                                     @foreach($priest['specializations'] as $specialization)
-                                        <span class="pr-tag rounded-pill">{{ $specialization }}</span>
+                                        <span class="pr-tag fw-semibold rounded-pill">{{ $specialization }}</span>
                                     @endforeach
                                 </div>
                             @endif
 
                             @if(!empty($priest['languages']))
-                                <p class="pr-langs mb-3">
+                                <p class="pr-langs d-none d-sm-block mb-3">
                                     <i class="bi bi-translate"></i>
                                     {{ implode(' · ', $priest['languages']) }}
                                 </p>
                             @endif
 
-                            <div class="mt-auto pt-3 pr-actions d-flex gap-2">
-                                <a href="{{ $profileUrl }}" class="btn pg-btn-outline rounded-pill flex-fill">
+                            <div class="mt-auto pr-actions d-flex flex-column flex-sm-row gap-2">
+                                <a href="{{ $profileUrl }}" class="btn pg-btn-outline rounded-pill flex-fill d-inline-flex align-items-center justify-content-center">
                                     View Profile
                                 </a>
 
                                 @if($priest['available'])
-                                    <a href="{{ route('priest.book', ['slug' => $priest['slug']]) }}" class="btn pg-btn-maroon rounded-pill flex-fill">
+                                    <a href="{{ route('priest.book', ['slug' => $priest['slug']]) }}" class="btn pg-btn-maroon rounded-pill flex-fill d-inline-flex align-items-center justify-content-center">
                                         Book Priest <i class="bi bi-arrow-right ms-1"></i>
                                     </a>
                                 @else
-                                    <button type="button" class="btn pr-btn-off rounded-pill flex-fill" disabled>
+                                    <button type="button" class="btn pr-btn-off rounded-pill flex-fill d-inline-flex align-items-center justify-content-center" disabled>
                                         Unavailable
                                     </button>
                                 @endif
@@ -259,7 +259,7 @@
                 </div>
             @empty
                 <div class="col-12">
-                    <div class="pr-empty text-center rounded-4 p-5">
+                    <div class="pr-empty bg-white text-center rounded-4 p-5">
                         <span class="pr-empty-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                             <i class="bi bi-search"></i>
                         </span>
@@ -302,9 +302,9 @@
                 ['bi-calendar2-check', $content->get('step_2_title'), $content->get('step_2_text')],
                 ['bi-flower2', $content->get('step_3_title'), $content->get('step_3_text')],
             ] as $i => [$icon, $heading, $text])
-                <div class="col-12 col-md-4 pg-reveal" style="transition-delay: {{ $i * .1 }}s">
-                    <div class="pr-step h-100 rounded-4 p-4">
-                        <span class="pr-step-num font-serif" aria-hidden="true">0{{ $i + 1 }}</span>
+                <div class="col-12 col-md-4 pg-reveal pg-stagger-{{ $i }}">
+                    <div class="pr-step position-relative overflow-hidden bg-white h-100 rounded-4 p-4">
+                        <span class="pr-step-num position-absolute lh-1 font-serif" aria-hidden="true">0{{ $i + 1 }}</span>
                         <span class="pr-step-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                             <i class="bi {{ $icon }}"></i>
                         </span>

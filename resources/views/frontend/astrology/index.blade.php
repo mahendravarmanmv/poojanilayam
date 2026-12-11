@@ -32,7 +32,7 @@
         ? $content->get('section_title')
         : 'Horoscope for ' . ($selected->isTomorrow() ? 'Tomorrow' : $selected->format('d F'));
 
-    $heroImage = asset(ltrim($content->get('hero_image'), '/'));
+    $heroImage = asset(ltrim($content->get('hero_image') ?: 'images/astrology-hero.webp', '/'));
     $hasAny = $horoscopes->isNotEmpty();
 
     $stars = function (?float $rating) {
@@ -51,10 +51,12 @@
      HERO
 ============================================================ --}}
 
-<section class="as-hero position-relative overflow-hidden" style="--as-hero-img: url('{{ $heroImage }}')">
-    <div class="as-hero-wheel d-none d-lg-block" aria-hidden="true"></div>
+<section class="as-hero d-flex align-items-center position-relative overflow-hidden">
+    <img src="{{ $heroImage }}" alt="" class="as-hero-img position-absolute top-0 start-0 w-100 h-100 object-fit-cover pe-none" fetchpriority="high" aria-hidden="true">
+    <div class="as-hero-shade position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true"></div>
+    <div class="as-hero-wheel position-absolute rounded-circle pe-none d-none d-lg-block" aria-hidden="true"></div>
 
-    <div class="{{ $edge }} position-relative py-5">
+    <div class="{{ $edge }} w-100 position-relative py-5">
         <div class="row align-items-center py-lg-4">
             <div class="col-12 col-lg-7 col-xl-6">
 
@@ -63,15 +65,15 @@
                     {{ $content->get('hero_eyebrow') }}
                 </span>
 
-                <h1 class="as-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up" style="--d: .1s">
+                <h1 class="as-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up pg-d-1">
                     {{ $content->get('hero_title') }}
                 </h1>
 
-                <p class="pg-hero-lead mb-4 pg-fade-up" style="--d: .2s">
+                <p class="pg-hero-lead mb-4 pg-fade-up pg-d-2">
                     {{ $content->get('hero_subtitle') }}
                 </p>
 
-                <div class="d-flex flex-wrap gap-2 gap-sm-3 mb-4 pg-fade-up" style="--d: .3s">
+                <div class="d-flex flex-wrap gap-2 gap-sm-3 mb-4 pg-fade-up pg-d-3">
                     <a href="#todays-horoscope" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
                         {{ $content->get('hero_button_text') }} <i class="bi bi-arrow-down-short ms-1"></i>
                     </a>
@@ -80,7 +82,7 @@
                     </a>
                 </div>
 
-                <ul class="list-unstyled d-flex flex-wrap gap-3 gap-sm-4 mb-0 pg-fade-up" style="--d: .4s">
+                <ul class="list-unstyled d-flex flex-wrap gap-3 gap-sm-4 mb-0 pg-fade-up pg-d-4">
                     @foreach ([['bi-moon-stars-fill', '12 Rashis'], ['bi-calendar2-heart-fill', 'Updated daily'], ['bi-flower1', 'Vedic insights']] as [$icon, $label])
                         <li class="d-flex align-items-center gap-2">
                             <span class="pg-trust-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
@@ -101,7 +103,7 @@
      SELECT DATE
 ============================================================ --}}
 
-<section class="as-date-wrap position-relative">
+<section class="as-date-wrap position-relative z-2">
     <div class="{{ $edge }}">
         <div id="select-date" class="as-date-card rounded-4 p-3 p-md-4">
 
@@ -112,7 +114,7 @@
                 </div>
 
                 <div class="dropdown">
-                    <button type="button" class="btn as-pick-btn rounded-pill d-inline-flex align-items-center gap-2 px-3" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button type="button" class="btn as-pick-btn fw-semibold rounded-pill d-inline-flex align-items-center gap-2 px-3" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-calendar3"></i>
                         <span>Pick a Date</span>
                     </button>
@@ -141,12 +143,12 @@
                             $hasData = in_array($day->toDateString(), $publishedDays, true);
                         @endphp
                         <a href="{{ $dateLink($day, $from) }}"
-                           class="as-day flex-fill text-center rounded-4 px-3 py-3 text-decoration-none {{ $isSel ? 'is-active' : '' }}"
+                           class="as-day position-relative flex-fill text-center rounded-4 px-3 py-3 text-decoration-none {{ $isSel ? 'is-active' : '' }}"
                            @if ($isSel) aria-current="date" @endif>
-                            <span class="d-block small as-day-label">{{ $label }}</span>
+                            <span class="d-block small as-day-label fw-medium">{{ $label }}</span>
                             <span class="d-block font-serif as-day-num my-1">{{ $day->format('d') }}</span>
-                            <span class="d-block small as-day-month">{{ $day->format('M') }}</span>
-                            <span class="as-day-dot {{ $hasData ? '' : 'invisible' }}" title="{{ $hasData ? 'Horoscope available' : '' }}"></span>
+                            <span class="d-block small as-day-month text-uppercase">{{ $day->format('M') }}</span>
+                            <span class="as-day-dot position-absolute rounded-circle {{ $hasData ? '' : 'invisible' }}" title="{{ $hasData ? 'Horoscope available' : '' }}"></span>
                         </a>
                     @endforeach
                 </div>
@@ -166,7 +168,7 @@
 
 <section class="py-5 as-section">
     <div class="{{ $edge }}">
-        <div id="todays-horoscope" class="as-anchor"></div>
+        <div id="todays-horoscope" class="as-anchor position-relative"></div>
 
         <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4 pg-reveal">
             <div>
@@ -174,7 +176,7 @@
                 <h2 class="font-serif fw-normal pg-title mb-2">{{ $sectionTitle }}</h2>
                 <div class="pg-rule"></div>
             </div>
-            <div class="as-date-chip rounded-pill px-3 py-2 align-self-start align-self-md-end">
+            <div class="as-date-chip fw-medium rounded-pill px-3 py-2 align-self-start align-self-md-end">
                 <i class="bi bi-calendar-event me-2"></i>{{ $selected->format('l, d F Y') }}
             </div>
         </div>
@@ -186,7 +188,7 @@
                     <i class="bi bi-moon-stars"></i>
                 </div>
                 <h3 class="font-serif fw-normal pg-title fs-3 mb-2">Coming soon for {{ $selected->format('d F') }}</h3>
-                <p class="as-muted mx-auto mb-4" style="max-width: 34rem">{{ $content->get('empty_message') }}</p>
+                <p class="as-muted as-narrow mx-auto mb-4">{{ $content->get('empty_message') }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     @unless ($isToday)
                         <a href="{{ route('astrology.index') }}#select-date" class="btn pg-btn-maroon rounded-pill px-4">See today's horoscope <i class="bi bi-arrow-right ms-1"></i></a>
@@ -198,7 +200,7 @@
             <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3 g-lg-4">
                 @foreach ($signs as $sign)
                     @php $h = $horoscopes[$sign->id] ?? null; @endphp
-                    <div class="col pg-reveal" style="transition-delay: {{ ($loop->index % 4) * 60 }}ms">
+                    <div class="col pg-reveal as-stagger-{{ $loop->index % 4 }}">
                         <article class="as-sign-card h-100 rounded-4 p-3 p-xl-4 position-relative {{ $h ? '' : 'is-pending' }}">
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 <span class="as-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">{{ $sign->glyph() }}</span>
@@ -214,7 +216,7 @@
                                 @endif
                                 <p class="as-summary mb-3">{{ $h->summary }}</p>
                                 <a href="{{ route('astrology.horoscope', ['sign' => $sign->slug, 'date' => $selected->toDateString()]) }}" class="as-read stretched-link text-decoration-none fw-semibold small">
-                                    Read full horoscope <i class="bi bi-arrow-right ms-1"></i>
+                                    Read full horoscope <i class="bi bi-arrow-right ms-1 d-inline-block"></i>
                                 </a>
                             @else
                                 <p class="as-muted small fst-italic mb-0">This sign's reading will be published soon.</p>
@@ -257,7 +259,7 @@
     <div class="{{ $edge }}">
         <div class="as-cta rounded-4 overflow-hidden position-relative pg-reveal">
             <div class="row g-0 align-items-stretch">
-                <div class="col-12 col-lg-7 p-4 p-md-5 position-relative" style="z-index: 1">
+                <div class="col-12 col-lg-7 p-4 p-md-5 position-relative z-1">
                     <span class="pg-kicker pg-kicker-light">{{ $content->get('cta_eyebrow') }}</span>
                     <h2 class="font-serif fw-normal text-white mb-3 as-cta-title">{{ $content->get('cta_title') }}</h2>
                     <p class="pg-hero-lead mb-4">{{ $content->get('cta_text') }}</p>

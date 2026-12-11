@@ -33,7 +33,7 @@
             ================================================= --}}
             <div class="col-lg-3">
                 <div class="d-lg-none d-flex gap-2 mb-1">
-                    <button class="btn pj-filter-toggle flex-fill rounded-pill" type="button"
+                    <button class="btn pj-filter-toggle fw-semibold flex-fill rounded-pill" type="button"
                             data-bs-toggle="offcanvas" data-bs-target="#poojaFilters" aria-controls="poojaFilters">
                         <i class="bi bi-funnel me-2"></i>Filters
                         @if ($panelCount)<span class="pj-filter-badge rounded-pill ms-1">{{ $panelCount }}</span>@endif
@@ -58,15 +58,15 @@
 
                             {{-- Category --}}
                             <fieldset class="pj-group">
-                                <legend class="pj-group-title">Pooja Category</legend>
+                                <legend class="pj-group-title fw-bold text-uppercase">Pooja Category</legend>
                                 <div class="vstack gap-1">
                                     @foreach ($categories as $index => $category)
                                         @continue($index === 0 || ! $category['slug'])
-                                        <label class="pj-check" for="category{{ $index }}">
-                                            <input class="form-check-input" type="checkbox" name="category[]" value="{{ $category['slug'] }}"
+                                        <label class="pj-check d-flex align-items-center" for="category{{ $index }}">
+                                            <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="category[]" value="{{ $category['slug'] }}"
                                                    id="category{{ $index }}" @checked(in_array($category['slug'], $filters['category'], true))>
                                             <span class="flex-grow-1">{{ $category['name'] }}</span>
-                                            <span class="pj-check-count">{{ $category['count'] }}</span>
+                                            <span class="pj-check-count rounded-pill fw-semibold text-center">{{ $category['count'] }}</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -74,12 +74,12 @@
 
                             {{-- Occasion --}}
                             <fieldset class="pj-group">
-                                <legend class="pj-group-title">Occasion</legend>
+                                <legend class="pj-group-title fw-bold text-uppercase">Occasion</legend>
                                 <div class="pj-occasions d-flex flex-wrap gap-2">
                                     @foreach ($occasions as $index => $occasion)
                                         <input class="btn-check" type="checkbox" name="occasion[]" value="{{ $occasion }}" id="occasion{{ $index }}"
                                                autocomplete="off" @checked(in_array($occasion, $filters['occasion'], true))>
-                                        <label class="pj-chip rounded-pill" for="occasion{{ $index }}">{{ $occasion }}</label>
+                                        <label class="pj-chip rounded-pill user-select-none" for="occasion{{ $index }}">{{ $occasion }}</label>
                                     @endforeach
                                 </div>
                             </fieldset>
@@ -87,8 +87,8 @@
                             {{-- Location (temples that offer the poojas, from the admin panel) --}}
                             @if (count($locations))
                                 <fieldset class="pj-group">
-                                    <legend class="pj-group-title">Location</legend>
-                                    <select class="form-select pj-control" name="location" aria-label="Location">
+                                    <legend class="pj-group-title fw-bold text-uppercase">Location</legend>
+                                    <select class="form-select pj-control rounded-pill bg-white ps-3" name="location" aria-label="Location">
                                         <option value="">All Locations</option>
                                         @foreach ($locations as $location)
                                             <option value="{{ $location }}" @selected($filters['location'] === $location)>{{ $location }}</option>
@@ -99,26 +99,26 @@
 
                             {{-- Price --}}
                             <fieldset class="pj-group">
-                                <legend class="pj-group-title">Price Range</legend>
+                                <legend class="pj-group-title fw-bold text-uppercase">Price Range</legend>
                                 <div class="row g-2">
                                     <div class="col-6">
-                                        <div class="pj-price-field">
-                                            <span aria-hidden="true">₹</span>
-                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control" name="min"
+                                        <div class="pj-price-field position-relative">
+                                            <span class="position-absolute top-50 translate-middle-y fw-semibold pe-none" aria-hidden="true">₹</span>
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control rounded-pill bg-white" name="min"
                                                    placeholder="Min" aria-label="Minimum price" value="{{ $priceValue($filters['min']) }}">
                                         </div>
                                     </div>
                                     <div class="col-6">
-                                        <div class="pj-price-field">
-                                            <span aria-hidden="true">₹</span>
-                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control" name="max"
+                                        <div class="pj-price-field position-relative">
+                                            <span class="position-absolute top-50 translate-middle-y fw-semibold pe-none" aria-hidden="true">₹</span>
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control pj-control rounded-pill bg-white" name="max"
                                                    placeholder="Max" aria-label="Maximum price" value="{{ $priceValue($filters['max']) }}">
                                         </div>
                                     </div>
                                 </div>
                             </fieldset>
 
-                            <button type="submit" class="btn pj-apply w-100 rounded-pill position-relative overflow-hidden">
+                            <button type="submit" class="btn pj-apply fw-semibold w-100 rounded-pill position-relative overflow-hidden">
                                 <i class="bi bi-funnel me-1"></i> Apply Filters
                             </button>
                         </form>
@@ -132,7 +132,7 @@
             ================================================= --}}
             <div class="col-lg-9">
 
-                <div class="pj-head d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+                <div class="pj-head mt-2 mt-lg-0 d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
                     <div>
                         <span class="pg-kicker">Sacred Rituals</span>
                         <h1 class="pj-title font-serif mb-1">{{ $showSaved ? 'Saved Poojas' : 'All Poojas' }}</h1>
@@ -145,12 +145,12 @@
                             </p>
                             @auth
                                 @if ($showSaved)
-                                    <a href="{{ route('pooja.index') }}" class="pj-saved-link is-active rounded-pill">
+                                    <a href="{{ route('pooja.index') }}" class="pj-saved-link is-active rounded-pill d-inline-flex align-items-center fw-semibold">
                                         <i class="bi bi-heart-fill"></i> Saved <span data-pj-saved-count>{{ count($savedIds) }}</span>
                                         <i class="bi bi-x-lg ms-1 small"></i>
                                     </a>
                                 @else
-                                    <a href="{{ route('pooja.index', ['saved' => 1]) }}" class="pj-saved-link rounded-pill">
+                                    <a href="{{ route('pooja.index', ['saved' => 1]) }}" class="pj-saved-link rounded-pill d-inline-flex align-items-center fw-semibold">
                                         <i class="bi bi-heart"></i> Saved <span data-pj-saved-count>{{ count($savedIds) }}</span>
                                     </a>
                                 @endif
@@ -165,7 +165,7 @@
 
                     <div class="d-flex align-items-center gap-2">
                         <label for="sortPoojas" class="pj-sort-label small text-nowrap">Sort by</label>
-                        <select id="sortPoojas" name="sort" form="pjFilters" class="form-select pj-control pj-sort">
+                        <select id="sortPoojas" name="sort" form="pjFilters" class="form-select pj-control pj-sort rounded-pill bg-white ps-3">
                             @foreach ($sorts as $value => $label)
                                 <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
                             @endforeach
@@ -192,24 +192,24 @@
                         @endphp
 
                         <div class="col-6 col-md-6 col-xl-4 pj-col" id="pooja-{{ $pooja['id'] }}">
-                            <article class="pj-card h-100 rounded-4 overflow-hidden d-flex flex-column">
+                            <article class="pj-card position-relative bg-white h-100 rounded-4 overflow-hidden d-flex flex-column">
 
                                 {{-- Image --}}
-                                <div class="pj-media position-relative">
+                                <div class="pj-media position-relative overflow-hidden">
                                     <a href="{{ $detailsUrl }}" class="ratio ratio-16x9 d-block" tabindex="-1" aria-hidden="true">
                                         <img src="{{ $pooja['image'] ?: asset('images/poojas/pooja_6_primary_1792339607.jpg') }}"
                                              class="w-100 h-100 object-fit-cover" alt="" loading="lazy">
                                     </a>
-                                    <div class="pj-media-shade" aria-hidden="true"></div>
+                                    <div class="pj-media-shade position-absolute top-0 start-0 end-0 bottom-0 pe-none" aria-hidden="true"></div>
 
                                     @if ($pooja['featured'])
-                                        <span class="pj-featured position-absolute top-0 start-0 m-2">
+                                        <span class="pj-featured z-2 d-inline-flex align-items-center rounded-pill fw-bold position-absolute top-0 start-0 m-2">
                                             <i class="bi bi-stars"></i> Featured
                                         </span>
                                     @endif
 
                                     @auth
-                                        <button type="button" class="pj-wish position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
+                                        <button type="button" class="pj-wish z-2 text-decoration-none position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center {{ $isSaved ? 'is-active' : '' }}"
                                                 data-pj-wish="{{ route('pooja.wishlist.toggle', $pooja['id']) }}"
                                                 data-pj-name="{{ $pooja['name'] }}"
                                                 aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
@@ -219,7 +219,7 @@
                                         </button>
                                     @else
                                         <a href="{{ route('pooja.wishlist.save', $pooja['id']) }}"
-                                           class="pj-wish position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center"
+                                           class="pj-wish z-2 text-decoration-none position-absolute top-0 end-0 m-2 rounded-circle d-inline-flex align-items-center justify-content-center"
                                            aria-label="Log in to save {{ $pooja['name'] }} to your wishlist" title="Log in to save">
                                             <i class="bi bi-heart"></i>
                                         </a>
@@ -230,20 +230,20 @@
                                 <div class="pj-body d-flex flex-column flex-grow-1">
 
                                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                        <span class="pj-tag rounded-pill text-truncate">{{ $pooja['category'] }}</span>
+                                        <span class="pj-tag flex-shrink-0 fw-semibold rounded-pill text-truncate">{{ $pooja['category'] }}</span>
                                         <span class="pj-location text-truncate"><i class="bi bi-geo-alt"></i> {{ $pooja['location'] }}</span>
                                     </div>
 
-                                    <h3 class="pj-name font-serif mb-1">
-                                        <a href="{{ $detailsUrl }}">{{ $pooja['name'] }}</a>
+                                    <h3 class="pj-name lh-sm font-serif mb-1">
+                                        <a href="{{ $detailsUrl }}" class="text-decoration-none">{{ $pooja['name'] }}</a>
                                     </h3>
 
-                                    <p class="pj-desc mb-2">{{ $pooja['description'] }}</p>
+                                    <p class="pj-desc overflow-hidden mb-2">{{ $pooja['description'] }}</p>
 
                                     {{-- Rating: average of published reviews (moderated in admin > Reviews) --}}
-                                    <div class="pj-stars d-flex align-items-center gap-1 mb-2"
+                                    <div class="pj-stars lh-1 d-flex align-items-center gap-1 mb-2"
                                          aria-label="{{ $hasReviews ? 'Rated ' . $pooja['rating'] . ' out of 5 from ' . $reviewCount . ' ' . Str::plural('review', $reviewCount) : 'No reviews yet' }}">
-                                        <span class="pj-star-row {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
+                                        <span class="pj-star-row d-inline-flex {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
                                             @for ($i = 1; $i <= 5; $i++)
                                                 <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
                                             @endfor
@@ -257,8 +257,8 @@
                                     </div>
 
                                     <div class="pj-meta d-flex flex-wrap align-items-center gap-2 mb-3">
-                                        <span><i class="bi bi-clock"></i> {{ $pooja['duration'] }}</span>
-                                        <span><i class="bi bi-patch-check"></i> Verified</span>
+                                        <span class="d-inline-flex align-items-center"><i class="bi bi-clock"></i> {{ $pooja['duration'] }}</span>
+                                        <span class="d-inline-flex align-items-center"><i class="bi bi-patch-check"></i> Verified</span>
                                     </div>
 
                                     {{-- Bottom: price on the left, View Details on the right --}}
@@ -266,21 +266,21 @@
                                         <div class="pj-price-block">
                                             <small class="pj-from d-block">Starting from</small>
                                             @if ($pooja['has_discount'])
-                                                <strong class="pj-price">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}</strong>
+                                                <strong class="pj-price fw-bold">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['discount_price'], 0) }}</strong>
                                                 <div class="d-flex flex-wrap align-items-center column-gap-2">
-                                                    <span class="pj-was"><span class="visually-hidden">Was </span>{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</span>
+                                                    <span class="pj-was text-decoration-line-through"><span class="visually-hidden">Was </span>{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</span>
                                                     @if ($pooja['price'] > 0)
-                                                        <span class="pj-off">{{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF</span>
+                                                        <span class="pj-off fw-bold">{{ round((($pooja['price'] - $pooja['discount_price']) / $pooja['price']) * 100) }}% OFF</span>
                                                     @endif
                                                 </div>
                                             @elseif ($pooja['price'] !== null)
-                                                <strong class="pj-price">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</strong>
+                                                <strong class="pj-price fw-bold">{{ $pooja['currency_symbol'] }}{{ number_format($pooja['price'], 0) }}</strong>
                                             @else
                                                 <strong class="pj-price-ask">Contact for pricing</strong>
                                             @endif
                                         </div>
 
-                                        <a href="{{ $detailsUrl }}" class="btn pj-btn rounded-pill text-nowrap position-relative overflow-hidden"
+                                        <a href="{{ $detailsUrl }}" class="btn pj-btn flex-shrink-0 fw-semibold rounded-pill text-nowrap position-relative overflow-hidden"
                                            aria-label="View details of {{ $pooja['name'] }}">
                                             View<span class="d-none d-sm-inline">&nbsp;Details</span>
                                             <i class="bi bi-arrow-right ms-1"></i>
@@ -291,7 +291,7 @@
                         </div>
                     @empty
                         <div class="col-12">
-                            <div class="pj-empty text-center rounded-4 p-5">
+                            <div class="pj-empty bg-white text-center rounded-4 p-5">
                                 <span class="pj-empty-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                                     <i class="bi {{ $showSaved ? 'bi-heart' : 'bi-search' }}"></i>
                                 </span>
@@ -337,8 +337,8 @@
                 ['bi-calendar-check', 'Easy Booking', 'Choose your preferred service and schedule with ease.'],
                 ['bi-shield-check', 'Secure Payments', 'Safe and convenient payment experience.'],
             ] as $i => [$icon, $heading, $text])
-                <div class="col pg-reveal" style="transition-delay: {{ $i * .08 }}s">
-                    <div class="pj-benefit h-100 rounded-4 text-center p-4">
+                <div class="col pg-reveal pg-stagger-{{ $i }}">
+                    <div class="pj-benefit bg-white h-100 rounded-4 text-center p-4">
                         <span class="pj-benefit-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                             <i class="bi {{ $icon }}"></i>
                         </span>

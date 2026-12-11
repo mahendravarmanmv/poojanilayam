@@ -104,8 +104,8 @@
 
 {{-- HERO --}}
 
-<section class="pg-hero position-relative overflow-hidden">
-    <div class="{{ $edge }} position-relative py-5">
+<section class="pg-hero d-flex align-items-center position-relative overflow-hidden">
+    <div class="{{ $edge }} w-100 position-relative py-5">
         <div class="row align-items-center py-lg-4">
             <div class="col-12 col-lg-7 col-xl-6">
 
@@ -114,17 +114,17 @@
                     Bringing divinity closer to you
                 </span>
 
-                <h1 class="pg-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up" style="--d: .1s">
+                <h1 class="pg-hero-title font-serif fw-normal text-white mt-3 mb-3 pg-fade-up pg-d-1">
                     Your sacred journey,
                     <span class="d-block pg-gold-text fw-semibold">beautifully connected.</span>
                 </h1>
 
-                <p class="pg-hero-lead mb-4 pg-fade-up" style="--d: .2s">
+                <p class="pg-hero-lead mb-4 pg-fade-up pg-d-2">
                     Discover authentic poojas, trusted priests,<br class="d-none d-xl-block">
                     sacred temples and meaningful digital experiences, all in one place.
                 </p>
 
-                <div class="d-flex flex-wrap gap-2 gap-sm-3 mb-4 pg-fade-up" style="--d: .3s">
+                <div class="d-flex flex-wrap gap-2 gap-sm-3 mb-4 pg-fade-up pg-d-3">
                     <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
                         Book a Pooja <i class="bi bi-arrow-right ms-1"></i>
                     </a>
@@ -134,7 +134,7 @@
                 </div>
 
                 {{-- Benefits --}}
-                <ul class="list-unstyled row row-cols-2 row-cols-sm-4 g-3 mb-4 pg-fade-up" style="--d: .4s">
+                <ul class="list-unstyled row row-cols-2 row-cols-sm-4 g-3 mb-4 pg-fade-up pg-d-4">
                     @foreach ([['bi-shield-fill-check', 'Authentic'], ['bi-people-fill', 'Trusted Priests'], ['bi-flower1', 'Safe & Secure'], ['bi-headset', '24/7 Support']] as [$icon, $label])
                         <li class="col d-flex align-items-center gap-2">
                             <span class="pg-trust-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
@@ -146,7 +146,7 @@
                 </ul>
 
                 {{-- Quick Navigation --}}
-                <nav class="pg-quick rounded-4 p-2 pg-fade-up" style="--d: .5s" aria-label="Quick links">
+                <nav class="pg-quick rounded-4 p-2 pg-fade-up pg-d-5" aria-label="Quick links">
                     <div class="row row-cols-5 g-1 g-sm-2">
                         @foreach ($quickLinks as $link)
                             <div class="col">
@@ -196,10 +196,10 @@
                             >
                         </div>
 
-                        <span class="pg-chip position-absolute top-0 start-0 m-3 badge rounded-pill">{{ $pooja['category'] }}</span>
+                        <span class="pg-chip fw-semibold z-2 position-absolute top-0 start-0 m-3 badge rounded-pill">{{ $pooja['category'] }}</span>
 
                         {{-- Wishlist Icon --}}
-                        <span class="position-absolute top-0 end-0 m-3 rounded-circle pg-heart d-inline-flex align-items-center justify-content-center">
+                        <span class="position-absolute top-0 end-0 m-3 rounded-circle pg-heart z-2 d-inline-flex align-items-center justify-content-center">
                             <i class="bi bi-heart"></i>
                         </span>
 
@@ -213,7 +213,7 @@
 
                             <h3 class="h5 font-serif pg-card-title mb-2">{{ $pooja['name'] }}</h3>
 
-                            <p class="text-secondary small mb-4 pg-clamp-3">{{ $pooja['description'] }}</p>
+                            <p class="text-secondary small mb-4 pg-clamp-3 overflow-hidden">{{ $pooja['description'] }}</p>
 
                             <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top pg-hairline">
                                 <div>
@@ -222,7 +222,7 @@
                                 </div>
                                 <a
                                     href="{{ route('pooja.show', ['slug' => $pooja['slug']]) }}"
-                                    class="btn pg-arrow-btn rounded-circle d-inline-flex align-items-center justify-content-center stretched-link"
+                                    class="btn pg-arrow-btn border-0 rounded-circle d-inline-flex align-items-center justify-content-center stretched-link"
                                     aria-label="View {{ $pooja['name'] }} details"
                                 >
                                     <i class="bi bi-arrow-right fs-5"></i>
@@ -422,11 +422,11 @@
                 ['bi-calendar2-check', 'Pick a date & priest', 'Select a convenient slot and share the devotee details.'],
                 ['bi-flower2', 'Receive the blessings', 'The pooja is performed with care, with updates along the way.'],
             ] as $i => [$icon, $heading, $text])
-                <div class="col-12 col-md-4 pg-reveal">
+                <div class="col-12 col-md-4 position-relative pg-reveal">
                     <div class="pg-step text-center h-100 px-3">
                         <span class="pg-step-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3 position-relative">
                             <i class="bi {{ $icon }}"></i>
-                            <span class="pg-step-num rounded-circle position-absolute">{{ $i + 1 }}</span>
+                            <span class="pg-step-num fw-bold rounded-circle position-absolute">{{ $i + 1 }}</span>
                         </span>
                         <h3 class="h5 font-serif pg-card-title mb-2">{{ $heading }}</h3>
                         <p class="text-secondary small mb-0 mx-auto pg-step-text">{{ $text }}</p>
@@ -601,7 +601,7 @@
             <div class="col-lg-8 pg-reveal">
                 <div class="accordion pg-faq" id="homeFaq">
                     @foreach($faqs as $index => $faq)
-                        <div class="accordion-item border-0 rounded-4 mb-3 overflow-hidden">
+                        <div class="accordion-item bg-white border-0 rounded-4 mb-3 overflow-hidden">
                             <h2 class="accordion-header" id="faqHeading{{ $index }}">
                                 <button
                                     class="accordion-button {{ $index !== 0 ? 'collapsed' : '' }} fw-semibold"

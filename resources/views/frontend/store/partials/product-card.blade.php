@@ -8,21 +8,21 @@
         default => '',
     };
 @endphp
-<article class="st-product-card" @isset($wishlistCard) data-wishlist-card @endisset>
-    <a href="{{ $product['url'] }}" class="st-product-media" tabindex="-1" aria-hidden="true">
+<article class="st-product-card position-relative d-flex h-100 bg-white overflow-hidden" @isset($wishlistCard) data-wishlist-card @endisset>
+    <a href="{{ $product['url'] }}" class="st-product-media position-relative d-block overflow-hidden" tabindex="-1" aria-hidden="true">
         @if ($product['image'])
-            <img src="{{ asset($product['image']) }}" alt="" loading="lazy" width="400" height="400">
+            <img src="{{ asset($product['image']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="400" height="400">
         @else
             <span class="st-placeholder"><i class="bi bi-flower2"></i></span>
         @endif
     </a>
 
     @if ($product['badge'])
-        <span class="st-badge {{ $badgeClass }}">@if ($product['badge'] === 'Best Seller')<i class="bi bi-star-fill" aria-hidden="true"></i>@endif{{ $product['badge'] }}</span>
+        <span class="st-badge d-inline-flex align-items-center {{ $badgeClass }}">@if ($product['badge'] === 'Best Seller')<i class="bi bi-star-fill" aria-hidden="true"></i>@endif{{ $product['badge'] }}</span>
     @endif
 
     <button type="button"
-            class="st-icon-btn st-wish {{ $saved ? 'is-active' : '' }}"
+            class="st-icon-btn st-wish position-absolute z-2 border-0 {{ $saved ? 'is-active' : '' }}"
             data-wishlist
             data-product-id="{{ $product['id'] }}"
             aria-pressed="{{ $saved ? 'true' : 'false' }}"
@@ -30,9 +30,9 @@
         <i class="bi {{ $saved ? 'bi-heart-fill' : 'bi-heart' }}" aria-hidden="true"></i>
     </button>
 
-    <div class="st-product-body">
+    <div class="st-product-body d-flex flex-column">
         <div class="st-product-category">{{ $product['category'] }}</div>
-        <h3 class="st-product-name"><a href="{{ $product['url'] }}">{{ $product['name'] }}</a></h3>
+        <h3 class="st-product-name overflow-hidden"><a href="{{ $product['url'] }}" class="text-reset">{{ $product['name'] }}</a></h3>
 
         @if ($product['reviews'] > 0)
             <div class="st-rating mb-1" aria-label="Rated {{ $product['rating'] }} out of 5">
@@ -46,7 +46,7 @@
             @if ($product['compare_at'])
                 <span class="st-price-was"><span class="visually-hidden">Was </span>{{ $product['currency_symbol'] }}{{ number_format($product['compare_at'], 2) }}</span>
                 @if (($product['discount_percent'] ?? 0) >= 5 && ! str_ends_with((string) $product['badge'], 'off'))
-                    <span class="st-price-off">{{ $product['discount_percent'] }}% off</span>
+                    <span class="st-price-off rounded-pill fw-bold">{{ $product['discount_percent'] }}% off</span>
                 @endif
             @endif
         </div>
@@ -55,7 +55,7 @@
             {{ $product['stock_text'] }}
         </div>
 
-        <div class="st-product-actions">
+        <div class="st-product-actions position-relative z-2 mt-auto">
             @if ($product['in_stock'])
                 <button type="button"
                         class="btn st-btn st-btn-primary w-100"

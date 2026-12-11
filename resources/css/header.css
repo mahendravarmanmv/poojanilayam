@@ -45,7 +45,6 @@
 /* Desktop links: gold underline grows from the centre */
 .pg-nav-link {
     color: rgba(251, 241, 220, .86) !important;
-    font-weight: 500;
     letter-spacing: .02em;
     transition: color .25s ease, transform .25s ease;
 }
@@ -108,7 +107,6 @@
 .pg-login-btn {
     color: var(--pg-maroon-900);
     background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
-    border: 0;
     box-shadow: 0 6px 18px -8px rgba(233, 196, 106, .8);
     transition: transform .25s ease, box-shadow .25s ease;
 }
@@ -147,11 +145,14 @@
     background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600));
 }
 .pg-avatar-lg { width: 46px; height: 46px; font-size: 1.15rem; }
+.pg-account-name { max-width: 110px; }
 .pg-dropdown { min-width: 230px; }
 .pg-dropdown .dropdown-item { transition: background-color .2s ease, padding-left .2s ease; }
 .pg-dropdown .dropdown-item:hover { background: var(--pg-cream); padding-left: 1.25rem; }
 
 /* Mobile menu */
+.pg-m-logo { height: 52px; }
+.pg-m-heading { letter-spacing: .12em; }
 .pg-offcanvas-head {
     background: linear-gradient(120deg, var(--pg-maroon-900), var(--pg-maroon-700));
     border-bottom: 1px solid rgba(233, 196, 106, .45);

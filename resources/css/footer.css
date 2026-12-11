@@ -9,7 +9,7 @@
 }
 .pg-newsletter-mandala { color: var(--pg-gold-400); opacity: .28; }
 
-.pg-eyebrow { color: var(--pg-gold-600); letter-spacing: .18em; font-size: .85rem; }
+.pg-newsletter-eyebrow { color: var(--pg-gold-600); letter-spacing: .18em; font-size: .85rem; }
 .pg-eyebrow-rule {
     width: 70px; height: 2px; border-radius: 2px;
     background: linear-gradient(90deg, transparent, var(--pg-gold-600));
@@ -30,7 +30,6 @@
     box-shadow: 0 14px 34px -18px rgba(74, 13, 8, .45);
 }
 .pg-newsletter-box .form-control::placeholder { color: #a08f7c; }
-.pg-gold-text { color: var(--pg-gold-600) !important; }
 
 .pg-subscribe-btn {
     --bs-btn-color: #fff;
@@ -38,7 +37,6 @@
     --bs-btn-active-color: #fff;
     background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-800));
     border: 1px solid var(--pg-maroon-800);
-    font-weight: 600;
     transition: transform .25s ease, box-shadow .25s ease;
 }
 .pg-subscribe-btn:hover,
@@ -71,14 +69,8 @@
     height: 2px;
     background: linear-gradient(90deg, transparent, var(--pg-gold-600) 20%, var(--pg-gold-200) 50%, var(--pg-gold-600) 80%, transparent);
 }
-.pg-footer-emblem {
-    position: absolute;
-    top: 0; left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 2;
+.pg-footer-emblem { /* sits on the gold seam */
     width: 58px; height: 58px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
     background: radial-gradient(circle at 50% 35%, var(--pg-maroon-700), var(--pg-maroon-900));
     border: 2px solid var(--pg-gold-400);
     box-shadow: 0 0 0 5px rgba(233, 196, 106, .15), 0 8px 22px -6px rgba(0, 0, 0, .6);
@@ -101,7 +93,6 @@
     color: var(--pg-gold-200);
     padding: .3rem .7rem;
     border: 1px solid rgba(233, 196, 106, .28);
-    border-radius: 999px;
     background: rgba(255, 255, 255, .03);
 }
 .pg-footer-trust i { color: var(--pg-gold-400); margin-right: .2rem; }
@@ -112,7 +103,6 @@
     font-size: 1.05rem;
     border: 1px solid rgba(233, 196, 106, .4);
     background: rgba(255, 255, 255, .04);
-    text-decoration: none;
     transition: all .25s ease;
 }
 .pg-footer-social:hover,
@@ -129,11 +119,8 @@
     cursor: default;
 }
 .pg-footer-heading {
-    position: relative;
     font-size: .82rem;
-    font-weight: 700;
     letter-spacing: .16em;
-    text-transform: uppercase;
     color: var(--pg-gold-400);
     padding-bottom: .7rem;
     margin-bottom: 1rem;
@@ -151,10 +138,8 @@
 .pg-footer-links a,
 .pg-footer-contact a {
     color: rgba(251, 241, 220, .82);
-    text-decoration: none;
     transition: color .2s ease, padding-left .2s ease;
 }
-.pg-footer-links a { display: inline-block; }
 .pg-footer-links a:hover,
 .pg-footer-links a:focus-visible {
     color: var(--pg-gold-400);
@@ -176,7 +161,6 @@
 .pg-footer-legal a,
 .pg-footer-top {
     color: rgba(251, 241, 220, .66);
-    text-decoration: none;
     transition: color .2s ease;
 }
 .pg-footer-legal a:hover,
@@ -201,10 +185,10 @@
     /* Newsletter */
     .pg-newsletter { padding-top: 2.25rem !important; padding-bottom: 2.75rem !important; }
     .pg-newsletter-mandala { width: 240px; height: 240px; }
-    .pg-eyebrow { font-size: .72rem; letter-spacing: .14em; }
+    .pg-newsletter-eyebrow { font-size: .72rem; letter-spacing: .14em; }
     .pg-eyebrow-rule { width: 40px; }
-    .pg-newsletter-title { font-size: 1.6rem; margin-bottom: .5rem !important; }
-    .pg-newsletter-text { font-size: .92rem; margin-bottom: 1rem !important; }
+    .pg-newsletter-title { font-size: 1.6rem; }
+    .pg-newsletter-text { font-size: .92rem; }
     .pg-newsletter-divider { margin-bottom: 1.1rem !important; }
     .pg-newsletter-divider svg { width: 28px; height: 22px; }
     .pg-newsletter-box .input-group-lg > .form-control,
@@ -236,7 +220,7 @@
     .pg-footer-links { columns: 2; column-gap: 1rem; padding: 0 .1rem .9rem; font-size: .88rem; }
     .pg-footer-links li { break-inside: avoid; margin-bottom: .55rem; }
     .pg-footer-links li + li { margin-top: 0; }
-    .pg-footer-contact { font-size: .82rem; padding: 0 .1rem .9rem; margin-top: 0 !important; }
+    .pg-footer-contact { font-size: .82rem; padding: 0 .1rem .9rem; }
 
     /* Bottom bar */
     .pg-footer-bottom .container { padding-top: .85rem !important; padding-bottom: .85rem !important; gap: .4rem !important; }
