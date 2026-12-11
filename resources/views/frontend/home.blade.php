@@ -78,9 +78,6 @@
     ];
 @endphp
 
-@push('page_styles')
-    <link rel="stylesheet" href="{{ asset('css/home.css') }}?v={{ filemtime(public_path('css/home.css')) }}">
-@endpush
 
 @php
     // Same edge as the header (header_container above) so logo, hero and sections line up.
