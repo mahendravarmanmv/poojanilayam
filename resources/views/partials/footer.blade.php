@@ -1,10 +1,67 @@
+@php
+    // Contact details come from the admin's "contact" settings (the same ones the Contact page uses).
+    // Cached for 10 minutes so the footer doesn't add a query to every page; unset values are simply hidden.
+    $pgFooterContact = \Illuminate\Support\Facades\Cache::remember('footer.contact', 600, function () {
+        try {
+            return \App\Models\SystemSetting::query()
+                ->where('group', 'contact')
+                ->where('is_public', true)
+                ->where('is_active', true)
+                ->pluck('value', 'key')
+                ->only(['phone', 'email', 'hours'])
+                ->filter()
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    });
 
-<footer class="poojago-footer text-white text-center mt-0">
+    $pgFooterColumns = [
+        'Services' => [
+            ['Poojas', route('pooja.index')],
+            ['Priests', route('priest.index')],
+            ['Temples', route('temple.index')],
+            ['Astrology', route('astrology.index')],
+            ['Digital Pooja', route('digital-pooja.index')],
+            ['Store', route('store.index')],
+        ],
+        'Company' => [
+            ['About Us', route('about')],
+            ['Donations', route('donation.index')],
+            ['Festivals', route('festival.index')],
+            ['Blog', route('blog.index')],
+            ['Careers', route('careers')],
+        ],
+        'Support' => [
+            ['Contact Us', route('support.contact')],
+            ['Help Center', route('support.help-center')],
+            ['FAQs', route('faq')],
+            ['Track Order', route('store.track-order')],
+        ],
+    ];
+
+    // Replace '#' with the real profile links when they are ready.
+    $pgFooterSocial = [
+        ['Instagram', 'bi-instagram', '#'],
+        ['YouTube', 'bi-youtube', '#'],
+        ['Facebook', 'bi-facebook', '#'],
+    ];
+
+    $pgFooterLegal = [
+        ['Privacy Policy', route('privacy')],
+        ['Terms & Conditions', route('terms')],
+        ['Refund Policy', route('refund')],
+        ['Shipping Policy', route('shipping')],
+        ['Disclaimer', route('disclaimer')],
+    ];
+@endphp
+
+<footer class="pg-footer mt-0">
 
 {{-- Newsletter Section --}}
-<section class="bg-warning-subtle position-relative overflow-hidden text-center py-5">
+<section class="pg-newsletter position-relative overflow-hidden text-center py-5">
 
-    {{-- Mandala pattern: defined once, reused in the 4 corners --}}
+    {{-- Mandala pattern: defined once, reused in the corners and the footer watermark --}}
     <svg width="0" height="0" class="position-absolute" aria-hidden="true">
         <defs>
             <ellipse id="pn-petal-lg" cx="100" cy="28" rx="10" ry="24"/>
@@ -15,38 +72,20 @@
                 <circle cx="100" cy="100" r="46"/>
                 <circle cx="100" cy="100" r="30"/>
                 <circle cx="100" cy="100" r="8"/>
-                <use href="#pn-petal-lg"/>
-                <use href="#pn-petal-lg" transform="rotate(30 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(60 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(90 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(120 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(150 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(180 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(210 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(240 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(270 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(300 100 100)"/>
-                <use href="#pn-petal-lg" transform="rotate(330 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(15 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(45 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(75 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(105 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(135 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(165 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(195 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(225 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(255 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(285 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(315 100 100)"/>
-                <use href="#pn-petal-sm" transform="rotate(345 100 100)"/>
+                @foreach (range(0, 330, 30) as $deg)
+                    <use href="#pn-petal-lg" transform="rotate({{ $deg }} 100 100)"/>
+                @endforeach
+                @foreach (range(15, 345, 30) as $deg)
+                    <use href="#pn-petal-sm" transform="rotate({{ $deg }} 100 100)"/>
+                @endforeach
             </symbol>
         </defs>
     </svg>
 
-	<svg class="position-absolute top-0 start-0 translate-middle text-warning opacity-25 pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
-	<svg class="position-absolute top-100 start-0 translate-middle text-warning opacity-25 pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
-	<svg class="position-absolute top-0 start-100 translate-middle text-warning opacity-25 pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
-	<svg class="position-absolute top-100 start-100 translate-middle text-warning opacity-25 pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
+    <svg class="pg-newsletter-mandala position-absolute top-0 start-0 translate-middle pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
+    <svg class="pg-newsletter-mandala position-absolute top-100 start-0 translate-middle pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
+    <svg class="pg-newsletter-mandala position-absolute top-0 start-100 translate-middle pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
+    <svg class="pg-newsletter-mandala position-absolute top-100 start-100 translate-middle pe-none" width="420" height="420" aria-hidden="true"><use href="#pn-mandala"/></svg>
 
     <div class="container position-relative">
         <div class="row justify-content-center">
@@ -54,39 +93,36 @@
 
                 {{-- Eyebrow with flanking rules --}}
                 <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
-                    <hr class="border-warning border-top border-2 opacity-100 m-0 w-25">
-                    <span class="text-warning-emphasis text-uppercase fw-bold">Stay connected</span>
-                    <hr class="border-warning border-top border-2 opacity-100 m-0 w-25">
+                    <span class="pg-eyebrow-rule"></span>
+                    <span class="pg-eyebrow text-uppercase fw-semibold">Stay connected</span>
+                    <span class="pg-eyebrow-rule pg-eyebrow-rule--end"></span>
                 </div>
 
-				{{-- Heading --}}
-				<h2 class="display-5 fw-bold text-danger-emphasis mb-3">
-				Stay connected with <br class="d-block d-lg-none"> the divine
-				</h2>
+                <h2 class="pg-newsletter-title fw-bold mb-3">
+                    Stay connected with <br class="d-block d-lg-none"> the divine
+                </h2>
 
-                {{-- Description --}}
-                <p class="text-secondary fs-5 col-12 col-md-9 mx-auto mb-4">
+                <p class="pg-newsletter-text fs-5 col-12 col-md-9 mx-auto mb-4">
                     Get festival updates, special poojas, spiritual stories and exclusive offers.
                 </p>
 
-                {{-- Lotus divider --}}
-				<div class="d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-6 mx-auto">
-                @include('partials.lotus-devider')
-				</div>
+                <div class="d-flex align-items-center justify-content-center gap-2 mb-4 col-8 col-md-6 mx-auto">
+                    @include('partials.lotus-devider')
+                </div>
 
                 {{-- Form --}}
-                <form action="{{ route('newsletter.subscribe') }}" method="POST" class="pn-newsletter-form text-start">
+                <form action="{{ route('newsletter.subscribe') }}" method="POST" class="pn-newsletter-form pg-newsletter-form text-start">
                     @csrf
-                    <div class="d-flex flex-column flex-sm-row gap-3">
+                    <div class="d-flex flex-column flex-sm-row gap-2 gap-sm-2 p-2 pg-newsletter-box">
 
                         <div class="input-group input-group-lg flex-grow-1">
-                            <span class="input-group-text bg-white border-warning border-end-0 rounded-start-3 text-warning">
+                            <span class="input-group-text bg-transparent border-0 pg-gold-text">
                                 <i class="bi bi-envelope"></i>
                             </span>
                             <input
                                 type="email"
                                 name="email"
-                                class="form-control border-warning border-start-0 shadow-none rounded-end-3"
+                                class="form-control bg-transparent border-0 shadow-none ps-0"
                                 placeholder="Enter your email"
                                 aria-label="Email address"
                                 maxlength="191"
@@ -95,7 +131,7 @@
                             >
                         </div>
 
-                        <button class="btn btn-pn px-4 btn-lg rounded-3 px-4 flex-shrink-0" type="submit">
+                        <button class="btn pg-subscribe-btn btn-lg rounded-pill px-4 flex-shrink-0" type="submit">
                             Subscribe <i class="bi bi-arrow-right ms-1"></i>
                         </button>
                     </div>
@@ -118,154 +154,107 @@
     </div>
 </section>
 
-    <div class="container py-4 py-md-2">
+{{-- Main footer --}}
+<div class="pg-footer-main position-relative">
 
-        {{-- Logo --}}
-        <div class="mb-3">
-            <a href="{{ url('/') }}" class="d-inline-block">
-                <img
-                    src="{{ asset('images/logo-white.webp') }}"
-                    alt="PoojaGo"
-                    class="img-fluid"
-                    style="max-width: 330px;"
-                >
-            </a>
-        </div>
-
-        {{-- Description --}}
-        <p class="text-white-50 fs-6 lh-base mb-4 mx-auto"
-           style="max-width: 500px;">
-            A trusted spiritual platform connecting devotees
-            with authentic priests and sacred services.
-        </p>
-
-		{{-- Decorative Divider --}}
-		<div class="d-flex align-items-center justify-content-center gap-3 mb-4">
-
-		<span class="poojago-gold-line"></span>
-
-		<svg width="38" height="30" viewBox="0 0 60 40" fill="none"
-		xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
-		<g stroke="#C99A2E" stroke-width="1.5" stroke-linejoin="round">
-		<path d="M30 32 C17 24 16 12 30 3 C44 12 43 24 30 32Z" fill="#E8C66D"/>
-		<path d="M28 32 C15 32 7 24 10 15 C19 16 25 23 28 32Z" fill="#F4DEA1"/>
-		<path d="M32 32 C45 32 53 24 50 15 C41 16 35 23 32 32Z" fill="#F4DEA1"/>
-		<path d="M30 32 C20 28 14 29 8 34 C18 38 25 36 30 32Z"/>
-		<path d="M30 32 C40 28 46 29 52 34 C42 38 35 36 30 32Z"/>
-		<path d="M30 3 V32"/>
-		</g>
-		</svg>
-
-		<span class="poojago-gold-line"></span>
-
-		</div>
-
-        {{-- Footer Navigation --}}
-        <nav class="d-flex flex-wrap align-items-center
-                    justify-content-center gap-2 gap-md-3 mb-4"
-             aria-label="Footer navigation">
-
-            <a href="{{ url('/about-us') }}"
-               class="text-decoration-none text-light">
-                About Us
-            </a>
-
-            <span class="text-warning d-none d-sm-inline">|</span>
-
-            <a href="{{ route('pooja.index') }}"
-               class="text-decoration-none text-light">
-                Poojas
-            </a>
-
-            <span class="text-warning d-none d-sm-inline">|</span>
-
-            <a href="{{ route('priest.index') }}"
-               class="text-decoration-none text-light">
-                Priests
-            </a>
-
-            <span class="text-warning d-none d-sm-inline">|</span>
-
-            <a href="{{ url('/temples') }}"
-               class="text-decoration-none text-light">
-                Temples
-            </a>
-
-            <span class="text-warning d-none d-sm-inline">|</span>
-
-            <a href="{{ url('/contact') }}"
-               class="text-decoration-none text-light">
-                Contact
-            </a>
-
-        </nav>
-
-        {{-- Social Media --}}
-        <div class="d-flex align-items-center
-                    justify-content-center gap-4 mb-4">
-
-            <a href="#"
-               class="btn btn-outline-warning rounded-circle
-                      d-flex align-items-center justify-content-center
-                      p-0 poojago-social"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="Instagram">
-                <i class="bi bi-instagram fs-5 text-white"></i>
-            </a>
-
-            <a href="#"
-               class="btn btn-outline-warning rounded-circle
-                      d-flex align-items-center justify-content-center
-                      p-0 poojago-social"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="YouTube">
-                <i class="bi bi-youtube fs-5 text-white"></i>
-            </a>
-
-            <a href="#"
-               class="btn btn-outline-warning rounded-circle
-                      d-flex align-items-center justify-content-center
-                      p-0 poojago-social"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="Facebook">
-                <i class="bi bi-facebook fs-5 text-white"></i>
-            </a>
-
-        </div>
-
-        {{-- Bottom Divider --}}
-        <hr class="border-warning opacity-25 mx-auto mb-3"
-            style="max-width: 600px;">
-
-        {{-- Copyright --}}
-        <p class="text-white-50 small mb-0">
-            © {{ date('Y') }} PoojaGo. All rights reserved.
-        </p>
-
-        {{-- Legal Links --}}
-        <div class="d-flex flex-wrap justify-content-center
-                    gap-3 mt-3 small">
-
-            <a href="{{ route('privacy') }}"
-               class="text-white-50 text-decoration-none">
-                Privacy Policy
-            </a>
-
-            <a href="{{ route('terms') }}"
-               class="text-white-50 text-decoration-none">
-                Terms & Conditions
-            </a>
-
-            <a href="{{ route('refund') }}"
-               class="text-white-50 text-decoration-none">
-                Refund Policy
-            </a>
-
-        </div>
-
+    {{-- Lotus emblem sitting on the gold seam --}}
+    <div class="pg-footer-emblem" aria-hidden="true">
+        <svg width="34" height="26" viewBox="0 0 60 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#C99A2E" stroke-width="1.5" stroke-linejoin="round">
+                <path d="M30 32 C17 24 16 12 30 3 C44 12 43 24 30 32Z" fill="#E8C66D"/>
+                <path d="M28 32 C15 32 7 24 10 15 C19 16 25 23 28 32Z" fill="#F4DEA1"/>
+                <path d="M32 32 C45 32 53 24 50 15 C41 16 35 23 32 32Z" fill="#F4DEA1"/>
+                <path d="M30 32 C20 28 14 29 8 34 C18 38 25 36 30 32Z"/>
+                <path d="M30 32 C40 28 46 29 52 34 C42 38 35 36 30 32Z"/>
+                <path d="M30 3 V32"/>
+            </g>
+        </svg>
     </div>
+
+    <div class="position-absolute top-0 start-0 w-100 h-100 overflow-hidden pe-none" aria-hidden="true">
+        <svg class="pg-footer-watermark position-absolute" width="560" height="560"><use href="#pn-mandala"/></svg>
+    </div>
+
+    <div class="container position-relative pt-5 pb-4">
+        <div class="row g-4 g-lg-5 pt-3">
+
+            {{-- Brand --}}
+            <div class="col-12 col-lg-4 text-center text-lg-start">
+                <a href="{{ url('/') }}" class="d-inline-block mb-3">
+                    <img src="{{ asset('images/logo-white.webp') }}" alt="PoojaGo" class="img-fluid pg-footer-logo" loading="lazy">
+                </a>
+
+                <p class="pg-footer-muted mb-4 mx-auto mx-lg-0 pg-footer-about">
+                    A trusted spiritual platform connecting devotees
+                    with authentic priests and sacred services.
+                </p>
+
+                <ul class="list-unstyled d-flex flex-wrap justify-content-center justify-content-lg-start gap-2 mb-4 pg-footer-trust">
+                    <li><i class="bi bi-patch-check-fill"></i> Verified priests</li>
+                    <li><i class="bi bi-flower2"></i> Vedic rituals</li>
+                    <li><i class="bi bi-shield-lock-fill"></i> Secure payments</li>
+                </ul>
+
+                <div class="d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+                    @foreach ($pgFooterSocial as [$label, $icon, $href])
+                        <a href="{{ $href }}"
+                           class="pg-footer-social rounded-circle d-inline-flex align-items-center justify-content-center"
+                           target="_blank" rel="noopener noreferrer" aria-label="{{ $label }}" title="{{ $label }}">
+                            <i class="bi {{ $icon }}"></i>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Link columns --}}
+            @foreach ($pgFooterColumns as $heading => $links)
+                <nav class="{{ $loop->last ? 'col-12 col-md-4 col-lg-3' : 'col-6 col-md-4 col-lg-2' }}{{ $loop->first ? ' offset-lg-1' : '' }}"
+                     aria-label="Footer {{ strtolower($heading) }}">
+                    <h3 class="pg-footer-heading">{{ $heading }}</h3>
+                    <ul class="list-unstyled mb-0 pg-footer-links {{ $loop->last ? 'pg-footer-links--split' : '' }}">
+                        @foreach ($links as [$label, $href])
+                            <li><a href="{{ $href }}">{{ $label }}</a></li>
+                        @endforeach
+                    </ul>
+
+                    @if ($loop->last && $pgFooterContact)
+                        <ul class="list-unstyled mt-3 mb-0 pg-footer-contact">
+                            @isset($pgFooterContact['phone'])
+                                <li><i class="bi bi-telephone"></i><a href="tel:{{ preg_replace('/[^0-9+]/', '', $pgFooterContact['phone']) }}">{{ $pgFooterContact['phone'] }}</a></li>
+                            @endisset
+                            @isset($pgFooterContact['email'])
+                                <li><i class="bi bi-envelope"></i><a href="mailto:{{ $pgFooterContact['email'] }}">{{ $pgFooterContact['email'] }}</a></li>
+                            @endisset
+                            @isset($pgFooterContact['hours'])
+                                <li><i class="bi bi-clock"></i><span>{{ $pgFooterContact['hours'] }}</span></li>
+                            @endisset
+                        </ul>
+                    @endif
+                </nav>
+            @endforeach
+
+        </div>
+    </div>
+
+    {{-- Bottom bar --}}
+    <div class="pg-footer-bottom position-relative">
+        <div class="container d-flex flex-column flex-lg-row align-items-center justify-content-between gap-2 gap-lg-3 py-3 text-center text-lg-start">
+            <p class="mb-0 small pg-footer-muted">
+                &copy; {{ date('Y') }} PoojaGo. All rights reserved.
+            </p>
+
+            <nav class="d-flex flex-wrap justify-content-center gap-2 gap-md-3 small pg-footer-legal" aria-label="Legal">
+                @foreach ($pgFooterLegal as [$label, $href])
+                    <a href="{{ $href }}">{{ $label }}</a>
+                @endforeach
+            </nav>
+
+            <a href="#" class="pg-footer-top small d-inline-flex align-items-center gap-1"
+               onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;">
+                Back to top <i class="bi bi-arrow-up-short fs-5"></i>
+            </a>
+        </div>
+    </div>
+</div>
 
 </footer>

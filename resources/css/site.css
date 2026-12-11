@@ -395,25 +395,6 @@ iframe {
     }
 }
 
-/*  PoojaGo Footer  */
-.poojago-footer {
-    background: linear-gradient(
-        135deg,
-        #450805 0%,
-        #650f09 50%,
-        #450805 100%
-    );
-}
-.poojago-gold-line {
-    width: 85px;
-    height: 1px;
-    background-color: #d4a54c;
-}
-
-.poojago-social {
-    width: 46px;
-    height: 46px;
-}
 /* PoojaGo Header */
 .poojago-header-bg {
     background-color: #5f1b12;
