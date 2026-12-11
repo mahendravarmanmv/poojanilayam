@@ -566,8 +566,8 @@
     position: relative;
     overflow: hidden;
     background: #fdf1de url("/images/store-hero.webp") right center / cover no-repeat;
-    padding: 4rem 0 3.25rem;
-    min-height: 440px;
+    padding: 2rem 0 2rem;
+    min-height: 340px;
     display: flex;
     align-items: center;
 }
@@ -585,7 +585,7 @@
     display: inline-flex;
     align-items: center;
     gap: .6rem;
-    margin-bottom: .9rem;
+    margin-bottom: .6rem;
     color: var(--pg-gold-600);
     font-size: .85rem;
     font-weight: 700;
@@ -598,12 +598,12 @@
     margin-bottom: 1rem;
     font-family: var(--st-serif);
     font-weight: 700;
-    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+    font-size: clamp(2rem, 3.6vw, 2.9rem);
     line-height: 1.1;
     color: var(--pg-maroon-800);
 }
 
-.st-banner-text { max-width: 30rem; margin-bottom: 1.75rem; font-size: 1.08rem; line-height: 1.6; color: #5f5049; }
+.st-banner-text { max-width: 30rem; margin-bottom: 1.35rem; font-size: 1.08rem; line-height: 1.6; color: #5f5049; }
 
 .st-banner-cta {
     position: relative;
@@ -635,7 +635,7 @@
 .st-banner-cta:hover::before { animation: st-shine .8s ease; }
 .st-banner-cta:hover i { transform: translateX(5px); }
 
-.st-banner-trust { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2.25rem 0 0; padding: 0; list-style: none; }
+.st-banner-trust { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
 .st-banner-trust li {
     display: flex;
     align-items: center;
@@ -905,13 +905,13 @@
 }
 
 @media (max-width: 991.98px) {
-    .st-banner { min-height: 380px; padding: 3rem 0 2.5rem; }
+    .st-banner { min-height: 320px; padding: 2rem 0 1.75rem; }
     .st-banner-inner { max-width: 56%; }
     .st-cat-row { justify-content: flex-start; }
 }
 
 @media (max-width: 767.98px) {
-    .st-banner { min-height: 0; padding: 2rem 0 1.75rem; background-size: auto 100%; background-position: 70% center; }
+    .st-banner { min-height: 0; padding: 1.5rem 0 1.4rem; background-size: auto 100%; background-position: 70% center; }
     .st-banner::before {
         content: "";
         position: absolute;
