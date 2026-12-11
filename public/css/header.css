@@ -1,0 +1,182 @@
+/* PoojaGo header: layout comes from Bootstrap 5 classes; this file only adds the brand colours and motion. */
+:root {
+    --pg-maroon-900: #2e0704;
+    --pg-maroon-800: #4a0d08;
+    --pg-maroon-700: #6a160e;
+    --pg-gold-200: #f8e3ad;
+    --pg-gold-400: #e9c46a;
+    --pg-gold-600: #c8962e;
+    --pg-cream: #fbf1dc;
+}
+
+/* Top strip */
+.pg-topbar {
+    background: linear-gradient(90deg, #1f0402, var(--pg-maroon-800) 50%, #1f0402);
+    color: var(--pg-gold-200);
+    font-size: .78rem;
+    letter-spacing: .02em;
+}
+.pg-topbar i { color: var(--pg-gold-400); }
+
+/* Bar */
+.pg-header {
+    background:
+        radial-gradient(ellipse 60% 140% at 50% -40%, rgba(233, 196, 106, .18), transparent 70%),
+        linear-gradient(100deg, var(--pg-maroon-900) 0%, var(--pg-maroon-700) 50%, var(--pg-maroon-900) 100%);
+    transition: box-shadow .3s ease;
+}
+.pg-header::after { /* thin gold hairline */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--pg-gold-400), transparent);
+    opacity: .7;
+}
+.pg-header.is-scrolled { box-shadow: 0 10px 30px -12px rgba(20, 2, 0, .75); }
+
+.pg-logo { height: 66px; transition: height .3s ease, filter .3s ease; }
+.pg-header.is-scrolled .pg-logo { height: 54px; }
+.navbar-brand:hover .pg-logo { filter: drop-shadow(0 0 10px rgba(233, 196, 106, .45)); }
+@media (max-width: 575.98px) {
+    .pg-logo, .pg-header.is-scrolled .pg-logo { height: 50px; }
+}
+
+/* Desktop links: gold underline grows from the centre */
+.pg-nav-link {
+    color: rgba(251, 241, 220, .86) !important;
+    font-weight: 500;
+    letter-spacing: .02em;
+    transition: color .25s ease, transform .25s ease;
+}
+.pg-nav-link::after {
+    content: "";
+    position: absolute;
+    left: 50%; bottom: 1.1rem;
+    width: 0; height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--pg-gold-600), var(--pg-gold-200), var(--pg-gold-600));
+    transform: translateX(-50%);
+    transition: width .3s ease;
+}
+.pg-nav-link:hover,
+.pg-nav-link:focus-visible,
+.pg-nav-link.active {
+    color: var(--pg-gold-400) !important;
+}
+.pg-nav-link:hover { transform: translateY(-1px); }
+.pg-nav-link:hover::after,
+.pg-nav-link:focus-visible::after,
+.pg-nav-link.active::after { width: 60%; }
+
+/* Round icon buttons */
+.pg-icon-btn {
+    width: 42px; height: 42px;
+    color: var(--pg-cream);
+    border: 1px solid rgba(233, 196, 106, .35);
+    background: rgba(255, 255, 255, .04);
+    font-size: 1.1rem;
+    transition: all .25s ease;
+}
+.pg-icon-btn:hover,
+.pg-icon-btn:focus-visible {
+    color: var(--pg-maroon-900);
+    background: var(--pg-gold-400);
+    border-color: var(--pg-gold-400);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px -6px rgba(233, 196, 106, .7);
+}
+.pg-icon-btn:hover i { animation: pg-wiggle .5s ease; }
+@keyframes pg-wiggle {
+    30% { transform: rotate(-12deg); }
+    60% { transform: rotate(8deg); }
+}
+
+.pg-badge {
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600));
+    color: var(--pg-maroon-900);
+    font-size: .68rem;
+    border: 2px solid var(--pg-maroon-800);
+}
+
+.pg-divider {
+    width: 1px; height: 28px;
+    background: rgba(233, 196, 106, .3);
+}
+
+/* Login: gold pill with a light sweep on hover */
+.pg-login-btn {
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    border: 0;
+    box-shadow: 0 6px 18px -8px rgba(233, 196, 106, .8);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+.pg-login-btn::before {
+    content: "";
+    position: absolute;
+    top: 0; left: -75%;
+    width: 50%; height: 100%;
+    background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .7), transparent);
+    transform: skewX(-20deg);
+}
+.pg-login-btn:hover,
+.pg-login-btn:focus-visible {
+    color: var(--pg-maroon-900);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(233, 196, 106, .95);
+}
+.pg-login-btn:hover::before { left: 130%; transition: left .7s ease; }
+
+/* Signed-in account pill */
+.pg-account-btn {
+    color: var(--pg-cream);
+    border: 1px solid rgba(233, 196, 106, .4);
+    background: rgba(255, 255, 255, .05);
+    transition: all .25s ease;
+}
+.pg-account-btn:hover,
+.pg-account-btn.show {
+    color: var(--pg-gold-200);
+    background: rgba(233, 196, 106, .12);
+    border-color: var(--pg-gold-400);
+}
+.pg-avatar {
+    width: 32px; height: 32px;
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600));
+}
+.pg-avatar-lg { width: 46px; height: 46px; font-size: 1.15rem; }
+.pg-dropdown { min-width: 230px; }
+.pg-dropdown .dropdown-item { transition: background-color .2s ease, padding-left .2s ease; }
+.pg-dropdown .dropdown-item:hover { background: var(--pg-cream); padding-left: 1.25rem; }
+
+/* Mobile menu */
+.pg-offcanvas-head {
+    background: linear-gradient(120deg, var(--pg-maroon-900), var(--pg-maroon-700));
+    border-bottom: 1px solid rgba(233, 196, 106, .45);
+}
+.pg-m-link { background: #fff; transition: transform .2s ease, box-shadow .2s ease; }
+.pg-m-link:hover { transform: translateX(4px); box-shadow: 0 6px 16px -10px rgba(74, 13, 8, .5); }
+.pg-m-icon {
+    width: 42px; height: 42px;
+    color: var(--pg-maroon-700);
+    background: var(--pg-cream);
+    border: 1px solid rgba(200, 150, 46, .35);
+    font-size: 1.1rem;
+}
+.pg-m-chevron { transition: transform .2s ease; }
+.pg-m-link:hover .pg-m-chevron { transform: translateX(3px); }
+.pg-m-link.active {
+    color: #fff;
+    background: linear-gradient(120deg, var(--pg-maroon-800), var(--pg-maroon-700));
+}
+.pg-m-link.active .text-secondary { color: rgba(248, 227, 173, .8) !important; }
+.pg-m-link.active .pg-m-icon { color: var(--pg-maroon-900); background: var(--pg-gold-400); border-color: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-header *, .pg-header *::before, .pg-header *::after { transition: none !important; animation: none !important; }
+}
+
+.pg-offcanvas .offcanvas-body { background: #fdf8ee; }
+.pg-badge { top: -3px; right: -6px; }

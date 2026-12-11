@@ -1,395 +1,214 @@
-<header class="sticky-top">
+@php
+$headerCartCount = 0;
 
-    @php
-    $headerCartCount = 0;
-
-    if (auth()->check()) {
+if (auth()->check()) {
     $headerCartCount = (int) (
-    \App\Models\Cart::query()
-    ->where('user_id', auth()->id())
-    ->where('status', 'active')
-    ->withSum('items as total_quantity', 'quantity')
-    ->value('total_quantity') ?? 0
+        \App\Models\Cart::query()
+            ->where('user_id', auth()->id())
+            ->where('status', 'active')
+            ->withSum('items as total_quantity', 'quantity')
+            ->value('total_quantity') ?? 0
     );
-    }
-    @endphp
+}
 
+$headerMenu = [
+    ['icon' => 'bi-house-door', 'name' => 'Home', 'route' => 'home', 'active' => 'home', 'hint' => 'Welcome to PoojaGo'],
+    ['icon' => 'bi-flower1', 'name' => 'Poojas', 'route' => 'pooja.index', 'active' => 'pooja.*', 'hint' => 'Book sacred rituals'],
+    ['icon' => 'bi-person-badge', 'name' => 'Priests', 'route' => 'priest.index', 'active' => 'priest.*', 'hint' => 'Verified pandits near you'],
+    ['icon' => 'bi-stars', 'name' => 'Astrology', 'route' => 'astrology.index', 'active' => 'astrology.*', 'hint' => 'Talk to expert astrologers'],
+    ['icon' => 'bi-bag-heart', 'name' => 'Store', 'route' => 'store.index', 'active' => 'store.*', 'hint' => 'Pooja samagri & more'],
+    ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions'],
+];
 
-    {{-- Main Navigation --}}
-    <nav class="navbar navbar-expand-xl poojago-header-bg border-bottom border-warning border-opacity-25 py-0">
+$headerUserName = auth()->check() ? (auth()->user()->name ?: 'Devotee') : null;
+$headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserName), 0, 1)) : null;
+@endphp
 
-        <div class="container py-0">
+{{-- Slim trust strip (desktop only, scrolls away) --}}
+<div class="pg-topbar d-none d-lg-block small">
+    <div class="container d-flex justify-content-between align-items-center py-1">
+        <div class="d-flex align-items-center gap-4">
+            <span><i class="bi bi-patch-check-fill me-1"></i>Verified priests</span>
+            <span><i class="bi bi-flower2 me-1"></i>Authentic Vedic rituals</span>
+            <span><i class="bi bi-shield-lock-fill me-1"></i>Secure payments</span>
+        </div>
+        <span class="fst-italic opacity-75">Your Divine Pooja Partner</span>
+    </div>
+</div>
 
+<header class="pg-header sticky-top" id="pgHeader">
+
+    <nav class="navbar navbar-expand-xl py-0" aria-label="Main navigation">
+        <div class="container">
 
             {{-- Brand --}}
-            <a
-                href="{{ route('home') }}"
-                class="navbar-brand d-flex align-items-center">
-
-                <img
-                    src="{{ asset('images/logo-white.webp') }}"
-                    alt="Pooja Go"
-                    class="img-fluid pn-brand-logo">
-
+            <a href="{{ route('home') }}" class="navbar-brand d-flex align-items-center py-1 me-xl-4">
+                <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid pn-brand-logo pg-logo">
             </a>
 
-
-            {{-- Mobile Actions --}}
-            <div
-                class="d-flex
-                       align-items-center
-                       gap-1
-                       ms-auto
-                       d-xl-none">
-
-                <a
-                    href="{{ route('search') }}"
-                    class="btn btn-sm text-pn-brown">
-                    <i class="bi bi-search fs-4"></i>
+            {{-- Mobile actions --}}
+            <div class="d-flex align-items-center gap-2 ms-auto d-xl-none">
+                <a href="{{ route('search') }}" class="pg-icon-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-label="Search">
+                    <i class="bi bi-search"></i>
                 </a>
-
-                <a
-                    href="{{ route('store.cart') }}"
-                    class="btn btn-sm text-pn-brown">
-
-                    <span class="position-relative d-inline-block">
-                        <i class="bi bi-cart fs-4"></i>
-
-                        <span
-                            data-cart-count
-                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
-                            {{ $headerCartCount }}
-                        </span>
-                    </span>
-
+                <a href="{{ route('store.cart') }}" class="pg-icon-btn rounded-circle d-inline-flex align-items-center justify-content-center position-relative" aria-label="Cart">
+                    <i class="bi bi-bag"></i>
+                    <span data-cart-count class="pg-badge position-absolute badge rounded-pill">{{ $headerCartCount }}</span>
                 </a>
-
-                <button
-                    class="navbar-toggler
-                           border-0
-                           shadow-none"
-                    type="button"
-                    data-bs-toggle="offcanvas"
-                    data-bs-target="#mobileMenu">
-
-                    <i
-                        class="bi bi-list
-                               fs-2
-                               text-white"></i>
-
+                <button class="pg-icon-btn pg-toggler rounded-circle d-inline-flex align-items-center justify-content-center"
+                    type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="Open menu">
+                    <i class="bi bi-list fs-4"></i>
                 </button>
-
             </div>
 
-
-            {{-- Desktop Navigation --}}
+            {{-- Desktop navigation --}}
             <div class="collapse navbar-collapse">
-
-                <ul
-                    class="navbar-nav
-                           mx-auto
-                           align-items-xl-center
-                           gap-xl-1">
-
+                <ul class="navbar-nav mx-auto align-items-xl-center gap-xl-1">
+                    @foreach($headerMenu as $item)
+                    @php $isActive = request()->routeIs($item['active']); @endphp
                     <li class="nav-item">
-
-                        <a
-                            href="{{ route('home') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   {{ request()->routeIs('home') ? 'fw-semibold text-pn-primary' : 'text-pn-brown' }}">
-                            Home
-                        </a>
-
-                    </li>
-
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ route('pooja.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   text-pn-brown">
-                            Poojas
-                        </a>
-
-                    </li>
-
-
-                    {{-- <li class="nav-item dropdown">
-
-                        <a
-                            href="{{ route('pooja.index') }}"
-                    class="nav-link
-                    dropdown-toggle
-                    px-xl-3
-                    text-pn-brown"
-                    id="poojasDropdown"
-                    role="button"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                    Poojas
-                    </a>
-
-                    <ul
-                        class="dropdown-menu
-               border-0
-               shadow-sm
-               rounded-3"
-                        aria-labelledby="poojasDropdown">
-
-                        <li>
-                            <a
-                                href="{{ route('pooja.index') }}"
-                                class="dropdown-item py-2">
-                                Popular Poojas
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="{{ route('pooja.categories') }}"
-                                class="dropdown-item py-2">
-                                Pooja Categories
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="{{ route('pooja.index') }}"
-                                class="dropdown-item py-2">
-                                Temple Poojas
-                            </a>
-                        </li>
-
-                    </ul>
-
-                    </li> --}}
-
-
-                    {{-- <li class="nav-item">
-
-                        <a
-                            href="{{ route('temple.index') }}"
-                    class="nav-link
-                    px-xl-3
-                    text-pn-brown">
-                    Temples
-                    </a>
-
-                    </li> --}}
-
-
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ route('priest.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   text-pn-brown">
-                            Priests
-                        </a>
-
-                    </li>
-
-
-                    {{-- <li class="nav-item">
-
-                        <a
-                            href="{{ route('digital-pooja.index') }}"
-                    class="nav-link
-                    px-xl-3
-                    text-pn-brown">
-                    Digital Pooja
-                    </a>
-
-                    </li> --}}
-
-
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ route('astrology.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   text-pn-brown">
-                            Astrology
-                        </a>
-
-                    </li>
-
-
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ route('store.index') }}"
-                            class="nav-link
-                                   px-xl-3
-                                   {{ request()->routeIs('store.*') ? 'fw-semibold text-pn-primary' : 'text-pn-brown' }}">
-                            Store
-                        </a>
-
-                    </li>
-
-
-                    <li class="nav-item">
-                        <a href="{{ route('donation.index') }}"
-                            class="nav-link px-xl-3 text-pn-brown">
-                            Donations
+                        <a href="{{ route($item['route']) }}"
+                            class="nav-link pg-nav-link position-relative px-xl-3 py-4 {{ $isActive ? 'active' : '' }}"
+                            @if($isActive) aria-current="page" @endif>
+                            {{ $item['name'] }}
                         </a>
                     </li>
-
-
+                    @endforeach
                 </ul>
 
-
-                {{-- Desktop Actions --}}
-                <div class="d-none  d-xl-flex align-items-center gap-1">
-
-                    <a href="{{ route('search') }}" class="text-pn-brown fs-5 me-2" aria-label="Search">
-                        <i class="bi bi-search fs-4"></i>
+                {{-- Desktop actions --}}
+                <div class="d-none d-xl-flex align-items-center gap-2">
+                    <a href="{{ route('search') }}" class="pg-icon-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-label="Search" title="Search">
+                        <i class="bi bi-search"></i>
                     </a>
 
-                    <a href="{{ route('store.cart') }}" class="btn btn-sm text-pn-brown">
-
-                        <span class="position-relative d-inline-block">
-                            <i class="bi bi-cart fs-4"></i>
-
-                            <span
-                                data-cart-count
-                                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-pn-primary">
-                                {{ $headerCartCount }}
-                            </span>
-                        </span>
-
+                    <a href="{{ route('store.cart') }}" class="pg-icon-btn rounded-circle d-inline-flex align-items-center justify-content-center position-relative" aria-label="Cart" title="Cart">
+                        <i class="bi bi-bag"></i>
+                        <span data-cart-count class="pg-badge position-absolute badge rounded-pill">{{ $headerCartCount }}</span>
                     </a>
 
+                    <span class="pg-divider mx-2"></span>
 
                     @auth
-                    <a
-                        href="{{ route('dashboard.index') }}"
-                        class="btn btn-pn
-                                   ms-2
-                                   px-4">
-                        Dashboard
-                    </a>
-
-                    <form method="POST" action="{{ route('auth.logout') }}" class="d-inline">
-                        @csrf
-                        <button type="submit" class="btn btn-pn ms-1 px-4">
-                            Logout
+                    <div class="dropdown">
+                        <button class="btn pg-account-btn rounded-pill d-flex align-items-center gap-2 ps-1 pe-3 py-1 dropdown-toggle"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="pg-avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold">{{ $headerUserInitial }}</span>
+                            <span class="text-truncate" style="max-width: 110px;">{{ \Illuminate\Support\Str::words($headerUserName, 1, '') }}</span>
                         </button>
-                    </form>
+                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-2 mt-2 pg-dropdown">
+                            <li class="px-3 py-2 small text-secondary">Namaste, <span class="fw-semibold text-dark">{{ $headerUserName }}</span></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.index') }}"><i class="bi bi-grid me-2"></i>Dashboard</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.bookings') }}"><i class="bi bi-calendar2-check me-2"></i>My Bookings</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.orders') }}"><i class="bi bi-box-seam me-2"></i>My Orders</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ route('auth.logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item rounded-3 py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
                     @else
-                    <a href="{{ route('auth.login') }}" class="btn warm-cream-background text-pn-red fw-semibold ms-2 px-4">
-                        Login
+                    <a href="{{ route('auth.login') }}" class="btn pg-login-btn rounded-pill fw-semibold px-4 py-2 position-relative overflow-hidden">
+                        <i class="bi bi-person-circle me-1"></i> Login
                     </a>
                     @endauth
-
                 </div>
-
             </div>
 
         </div>
-
     </nav>
 
+    {{-- Mobile menu --}}
+    <div class="offcanvas offcanvas-end pn-mobile-menu pg-offcanvas border-0" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
 
-    {{-- Mobile Menu --}}
-    <div
-        class="offcanvas
-               offcanvas-end
-               pn-mobile-menu"
-        tabindex="-1"
-        id="mobileMenu">
-
-        <div class="offcanvas-header border-bottom">
-
-            <h5
-                class="offcanvas-title
-                       font-serif
-                       fw-bold
-                       text-pn-primary">
-                Pooja Go
-            </h5>
-
-            <button
-                type="button"
-                class="btn-close"
-                data-bs-dismiss="offcanvas"
-                aria-label="Close menu"></button>
-
+        <div class="offcanvas-header pg-offcanvas-head text-white py-3">
+            <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid" style="height: 52px;" id="mobileMenuLabel">
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
         </div>
 
+        <div class="offcanvas-body d-flex flex-column p-0">
 
-        <div class="offcanvas-body bg-pn-cream">
+            {{-- Account card --}}
+            <div class="p-3">
+                @auth
+                <div class="d-flex align-items-center gap-3 bg-white rounded-4 shadow-sm p-3">
+                    <span class="pg-avatar pg-avatar-lg rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0">{{ $headerUserInitial }}</span>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="small text-secondary">Namaste</div>
+                        <div class="fw-semibold text-truncate">{{ $headerUserName }}</div>
+                    </div>
+                    <a href="{{ route('dashboard.index') }}" class="btn btn-sm btn-pn rounded-pill px-3">Dashboard</a>
+                </div>
+                @else
+                <div class="bg-white rounded-4 shadow-sm p-3 text-center">
+                    <div class="fw-semibold mb-1">Namaste <span aria-hidden="true">🙏</span></div>
+                    <div class="small text-secondary mb-3">Sign in to book poojas and track your orders</div>
+                    <a href="{{ route('auth.login') }}" class="btn btn-pn w-100 rounded-pill py-2">Login / Register</a>
+                </div>
+                @endauth
+            </div>
 
-            @auth
-            <a
-                href="{{ route('dashboard.index') }}"
-                class="btn btn-pn-outline
-                           w-100
-                           mb-2">
-                Dashboard
-            </a>
-            <form method="POST" action="{{ route('auth.logout') }}" class="mb-4">
-                @csrf
-                <button type="submit" class="btn btn-pn w-100">
-                    Logout
-                </button>
-            </form>
-            @else
-            <a
-                href="{{ route('auth.login') }}"
-                class="btn btn-pn
-                           w-100
-                           mb-4">
-                Login / Register
-            </a>
-            @endauth
+            {{-- Menu --}}
+            <nav class="px-3 flex-grow-1" aria-label="Mobile navigation">
+                <div class="small text-uppercase fw-semibold text-pn-gold px-2 mb-2" style="letter-spacing: .12em;">Explore</div>
+                <div class="list-group gap-2">
+                    @foreach($headerMenu as $item)
+                    @php $isActive = request()->routeIs($item['active']); @endphp
+                    <a href="{{ route($item['route']) }}"
+                        class="list-group-item list-group-item-action pg-m-link border-0 rounded-4 d-flex align-items-center gap-3 py-2 px-2 {{ $isActive ? 'active' : '' }}"
+                        @if($isActive) aria-current="page" @endif>
+                        <span class="pg-m-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
+                            <i class="bi {{ $item['icon'] }}"></i>
+                        </span>
+                        <span class="flex-grow-1 lh-sm">
+                            <span class="d-block fw-semibold">{{ $item['name'] }}</span>
+                            <span class="d-block small text-secondary">{{ $item['hint'] }}</span>
+                        </span>
+                        <i class="bi bi-chevron-right pg-m-chevron text-secondary"></i>
+                    </a>
+                    @endforeach
+                </div>
 
+                @auth
+                <div class="small text-uppercase fw-semibold text-pn-gold px-2 mt-4 mb-2" style="letter-spacing: .12em;">My Account</div>
+                <div class="row g-2">
+                    <div class="col-6"><a href="{{ route('dashboard.bookings') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-calendar2-check d-block fs-5 text-pn-primary"></i>Bookings</a></div>
+                    <div class="col-6"><a href="{{ route('dashboard.orders') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-box-seam d-block fs-5 text-pn-primary"></i>Orders</a></div>
+                </div>
+                @endauth
+            </nav>
 
-            <div class="list-group list-group-flush">
-
-                @foreach([
-                ['icon'=>'bi-house', 'name'=>'Home', 'route'=>'home'],
-                ['icon'=>'bi-flower1', 'name'=>'Poojas', 'route'=>'pooja.index'],
-                ['icon'=>'bi-person', 'name'=>'Priests', 'route'=>'priest.index'],
-                ['icon'=>'bi-stars', 'name'=>'Astrology', 'route'=>'astrology.index'],
-                ['icon'=>'bi-shop', 'name'=>'Online Store', 'route'=>'store.index'],
-                ['icon'=>'bi-heart', 'name'=>'Donations', 'route'=>'donation.index']
-
-                ] as $item)
-
-                <a
-                    href="{{ route($item['route']) }}"
-                    class="list-group-item
-                               list-group-item-action
-                               bg-transparent
-                               border-0
-                               border-bottom
-                               py-3">
-
-                    <i
-                        class="bi {{ $item['icon'] }}
-                                   text-pn-primary
-                                   me-3"></i>
-
-                    {{ $item['name'] }}
-
-                    <i
-                        class="bi bi-chevron-right
-                                   float-end
-                                   text-secondary"></i>
-
-                </a>
-
-                @endforeach
-
+            {{-- Footer --}}
+            <div class="p-3 mt-3 border-top">
+                @auth
+                <form method="POST" action="{{ route('auth.logout') }}" class="mb-3">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger w-100 rounded-pill"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+                </form>
+                @endauth
+                <div class="d-flex justify-content-center gap-3 small text-secondary">
+                    <span><i class="bi bi-patch-check-fill text-pn-gold me-1"></i>Verified</span>
+                    <span><i class="bi bi-shield-lock-fill text-pn-gold me-1"></i>Secure</span>
+                    <span><i class="bi bi-headset text-pn-gold me-1"></i>Support</span>
+                </div>
             </div>
 
         </div>
-
     </div>
 
 </header>
+
+<script>
+    (() => {
+        const header = document.getElementById('pgHeader');
+        if (!header) return;
+        const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    })();
+</script>
