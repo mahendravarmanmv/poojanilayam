@@ -769,8 +769,7 @@ public function success(string $slug)
         string $status
     ) {
         // The unique slug, so the redirect lands on the priest's clean address.
-        $slug = $booking->pujariProfile->slug
-            ?: $booking->pujariProfile->pujari_number;
+        $slug = $booking->pujariProfile->public_slug;
 
         $route = $status === 'success'
             ? 'priest.booking.success'

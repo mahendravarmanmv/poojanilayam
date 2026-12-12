@@ -22,8 +22,7 @@
 
     $priestName = $priestBooking->pujariProfile->display_name ?? 'Priest';
 
-    $priestSlug = $priestBooking->pujariProfile->slug
-        ?: $priestBooking->pujariProfile->pujari_number;
+    $priestSlug = $priestBooking->pujariProfile->public_slug;
 
     $booking = [
         'booking_id' => $priestBooking->booking_number,

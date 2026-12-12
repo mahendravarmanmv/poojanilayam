@@ -298,3 +298,15 @@ it('finds the priest when a review is posted to the slug address', function () {
         ->post(route('priest.reviews.store', ['slug' => $priest->slug]), ['booking_id' => 1, 'rating' => 5])
         ->assertRedirect();
 });
+
+it('never breaks priest links when a priest has no slug yet', function () {
+    $tag = 'Zn' . Str::lower(Str::random(6));
+    $priest = testPriest($tag);
+    DB::table('pujari_profiles')->where('id', $priest->id)->update(['slug' => null]);
+
+    $this->get(route('priest.index', ['search' => $tag]))->assertOk()
+        ->assertSee('href="' . route('priest.book', ['slug' => $priest->pujari_number]) . '"', false);
+    $this->get(route('home'))->assertOk();
+    $this->get(route('priest.show', ['slug' => $priest->pujari_number]))->assertOk()->assertSee($priest->display_name);
+    $this->get(route('priest.book', ['slug' => $priest->pujari_number]))->assertOk();
+});

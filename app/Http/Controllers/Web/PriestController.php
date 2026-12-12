@@ -329,7 +329,7 @@ class PriestController extends Controller
         return view('frontend.priests.poojas', [
             'priest' => [
                 'name' => $priest->display_name,
-                'slug' => $priest->slug,
+                'slug' => $priest->public_slug,
                 'specialization' => $priest->experiences->pluck('title')->filter()->first() ?? 'Not specified',
                 'rating' => '—',
                 'reviews' => '—',
@@ -436,7 +436,7 @@ private function mapCard(PujariProfile $priest): array
 
         'id' => $priest->id,
 
-        'slug' => $priest->slug,
+        'slug' => $priest->public_slug,
 
         'search_text' => mb_strtolower($searchText),
     ];

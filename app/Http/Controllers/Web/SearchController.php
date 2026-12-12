@@ -160,7 +160,7 @@ class SearchController extends Controller
                     'bi-person-badge',
                     $item->display_name,
                     $item->bio ?: ($item->experiences->pluck('title')->filter()->first() ?: 'Pooja priest profile'),
-                    route('priest.show', ['slug' => $item->slug ?: $item->pujari_number]),
+                    route('priest.show', ['slug' => $item->public_slug]),
                     null,
                     $item->created_at,
                     $keyword

@@ -123,7 +123,7 @@ class HomeController extends Controller
                         ->values()
                         ->all(),
                     // Same slug PriestController uses for priest.show.
-                    'slug' => $priest->slug,
+                    'slug' => $priest->public_slug,
                     'image' => $profile?->profile_photo,
                 ];
             })

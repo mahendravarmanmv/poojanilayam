@@ -382,7 +382,7 @@ class PoojaController extends Controller
             'experience' => $priestProfile->experience_years ? $priestProfile->experience_years . '+ Years' : 'Experience not specified',
             'speciality' => 'Vedic Rituals',
             'rating' => '—',
-            'slug' => $priestProfile->slug ?: $priestProfile->pujari_number,
+            'slug' => $priestProfile->public_slug,
         ] : null;
 		
 		$pricing = $this->pricingData($pooja);
