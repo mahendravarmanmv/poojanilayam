@@ -47,19 +47,13 @@ class PriestBookingController extends Controller
         ]);
 
         // Use the same public visibility rules as PriestController.
-        $priest = PujariProfile::query()
-            ->where('is_active', true)
-            ->where('profile_status', '!=', 'incomplete')
-            ->where('verification_status', 'approved')
-            ->where(function ($query) use ($slug) {
-                $query->where('display_name', $slug)
-                    ->orWhere('pujari_number', $slug)
-                    ->orWhereRaw(
-                        "LOWER(REPLACE(display_name, ' ', '-')) = ?",
-                        [strtolower($slug)]
-                    );
-            })
-            ->firstOrFail();
+        $priest = PujariProfile::findBySlugOrLegacy(
+            PujariProfile::query()
+                ->where('is_active', true)
+                ->where('profile_status', '!=', 'incomplete')
+                ->where('verification_status', 'approved'),
+            $slug
+        ) ?? abort(404);
 
         // Always read service price and duration from the database.
         $service = PujariService::query()
@@ -759,10 +753,8 @@ public function success(string $slug)
         abort(404);
     }
 
-    $actualSlug = $booking->pujariProfile->pujari_number
-        ?: Str::slug($booking->pujariProfile->display_name);
-
-    if ($actualSlug !== $slug) {
+    // Pages opened before the slug change used the priest number; accept both.
+    if (! in_array($slug, array_filter([$booking->pujariProfile->slug, $booking->pujariProfile->pujari_number]), true)) {
         abort(404);
     }
 
@@ -776,9 +768,9 @@ public function success(string $slug)
         PriestBooking $booking,
         string $status
     ) {
-        // Prefer the stable priest number to avoid duplicate-name slug collisions.
-        $slug = $booking->pujariProfile->pujari_number
-            ?: Str::slug($booking->pujariProfile->display_name);
+        // The unique slug, so the redirect lands on the priest's clean address.
+        $slug = $booking->pujariProfile->slug
+            ?: $booking->pujariProfile->pujari_number;
 
         $route = $status === 'success'
             ? 'priest.booking.success'

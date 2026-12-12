@@ -10,6 +10,7 @@ use App\Models\PujariProfile;
 use App\Models\Review;
 use App\Models\PriestWishlistItem;
 use App\Services\Priests\PriestsPageContent;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -176,9 +177,13 @@ class PriestController extends Controller
     ]);
 }
 
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         $priest = $this->findPublicPriest($slug);
+
+        if ($redirect = $this->redirectToCanonical($priest, $slug, 'priest.show')) {
+            return $redirect;
+        }
 
         $mappedPriest = $this->mapProfile($priest);
 
@@ -231,9 +236,13 @@ class PriestController extends Controller
     }
 
     
-	public function book(string $slug): View
+	public function book(string $slug): View|RedirectResponse
 	{
 		$priest = $this->findPublicPriest($slug);
+
+		if ($redirect = $this->redirectToCanonical($priest, $slug, 'priest.book')) {
+			return $redirect;
+		}
 		$mappedPriest = $this->mapProfile($priest);
 
 		$services = $priest->services()
@@ -307,15 +316,20 @@ class PriestController extends Controller
 	}
 
 
-    public function poojas(string $slug): View
+    public function poojas(string $slug): View|RedirectResponse
     {
         $priest = $this->findPublicPriest($slug);
+
+        if ($redirect = $this->redirectToCanonical($priest, $slug, 'priest.poojas')) {
+            return $redirect;
+        }
 
         // The current schema has no direct priest-to-pooja relationship.
         // Do not infer or fabricate Poojas as being performed by this priest.
         return view('frontend.priests.poojas', [
             'priest' => [
                 'name' => $priest->display_name,
+                'slug' => $priest->slug,
                 'specialization' => $priest->experiences->pluck('title')->filter()->first() ?? 'Not specified',
                 'rating' => '—',
                 'reviews' => '—',
@@ -327,13 +341,23 @@ class PriestController extends Controller
 
     private function findPublicPriest(string $slug): PujariProfile
     {
-        return $this->baseQuery()
-            ->where(function ($query) use ($slug) {
-                $query->where('display_name', $slug)
-                    ->orWhere('pujari_number', $slug)
-                    ->orWhereRaw("LOWER(REPLACE(display_name, ' ', '-')) = ?", [strtolower($slug)]);
-            })
-            ->firstOrFail();
+        return PujariProfile::findBySlugOrLegacy($this->baseQuery(), $slug) ?? abort(404);
+    }
+
+    /**
+     * Old addresses (name with spaces, priest number, other letter case) get a
+     * permanent redirect to the slug address, keeping any query string.
+     */
+    private function redirectToCanonical(PujariProfile $priest, string $slug, string $route): ?RedirectResponse
+    {
+        if (blank($priest->slug) || $priest->slug === $slug) {
+            return null;
+        }
+
+        $url = route($route, ['slug' => $priest->slug]);
+        $query = request()->getQueryString();
+
+        return redirect()->to($query ? $url . '?' . $query : $url, 301);
     }
 
     
@@ -412,7 +436,7 @@ private function mapCard(PujariProfile $priest): array
 
         'id' => $priest->id,
 
-        'slug' => $priest->display_name,
+        'slug' => $priest->slug,
 
         'search_text' => mb_strtolower($searchText),
     ];
@@ -428,6 +452,7 @@ private function mapCard(PujariProfile $priest): array
 
         return array_merge($card, [
             'bio' => $priest->bio ?: 'No biography has been provided.',
+            'bio_raw' => (string) $priest->bio,
             'qualification' => $priest->experiences->pluck('title')->filter()->first() ?? 'Not specified',
             'price_from' => 'Not specified',
             'temple' => $temple?->name ?? 'Not assigned',

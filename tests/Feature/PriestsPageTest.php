@@ -95,8 +95,8 @@ it('lists public priests from the database with real ratings only', function () 
         ->assertSee('pr-new', false)
         ->assertSee('No reviews yet')
         ->assertDontSee('4.9')
-        ->assertSee('data-pr-share="' . route('priest.show', ['slug' => $priest->display_name]) . '"', false)
-        ->assertSee('href="' . route('priest.book', ['slug' => $priest->display_name]) . '"', false);
+        ->assertSee('data-pr-share="' . route('priest.show', ['slug' => $priest->slug]) . '"', false)
+        ->assertSee('href="' . route('priest.book', ['slug' => $priest->slug]) . '"', false);
 });
 
 it('pages through more than eight priests with working page links', function () {
@@ -215,4 +215,86 @@ it('refuses to save a priest who is not public', function () {
     ]);
 
     $this->actingAs($customer)->postJson(route('priest.wishlist.toggle', $priest->id))->assertNotFound();
+});
+it('gives every priest a clean, unique slug that stays the same after a rename', function () {
+    $tag = 'zs' . Str::lower(Str::random(6));
+    $first = testPriest($tag, ['display_name' => "Sri {$tag} Shastry"]);
+    $second = testPriest($tag, ['display_name' => "Sri {$tag} Shastry"]);
+    $reserved = testPriest($tag, ['display_name' => 'Wishlist']);
+
+    expect($first->slug)->toBe("sri-{$tag}-shastry")
+        ->and($second->slug)->toBe("sri-{$tag}-shastry-2")
+        ->and($reserved->slug)->not->toBe('wishlist');
+
+    $first->update(['display_name' => "Sri {$tag} Renamed"]);
+    expect($first->fresh()->slug)->toBe("sri-{$tag}-shastry");
+});
+
+it('serves priest pages on the slug address and links to it', function () {
+    $priest = testPriest('Zu' . Str::lower(Str::random(6)), ['display_name' => 'Sri Zu Test Shastry ' . Str::random(4)]);
+
+    expect(route('priest.show', ['slug' => $priest->slug]))->not->toContain('%20');
+
+    $this->get(route('priest.show', ['slug' => $priest->slug]))->assertOk()->assertSee($priest->display_name);
+    $this->get(route('priest.book', ['slug' => $priest->slug]))->assertOk();
+    $this->get(route('priest.poojas', ['slug' => $priest->slug]))->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow">', false);
+    $this->get(route('priest.show', ['slug' => 'no-such-priest-' . Str::random(6)]))->assertNotFound();
+});
+
+it('permanently redirects old name, number and letter-case addresses to the slug address', function () {
+    $priest = testPriest('Zr' . Str::lower(Str::random(6)));
+    $canonical = route('priest.show', ['slug' => $priest->slug]);
+
+    $this->get('/priests/' . rawurlencode($priest->display_name))->assertStatus(301)->assertRedirect($canonical);
+    $this->get('/priests/' . $priest->pujari_number)->assertStatus(301)->assertRedirect($canonical);
+    $this->get('/priests/' . strtoupper($priest->slug))->assertStatus(301)->assertRedirect($canonical);
+    $this->get('/priests/' . rawurlencode($priest->display_name) . '/book?ref=share')
+        ->assertStatus(301)->assertRedirect(route('priest.book', ['slug' => $priest->slug]) . '?ref=share');
+});
+
+it('gives each priest profile its own title, description, canonical, social tags and structured data', function () {
+    $tag = 'Zm' . Str::lower(Str::random(6));
+    $priest = testPriest($tag, ['display_name' => "Sri {$tag} Acharya", 'bio' => 'Performs Vedic rituals & homams with devotion.']);
+    $other = testPriest($tag);
+    $url = route('priest.show', ['slug' => $priest->slug]);
+
+    $html = $this->get($url)->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('content="Performs Vedic rituals &amp; homams with devotion."')
+        ->toContain('<link rel="canonical" href="' . $url . '">')
+        ->toContain('<meta property="og:type" content="profile">')
+        ->toContain('<meta property="og:url" content="' . $url . '">')
+        ->toContain('"@type":"ProfilePage"')
+        ->toContain('"@type":"BreadcrumbList"')
+        ->not->toContain('Priest Details | Pooja Go');
+
+    preg_match('#<script type="application/ld\+json">(.+?)</script>#s', $html, $json);
+    $data = json_decode($json[1], true);
+    expect($data['@graph'][0]['mainEntity']['name'])->toBe("Sri {$tag} Acharya")
+        ->and($data['@graph'][0]['mainEntity']['url'])->toBe($url);
+
+    $otherHtml = $this->get(route('priest.show', ['slug' => $other->slug]))->getContent();
+    preg_match('#<title>(.+?)</title>#s', $html, $a);
+    expect(trim($a[1]))->toBe("Sri {$tag} Acharya, Priest in Hyderabad | Pooja Go");
+    preg_match('#<title>(.+?)</title>#s', $otherHtml, $b);
+    expect(trim($a[1]))->not->toBe(trim($b[1]));
+
+    $this->get(route('priest.book', ['slug' => $priest->slug]))
+        ->assertSee("Book Sri {$tag} Acharya in Hyderabad | Pooja Go")
+        ->assertSee('<link rel="canonical" href="' . route('priest.book', ['slug' => $priest->slug]) . '">', false);
+});
+
+it('finds the priest when a review is posted to the slug address', function () {
+    $priest = testPriest('Zv' . Str::lower(Str::random(6)));
+    $customer = User::query()->forceCreate([
+        'name' => 'Review Customer', 'email' => 'rev-' . Str::lower(Str::random(8)) . '@example.test',
+        'password' => bcrypt(Str::random(20)), 'status' => 'active', 'email_verified_at' => now(),
+    ]);
+
+    // Before the slug column this route looked up a missing column and failed with a server error.
+    $this->actingAs($customer)
+        ->post(route('priest.reviews.store', ['slug' => $priest->slug]), ['booking_id' => 1, 'rating' => 5])
+        ->assertRedirect();
 });

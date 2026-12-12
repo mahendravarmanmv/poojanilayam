@@ -1,11 +1,26 @@
 @extends('layouts.app')
 
-@section('title', 'Book Priest | Pooja Go')
+@php
+    // Per-priest SEO: unique title and description, canonical slug address, social cards.
+    $seoName = $priest['name'];
+    $seoLocation = ($priest['location'] ?? '') !== '' && $priest['location'] !== 'Location not specified' ? $priest['location'] : null;
+    $seoExperience = str_contains($priest['experience'] ?? '', 'not specified') ? null : $priest['experience'];
+    $seoUrl = route('priest.book', ['slug' => $priest['slug']]);
+    $seoTitle = 'Book ' . $seoName . ($seoLocation ? ' in ' . $seoLocation : '') . ' | Pooja Go';
+    $seoDescription = \Illuminate\Support\Str::limit('Book ' . $seoName . ' for your pooja or ceremony on Pooja Go' . ($seoLocation ? ' in ' . $seoLocation : '') . '. Choose a service, pick an available date and time slot, and pay securely online.', 158);
+@endphp
 
-@section(
-    'meta_description',
-    'Book a trusted priest for your sacred pooja or traditional ceremony through Pooja Go.'
-)
+@section('title', $seoTitle)
+@section('meta_description', $seoDescription)
+
+@push('head')
+    <link rel="canonical" href="{{ $seoUrl }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pooja Go">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $seoUrl }}">
+@endpush
 
 @section('content')
 

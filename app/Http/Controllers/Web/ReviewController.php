@@ -87,11 +87,12 @@ class ReviewController extends Controller
 		return back()->with('error', 'Please complete your customer profile first.');
 	}
 
-	$priest = PujariProfile::query()
-		->where('slug', $slug)
-		->where('is_active', true)
-		->where('verification_status', 'approved')
-		->firstOrFail();
+	$priest = PujariProfile::findBySlugOrLegacy(
+		PujariProfile::query()
+			->where('is_active', true)
+			->where('verification_status', 'approved'),
+		$slug
+	) ?? abort(404);
 
 	$booking = Booking::query()
 		->where('id', $validated['booking_id'])

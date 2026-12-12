@@ -7,6 +7,10 @@
     'Your priest booking has been confirmed successfully with Pooja Go.'
 )
 
+@push('head')
+    <meta name="robots" content="noindex, nofollow">
+@endpush
+
 @section('content')
 
 @php
@@ -18,8 +22,8 @@
 
     $priestName = $priestBooking->pujariProfile->display_name ?? 'Priest';
 
-    $priestSlug = $priestBooking->pujariProfile->pujari_number
-        ?? \Illuminate\Support\Str::slug($priestName);
+    $priestSlug = $priestBooking->pujariProfile->slug
+        ?: $priestBooking->pujariProfile->pujari_number;
 
     $booking = [
         'booking_id' => $priestBooking->booking_number,

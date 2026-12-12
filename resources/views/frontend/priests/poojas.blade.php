@@ -1,11 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Poojas by Priest | Pooja Go')
+@section('title', 'Poojas by ' . $priest['name'] . ' | Pooja Go')
 
-@section(
-    'meta_description',
-    'Explore poojas performed by this priest and choose a suitable service for your devotional needs.'
-)
+@section('meta_description', \Illuminate\Support\Str::limit('Explore poojas and rituals performed by ' . $priest['name'] . ' and choose a suitable service for your devotional needs on Pooja Go.', 158))
+
+@push('head')
+    {{-- No priest-to-pooja data yet, so this page is thin: keep it out of search results but follow its links. --}}
+    <link rel="canonical" href="{{ route('priest.poojas', ['slug' => $priest['slug']]) }}">
+    <meta name="robots" content="noindex, follow">
+@endpush
 
 @section('content')
 

@@ -1,11 +1,75 @@
 @extends('layouts.app')
 
-@section('title', 'Priest Details | Pooja Go')
+@php
+    // Per-priest SEO: unique title and description, canonical slug address, social cards.
+    $seoName = $priest['name'];
+    $seoLocation = ($priest['location'] ?? '') !== '' && $priest['location'] !== 'Location not specified' ? $priest['location'] : null;
+    $seoExperience = str_contains($priest['experience'] ?? '', 'not specified') ? null : $priest['experience'];
+    $seoUrl = route('priest.show', ['slug' => $priest['slug']]);
+    $seoImage = $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : asset('images/logo.png');
+    $seoTitle = $seoName . ($seoLocation ? ', Priest in ' . $seoLocation : ', Priest for Poojas & Rituals') . ' | Pooja Go';
+    $seoBio = trim(preg_replace('/\s+/', ' ', strip_tags($priest['bio_raw'] ?? '')));
+    $seoDescription = \Illuminate\Support\Str::limit($seoBio !== '' ? $seoBio : implode(' ', array_filter([
+        'Book ' . $seoName . ' on Pooja Go' . ($seoLocation ? ', a verified priest in ' . $seoLocation : ', a verified priest') . '.',
+        $seoExperience ? $seoExperience . ' of experience.' : null,
+        $priest['specializations'] ? 'Specializes in ' . implode(', ', array_slice($priest['specializations'], 0, 3)) . '.' : null,
+        $priest['languages'] ? 'Speaks ' . implode(', ', array_slice($priest['languages'], 0, 4)) . '.' : null,
+        'See reviews and availability.',
+    ])), 158);
 
-@section(
-    'meta_description',
-    'View priest profile, experience, languages, specializations, availability and booking options on Pooja Go.'
-)
+    $seoPerson = array_filter([
+        '@type' => 'Person',
+        '@id' => $seoUrl . '#priest',
+        'name' => $seoName,
+        'url' => $seoUrl,
+        'image' => $priest['image'] ? $seoImage : null,
+        'description' => $seoDescription,
+        'jobTitle' => 'Hindu Priest',
+        'knowsAbout' => $priest['specializations'] ?: null,
+        'knowsLanguage' => $priest['languages'] ?: null,
+        'homeLocation' => $seoLocation ? ['@type' => 'Place', 'name' => $seoLocation] : null,
+        'identifier' => $priest['slug'],
+    ]);
+    $seoStructured = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'ProfilePage',
+                '@id' => $seoUrl,
+                'url' => $seoUrl,
+                'name' => $seoTitle,
+                'description' => $seoDescription,
+                'mainEntity' => $seoPerson,
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Priests', 'item' => route('priest.index')],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => $seoName, 'item' => $seoUrl],
+                ],
+            ],
+        ],
+    ];
+@endphp
+
+@section('title', $seoTitle)
+@section('meta_description', $seoDescription)
+
+@push('head')
+    <link rel="canonical" href="{{ $seoUrl }}">
+    <meta property="og:type" content="profile">
+    <meta property="og:site_name" content="Pooja Go">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $seoUrl }}">
+    <meta property="og:image" content="{{ $seoImage }}">
+    <meta property="og:image:alt" content="{{ $seoName }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDescription }}">
+    <script type="application/ld+json">{!! json_encode($seoStructured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
 @section('content')
 

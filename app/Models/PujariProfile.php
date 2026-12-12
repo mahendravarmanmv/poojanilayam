@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPriestSlug;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,12 +12,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PujariProfile extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasPriestSlug, SoftDeletes;
 
     protected $fillable = [
         'user_id',
         'pujari_number',
         'display_name',
+        'slug',
         'date_of_birth',
         'gender',
         'bio',
