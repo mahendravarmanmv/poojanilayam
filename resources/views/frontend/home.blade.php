@@ -183,8 +183,8 @@
 
         <div class="row g-4 pg-scroll-row pg-reveal">
             @forelse($featuredPoojas as $pooja)
-                <div class="col-10 col-sm-6 col-lg-3">
-                    <article class="card pg-card h-100 border-0 rounded-4 overflow-hidden position-relative">
+                <div class="col-9 col-sm-6 col-lg-3">
+                    <article class="card pg-card pg-card-compact h-100 border-0 rounded-4 overflow-hidden position-relative">
 
                         <div class="pg-card-media ratio ratio-4x3 overflow-hidden">
                             <img
@@ -203,7 +203,7 @@
                             <i class="bi bi-heart"></i>
                         </span>
 
-                        <div class="card-body p-4 d-flex flex-column">
+                        <div class="card-body p-3 p-md-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-3 small text-secondary mb-2">
                                 <span><i class="bi bi-clock me-1 pg-gold-icon"></i>{{ $pooja['duration'] }}</span>
                                 @if ($pooja['reviews'] > 0)
@@ -213,9 +213,9 @@
 
                             <h3 class="h5 font-serif pg-card-title mb-2">{{ $pooja['name'] }}</h3>
 
-                            <p class="text-secondary small mb-4 pg-clamp-3 overflow-hidden">{{ $pooja['description'] }}</p>
+                            <p class="text-secondary small mb-3 mb-md-4 pg-clamp-3 overflow-hidden">{{ $pooja['description'] }}</p>
 
-                            <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top pg-hairline">
+                            <div class="d-flex justify-content-between align-items-end mt-auto pt-2 pt-md-3 border-top pg-hairline">
                                 <div>
                                     <small class="d-block text-secondary text-uppercase pg-tiny">Starting from</small>
                                     <strong class="pg-price fs-5">{{ $pooja['price'] }}</strong>
@@ -329,13 +329,13 @@
 
         <div class="row row-cols-sm-2 row-cols-lg-4 g-4 pg-scroll-row pg-reveal">
             @forelse($priests as $priest)
-                <div class="col-10 col-sm">
-                    <article class="card pg-card pg-priest h-100 border-0 rounded-4 overflow-hidden text-center">
+                <div class="col-9 col-sm">
+                    <article class="card pg-card pg-card-compact pg-priest h-100 border-0 rounded-4 overflow-hidden text-center">
                         <div class="pg-priest-band"></div>
 
-                        <div class="card-body px-4 pb-4 pt-0 d-flex flex-column">
+                        <div class="card-body px-3 pb-3 px-md-4 pb-md-4 pt-0 d-flex flex-column">
                             {{-- Circular Photo --}}
-                            <div class="pg-priest-photo position-relative mx-auto mb-3">
+                            <div class="pg-priest-photo position-relative mx-auto mb-2 mb-md-3">
                                 <div class="ratio ratio-1x1 rounded-circle overflow-hidden bg-pn-cream">
                                     @if (!empty($priest['image']))
                                         <img
@@ -361,15 +361,15 @@
                             {{-- Name & Speciality --}}
                             <h3 class="font-serif h5 pg-card-title mb-1">{{ $priest['name'] }}</h3>
 
-                            <p class="small pg-speciality fw-semibold text-uppercase mb-3">{{ $priest['speciality'] }}</p>
+                            <p class="small pg-speciality fw-semibold text-uppercase mb-2 mb-md-3">{{ $priest['speciality'] }}</p>
 
                             {{-- Experience & Rating --}}
-                            <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
-                                <span class="badge rounded-pill pg-pill px-3 py-2">
+                            <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-2 mb-md-3">
+                                <span class="badge rounded-pill pg-pill px-3 py-1 py-md-2">
                                     <i class="bi bi-award me-1"></i> {{ $priest['experience'] }}
                                 </span>
 
-                                <span class="badge rounded-pill bg-white text-secondary border px-3 py-2">
+                                <span class="badge rounded-pill bg-white text-secondary border px-3 py-1 py-md-2">
                                     <i class="bi bi-star-fill text-warning me-1"></i>
                                     @if ($priest['reviews'] > 0)
                                         {{ $priest['rating'] }} ({{ $priest['reviews'] }})
@@ -381,7 +381,7 @@
 
                             {{-- Languages --}}
                             @if (!empty($priest['languages']))
-                                <p class="small text-secondary mb-4">
+                                <p class="small text-secondary mb-2 mb-md-4">
                                     <i class="bi bi-translate pg-gold-icon me-1"></i>
                                     {{ implode(' · ', $priest['languages']) }}
                                 </p>
