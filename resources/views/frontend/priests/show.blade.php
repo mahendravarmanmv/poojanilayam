@@ -9,6 +9,13 @@
 
 @section('content')
 
+@php
+    // Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), same rule as the priests listing.
+    $priestWords = array_values(array_filter(preg_split('/\s+/', trim($priest['name'])), fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)));
+    $priestInitials = implode('', array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($priestWords, 0, 2))) ?: mb_strtoupper(mb_substr($priest['name'], 0, 1));
+    $priestPhoto = $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : null;
+@endphp
+
 
 {{-- ============================================================
      PRIEST HERO / PROFILE
@@ -36,14 +43,20 @@
                            overflow-hidden"
                 >
 
+                    @if($priestPhoto)
                     <img
-                        src="{{ $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : asset('images/priests/default.jpg') }}"
+                        src="{{ $priestPhoto }}"
                         class="img-fluid
                                w-100
                                object-fit-cover pg-h-460"
                         alt="{{ $priest['name'] }}"
                         loading="eager"
                     >
+                    @else
+                    <div class="pr-placeholder pg-h-460 position-relative overflow-hidden d-flex align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
+                        <span class="pr-monogram pr-monogram-xl position-relative z-1 font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $priestInitials }}</span>
+                    </div>
+                    @endif
 
 
                     {{-- Verified Badge --}}
