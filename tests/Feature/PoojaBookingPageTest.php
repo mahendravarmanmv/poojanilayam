@@ -105,3 +105,16 @@ it('rejects an invalid mobile number', function () {
         'devotee_phone' => 'abc', 'devotee_email' => 'x@example.test', 'booking_terms' => '1',
     ])->assertSessionHasErrors('devotee_phone');
 });
+
+it('asks the devotee to review add-ons when one was hidden in admin meanwhile', function () {
+    DB::table('pooja_extra_options')->where('id', $this->optionId)->update(['is_active' => false]);
+
+    $this->actingAs($this->user)->from(route('pooja.book', $this->pooja->slug))->post(route('pooja.book.store', $this->pooja->slug), [
+        'booking_slot_id' => $this->slotId, 'pooja_pricing_id' => $this->pricingId, 'devotee_name' => 'Booking Tester',
+        'devotee_phone' => '9876543210', 'devotee_email' => 'tester@example.test',
+        'extras' => [['pooja_extra_option_id' => $this->optionId, 'quantity' => 1]], 'booking_terms' => '1',
+    ])->assertRedirect(route('pooja.book', $this->pooja->slug))
+        ->assertSessionHas('error', fn ($message) => str_contains($message, 'no longer offered'));
+
+    expect(Booking::query()->where('pooja_id', $this->pooja->id)->exists())->toBeFalse();
+});

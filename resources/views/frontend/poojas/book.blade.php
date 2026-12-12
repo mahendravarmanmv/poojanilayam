@@ -128,7 +128,7 @@
     {{-- ============================ Form + summary ============================ --}}
     <section class="py-4 py-lg-5">
         <div class="container">
-            <div class="row g-4 g-xl-5 align-items-start">
+            <div class="row g-4 g-xl-5">
 
                 <div class="col-12 col-lg-8">
                     <form id="bookingForm" method="POST" action="{{ route('pooja.book.store', ['slug' => $pooja->slug]) }}" novalidate
@@ -386,7 +386,12 @@
                                     </div>
                                 </header>
                                 <div class="row row-cols-1 row-cols-md-2 g-3">
+                                    @php $addonGroups = $addonOptions->pluck('group')->unique()->count(); $lastGroup = null; @endphp
                                     @foreach ($addonOptions as $i => $addon)
+                                        @if ($addonGroups > 1 && $addon['group'] !== $lastGroup)
+                                            @php $lastGroup = $addon['group']; @endphp
+                                            <div class="col-12 col-md-12"><h3 class="bk-label fw-bold text-uppercase mb-0 mt-2">{{ $addon['group'] }}</h3></div>
+                                        @endif
                                         @php $picked = $oldExtras->has((string) $addon['id']); $qty = (int) ($oldExtras->get((string) $addon['id'])['quantity'] ?? 1); @endphp
                                         <div class="col">
                                             <div class="bk-addon h-100 rounded-4 p-3 {{ $picked ? 'is-picked' : '' }}" data-bk-addon>

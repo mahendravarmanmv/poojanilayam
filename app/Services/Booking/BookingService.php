@@ -216,7 +216,12 @@ class BookingService
                 ->whereKey((int) $extra['pooja_extra_option_id'])
                 ->where('is_active', true)
                 ->whereHas('extra', fn ($query) => $query->where('pooja_id', $poojaId)->where('is_active', true))
-                ->firstOrFail();
+                ->first();
+
+            if (! $option) {
+                // The add-on was hidden or removed in admin after the page was opened.
+                throw new \DomainException('One of the add-ons you picked is no longer offered. Please review your add-ons and try again.');
+            }
 
             if ($option->currency_id !== null && (int) $option->currency_id !== $currencyId) {
                 throw new \DomainException("Extra '{$option->name}' is not priced in the selected currency.");
