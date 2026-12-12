@@ -99,6 +99,10 @@
     letter-spacing: -.01em;
     text-shadow: 0 2px 24px rgba(0, 0, 0, .35);
 }
+/* "beautifully connected." stays on one line from tablet up (Bootstrap's text-nowrap has no breakpoint variant). */
+@media (min-width: 768px) {
+    .pg-hero-title .pg-gold-text { white-space: nowrap; }
+}
 .pg-hero-lead { color: rgba(251, 241, 220, .85); font-size: 1.05rem; max-width: 34rem; }
 
 .pg-trust-icon {
