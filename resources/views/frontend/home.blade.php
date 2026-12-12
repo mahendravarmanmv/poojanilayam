@@ -124,11 +124,11 @@
                     sacred temples and meaningful digital experiences, all in one place.
                 </p>
 
-                <div class="d-flex flex-wrap gap-2 gap-sm-3 mb-4 pg-fade-up pg-d-3">
-                    <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
+                <div class="pg-hero-cta d-flex flex-nowrap flex-md-wrap gap-2 gap-sm-3 mb-4 pg-fade-up pg-d-3">
+                    <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg rounded-pill px-3 px-md-4 flex-fill flex-md-grow-0 text-nowrap position-relative overflow-hidden">
                         Book a Pooja <i class="bi bi-arrow-right ms-1"></i>
                     </a>
-                    <a href="{{ route('priest.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4">
+                    <a href="{{ route('priest.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-3 px-md-4 flex-fill flex-md-grow-0 text-nowrap">
                         Find a Priest
                     </a>
                 </div>
@@ -204,14 +204,14 @@
                         </span>
 
                         <div class="card-body p-3 p-md-4 d-flex flex-column">
-                            <div class="d-flex flex-wrap gap-3 small text-secondary mb-2">
+                            <div class="d-flex flex-wrap gap-3 small text-secondary mb-1 mb-md-2">
                                 <span><i class="bi bi-clock me-1 pg-gold-icon"></i>{{ $pooja['duration'] }}</span>
                                 @if ($pooja['reviews'] > 0)
                                     <span><i class="bi bi-star-fill me-1 text-warning"></i>{{ $pooja['rating'] }} ({{ $pooja['reviews'] }})</span>
                                 @endif
                             </div>
 
-                            <h3 class="h5 font-serif pg-card-title mb-2">{{ $pooja['name'] }}</h3>
+                            <h3 class="h5 font-serif pg-card-title mb-1 mb-md-2">{{ $pooja['name'] }}</h3>
 
                             <p class="text-secondary small mb-3 mb-md-4 pg-clamp-3 overflow-hidden">{{ $pooja['description'] }}</p>
 
