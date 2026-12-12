@@ -238,6 +238,17 @@
                     </div>
                 </div>
             @endforelse
+            @if (count($featuredPoojas))
+                {{-- Phone only: end-of-row arrow to the full list --}}
+                <div class="col-5 d-sm-none">
+                    <a href="{{ route('pooja.index') }}" class="card pg-card h-100 border-0 rounded-4 d-flex flex-column align-items-center justify-content-center gap-3 text-center text-decoration-none p-3">
+                        <span class="pg-arrow-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+                            <i class="bi bi-chevron-right fs-5"></i>
+                        </span>
+                        <span class="fw-semibold small pg-card-title">View all poojas</span>
+                    </a>
+                </div>
+            @endif
         </div>
     </div>
 </section>
@@ -401,6 +412,17 @@
                     </div>
                 </div>
             @endforelse
+            @if (count($priests))
+                {{-- Phone only: end-of-row arrow to the full list --}}
+                <div class="col-5 d-sm-none">
+                    <a href="{{ route('priest.index') }}" class="card pg-card h-100 border-0 rounded-4 d-flex flex-column align-items-center justify-content-center gap-3 text-center text-decoration-none p-3">
+                        <span class="pg-arrow-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+                            <i class="bi bi-chevron-right fs-5"></i>
+                        </span>
+                        <span class="fw-semibold small pg-card-title">View all priests</span>
+                    </a>
+                </div>
+            @endif
         </div>
     </div>
 </section>
