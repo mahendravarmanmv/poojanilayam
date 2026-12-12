@@ -19,6 +19,10 @@
 @php
     $popularAmount = $suggestedAmounts[1] ?? $suggestedAmounts[0];
     $defaultTypeId = $donationTypes->count() === 1 ? $donationTypes->first()['id'] : null;
+    // Occasion cards per row on large screens: up to 5 in one row; 6 sit as 3 + 3, then one row of 6 on extra-wide screens.
+    $occasionCount = $donationTypes->count();
+    $occasionColsXl = $occasionCount === 6 ? 3 : min(5, max(3, $occasionCount));
+    $occasionColsXxl = $occasionCount === 6 ? 6 : $occasionColsXl;
 @endphp
 
 {{-- ============================================================
@@ -103,15 +107,15 @@
                 Donation occasions will appear here soon.
             </div>
         @else
-            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-{{ min(5, max(3, $donationTypes->count())) }} g-2 g-sm-3 g-xl-4 justify-content-center">
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-{{ $occasionColsXl }} row-cols-xxl-{{ $occasionColsXxl }} g-2 g-sm-3 g-xl-4 justify-content-center">
                 @foreach($donationTypes as $type)
                     <div class="col">
                         <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}"
                            class="don-occasion d-flex flex-column h-100 overflow-hidden text-center text-decoration-none"
                            aria-label="Donate for {{ $type['title'] }}">
                             <div class="don-occasion__media overflow-hidden">
-                                @if($type['photo'])
-                                    <img src="{{ $type['photo'] }}" alt="{{ $type['title'] }} donation" class="w-100 h-100 object-fit-cover" width="480" height="360" loading="lazy" decoding="async">
+                                @if($type['image'])
+                                    <img src="{{ $type['image'] }}" alt="{{ $type['title'] }} donation" class="w-100 h-100 object-fit-cover" width="800" height="600" loading="lazy" decoding="async">
                                 @endif
                             </div>
                             <div class="don-occasion__body position-relative d-flex flex-column align-items-center flex-grow-1">
