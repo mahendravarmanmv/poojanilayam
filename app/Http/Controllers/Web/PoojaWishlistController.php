@@ -54,7 +54,12 @@ class PoojaWishlistController extends Controller
             'pooja_id' => $model->id,
         ]);
 
-        return redirect()->to(route('pooja.index') . '#pooja-' . $model->id)
+        // Heart on the pooja's own details page: go back there instead of the list.
+        $target = $request->query('from') === 'details'
+            ? route('pooja.show', ['slug' => $model->slug])
+            : route('pooja.index') . '#pooja-' . $model->id;
+
+        return redirect()->to($target)
             ->with('success', $model->name . ' is saved to your wishlist.');
     }
 

@@ -6,8 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\PoojaCategory;
 use App\Models\PoojaWishlistItem;
+use App\Models\BookingSlot;
+use App\Models\Review;
+use App\Models\Tax;
+use App\Services\Booking\BookingAvailabilityService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 use Illuminate\Pagination\LengthAwarePaginator;
-use App\Models\PujariTempleAssignment;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -262,56 +268,222 @@ class PoojaController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    /**
+     * Pooja details page (/poojas/{slug}): gallery, packages, availability check,
+     * published reviews, wishlist heart and related poojas.
+     */
+    public function show(Request $request, string $slug): View
     {
         $poojaModel = Pooja::query()
             ->with([
                 'category',
                 'detail',
-                'gods',
                 'media',
-                'requirements',
-                'extras.options.currency',
+                'requirements' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
                 'pricing.currency',
-                'templePoojas.temple.profile',
-                'templePoojas.pricing.currency',
-				'reviews' => function ($query) {
-				$query->where('status', 'published')
-				->where('customer_visible', true)
-				->whereNotNull('published_at');
-				},
+                'templePoojas.temple',
             ])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->where('status', 'active')
             ->firstOrFail();
 
-        $pooja = $this->poojaDetailData($poojaModel);
+        $user = $request->user();
+        $customerProfileId = $user?->customerProfile?->id;
 
-        $relatedPoojas = Pooja::query()
-            ->with(['category', 'media', 'pricing.currency'])
-            ->where('id', '!=', $poojaModel->id)
-            ->where('pooja_category_id', $poojaModel->pooja_category_id)
+        // Published reviews only (same rule as the stars on the Poojas page).
+        $reviewsQuery = fn () => $poojaModel->reviews()->where(self::publishedReviewScope());
+        $ratingCounts = $reviewsQuery()
+            ->selectRaw('rating, COUNT(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating')
+            ->map(fn ($n) => (int) $n);
+        $reviewTotal = (int) $ratingCounts->sum();
+        $ratingAverage = $reviewTotal > 0
+            ? round($ratingCounts->map(fn ($n, $stars) => $n * (int) $stars)->sum() / $reviewTotal, 1)
+            : 0.0;
+
+        $reviews = $reviewsQuery()
+            ->with('customerProfile.user:id,name')
+            ->orderByDesc('is_featured')
+            ->latest('published_at')
+            ->limit(20)
+            ->get()
+            ->map(fn (Review $review) => [
+                'name' => $this->reviewerName($review->customerProfile?->user?->name),
+                'initial' => mb_strtoupper(mb_substr($this->reviewerName($review->customerProfile?->user?->name), 0, 1)),
+                'rating' => (int) $review->rating,
+                'title' => $review->title,
+                'text' => $review->review_text,
+                'date' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->format('d M Y'),
+                'date_iso' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->toDateString(),
+                'verified' => (bool) $review->is_verified,
+            ])
+            ->all();
+
+        $alreadyReviewed = $customerProfileId
+            ? $poojaModel->reviews()->where('customer_profile_id', $customerProfileId)->exists()
+            : false;
+
+        $isSaved = $user
+            ? PoojaWishlistItem::query()->where('user_id', $user->id)->where('pooja_id', $poojaModel->id)->exists()
+            : false;
+
+        $pooja = $this->poojaDetailData($poojaModel);
+        $pooja['rating'] = $ratingAverage;
+        $pooja['reviews'] = $reviewTotal;
+        $pooja['next_slot_date'] = $this->nextSlotDate($poojaModel->id);
+
+        return view('frontend.poojas.show', [
+            'pooja' => $pooja,
+            'reviews' => $reviews,
+            'ratingCounts' => $ratingCounts->all(),
+            'alreadyReviewed' => $alreadyReviewed,
+            'hasCustomerProfile' => (bool) $customerProfileId,
+            'isSaved' => $isSaved,
+            'relatedPoojas' => $this->relatedPoojas($poojaModel, $user?->id),
+            'taxNote' => $this->poojaTaxNote(),
+        ]);
+    }
+
+    /**
+     * Free time slots of a pooja on one date, for the "Check availability" box
+     * on the details page. Public and read-only (same slots the booking page shows).
+     */
+    public function availability(Request $request, string $slug, BookingAvailabilityService $availability): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:' . today()->addYear()->toDateString()],
+        ]);
+
+        $pooja = Pooja::query()
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->where('status', 'active')
+            ->firstOrFail(['id', 'slug']);
+
+        $date = Carbon::createFromFormat('Y-m-d', $validated['date'])->startOfDay();
+
+        $slots = $availability->slotsForDate($pooja->id, $date)
+            ->map(fn (BookingSlot $slot) => [
+                'time' => Carbon::parse($slot->start_time)->format('h:i A'),
+                'end' => $slot->end_time ? Carbon::parse($slot->end_time)->format('h:i A') : null,
+                'left' => $availability->remainingCapacity($slot),
+            ])
+            ->values();
+
+        $nextDate = $slots->isEmpty() ? $this->nextSlotDate($pooja->id, $date->copy()->addDay()) : null;
+
+        return response()->json([
+            'date' => $date->toDateString(),
+            'date_label' => $date->format('D, d M Y'),
+            'slots' => $slots,
+            'next_date' => $nextDate,
+            'next_date_label' => $nextDate ? Carbon::parse($nextDate)->format('D, d M Y') : null,
+            'book_url' => route('pooja.book', ['slug' => $pooja->slug, 'date' => $date->toDateString()]),
+        ]);
+    }
+
+    /** Reviews a moderator published in admin > Reviews. */
+    public static function publishedReviewScope(): \Closure
+    {
+        return fn ($query) => $query
+            ->where('customer_visible', true)
+            ->whereNotNull('published_at')
+            ->whereNull('hidden_at')
+            ->whereIn('status', ['approved', 'published']);
+    }
+
+    /** "Ravi Kumar" -> "Ravi K." so full names of customers are not shown publicly. */
+    private function reviewerName(?string $name): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (! $parts) {
+            return 'Devotee';
+        }
+
+        $first = mb_convert_case($parts[0], MB_CASE_TITLE);
+
+        return count($parts) > 1 ? $first . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $first;
+    }
+
+    /**
+     * First date (from $from, default today) that still has a bookable slot,
+     * looking at most 60 days ahead and checking at most 8 candidate dates.
+     */
+    private function nextSlotDate(int $poojaId, ?Carbon $from = null): ?string
+    {
+        $from = ($from ?? today())->copy()->startOfDay();
+        $availability = app(BookingAvailabilityService::class);
+
+        $candidates = BookingSlot::query()
+            ->whereHas('templePoojaSchedule', fn ($query) => $query->where('pooja_id', $poojaId)->where('status', 'active'))
+            ->where('status', 'available')
+            ->whereDate('slot_date', '>=', $from->toDateString())
+            ->whereDate('slot_date', '<=', $from->copy()->addDays(60)->toDateString())
+            ->whereColumn('booked_count', '<', 'capacity')
+            ->orderBy('slot_date')
+            ->distinct()
+            ->limit(8)
+            ->pluck('slot_date');
+
+        foreach ($candidates as $candidate) {
+            $date = Carbon::parse($candidate)->startOfDay();
+            if ($availability->slotsForDate($poojaId, $date)->isNotEmpty()) {
+                return $date->toDateString();
+            }
+        }
+
+        return null;
+    }
+
+    /** Taxes added at checkout for poojas (admin > Taxes), as a short line under the price. */
+    private function poojaTaxNote(): string
+    {
+        try {
+            $hasTax = Tax::query()
+                ->where('is_active', true)
+                ->whereHas('modules', fn ($query) => $query->where('module', 'poojas')->where('is_enabled', true))
+                ->exists();
+        } catch (\Throwable) {
+            $hasTax = false;
+        }
+
+        return $hasTax ? 'Applicable taxes added at checkout' : 'Inclusive of all taxes';
+    }
+
+    /** Up to 4 poojas for "You May Also Like": same category first, then featured ones. */
+    private function relatedPoojas(Pooja $pooja, ?int $userId): array
+    {
+        $base = fn () => Pooja::query()
+            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple'])
+            ->withAvg(['reviews as reviews_avg_rating' => self::publishedReviewScope()], 'rating')
+            ->withCount(['reviews as reviews_count' => self::publishedReviewScope()])
+            ->where('id', '!=', $pooja->id)
             ->where('is_active', true)
             ->where('status', 'active')
             ->orderByDesc('is_featured')
             ->orderBy('sort_order')
-            ->orderBy('name')
-            ->limit(3)
-            ->get()
-            ->map(fn (Pooja $related) => [
-                'image' => $this->imagePath($related),
-                'name' => $related->name,
-                'description' => $related->short_description ?: $related->description ?: 'Traditional devotional service.',
-                'price' => $this->pricingData($related)['amount'],
-				'discount_price' => $this->pricingData($related)['discount_price'],
-				'currency_symbol' => $this->pricingData($related)['currency_symbol'],
-				'has_discount' => $this->pricingData($related)['has_discount'],
-                'rating' => '—',
-                'slug' => $related->slug,
-            ])->all();
+            ->orderBy('name');
 
-        return view('frontend.poojas.show', compact('pooja', 'relatedPoojas'));
+        $related = $pooja->pooja_category_id
+            ? $base()->where('pooja_category_id', $pooja->pooja_category_id)->limit(4)->get()
+            : collect();
+
+        if ($related->count() < 4) {
+            $related = $related->concat(
+                $base()->whereNotIn('id', $related->pluck('id'))->limit(4 - $related->count())->get()
+            );
+        }
+
+        $savedIds = $userId
+            ? PoojaWishlistItem::query()->where('user_id', $userId)->whereIn('pooja_id', $related->pluck('id'))->pluck('pooja_id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        return $related
+            ->map(fn (Pooja $item) => $this->poojaCardData($item) + ['saved' => in_array((int) $item->id, $savedIds, true)])
+            ->values()
+            ->all();
     }
 
     private function poojaCardData(Pooja $pooja): array
@@ -346,69 +518,151 @@ class PoojaController extends Controller
     }
 
     private function poojaDetailData(Pooja $pooja): array
-    {		
-        $temple = $pooja->templePoojas
-            ->where('status', 'active')
-            ->map(fn ($tp) => $tp->temple)
-            ->filter()
-            ->first();
+    {
+        $activeTemplePoojas = $pooja->templePoojas->where('status', 'active');
 
-        $mode = $pooja->templePoojas
-            ->where('status', 'active')
+        $modes = $activeTemplePoojas
             ->pluck('service_mode')
             ->filter()
             ->unique()
-            ->implode(' / ');
+            ->map(fn ($mode) => match (strtolower((string) $mode)) {
+                'offline', 'temple' => 'At the temple',
+                'online', 'virtual' => 'Online',
+                'home', 'at_home' => 'At your home',
+                'hybrid' => 'Temple or online',
+                default => Str::headline((string) $mode),
+            })
+            ->values()
+            ->all();
 
-        $assignment = $temple
-            ? PujariTempleAssignment::query()
-                ->with('pujariProfile')
-                ->where('temple_id', $temple->id)
-                ->where('status', 'active')
-                ->where(function ($query) {
-                    $query->whereNull('ended_at')->orWhere('ended_at', '>=', now());
-                })
-                ->whereHas('pujariProfile', function ($query) {
-                    $query->where('is_active', true)->where('verification_status', 'approved');
-                })
-                ->orderBy('assigned_at')
-                ->first()
-            : null;
-
-        $priestProfile = $assignment?->pujariProfile;
-        $priest = $priestProfile ? [
-            'name' => $priestProfile->display_name,
-            'image' => null,
-            'experience' => $priestProfile->experience_years ? $priestProfile->experience_years . '+ Years' : 'Experience not specified',
-            'speciality' => 'Vedic Rituals',
-            'rating' => '—',
-            'slug' => $priestProfile->public_slug,
-        ] : null;
-		
-		$pricing = $this->pricingData($pooja);
+        $tiers = $this->bookablePricing($pooja);
+        $defaultTier = $tiers[0] ?? null;
+        $detail = $pooja->detail;
+        $images = $this->galleryImagePaths($pooja) ?: array_filter([$this->imagePath($pooja)]);
 
         return [
+            'id' => (int) $pooja->id,
             'slug' => $pooja->slug,
+            'code' => $pooja->pooja_code,
             'name' => $pooja->name,
             'category' => $pooja->category?->name ?? 'Pooja',
-            'image' => $this->imagePath($pooja),
-            'gallery' => $this->galleryImagePaths($pooja),
-            'short_description' => $pooja->short_description ?: '',
-            'description' => $pooja->description ?: $pooja->short_description ?: '',
-			'rating' => $pooja->reviews->isNotEmpty()
-			? number_format((float) $pooja->reviews->avg('rating'), 1)
-			: '—',
-			'reviews' => (string) $pooja->reviews->count(),
-            'duration' => $pooja->duration_minutes ? $pooja->duration_minutes . ' Mins' : 'As per ritual',
-            'starting_price' => $pricing['amount'],
-			'discount_price' => $pricing['discount_price'],
-			'currency_symbol' => $pricing['currency_symbol'],
-			'has_discount' => $pricing['has_discount'],
-            'location' => $temple?->name ?? 'Multiple locations',
-            'language' => 'As per selected service',
-            'mode' => $mode ?: 'As per selected service',
-            'priest' => $priest,
+            'category_slug' => $pooja->category?->slug,
+            'featured' => (bool) $pooja->is_featured,
+            'images' => array_values($images),
+            'short_description' => trim((string) $pooja->short_description),
+            'description' => trim((string) ($pooja->description ?: $pooja->short_description)),
+            'duration' => $pooja->duration_minutes ? $this->durationLabel((int) $pooja->duration_minutes) : null,
+            'duration_minutes' => $pooja->duration_minutes ? (int) $pooja->duration_minutes : null,
+            'tiers' => $tiers,
+            'default_tier' => $defaultTier,
+            'currency_symbol' => $defaultTier['currency_symbol'] ?? '₹',
+            'temples' => $this->activeTempleNames($pooja),
+            'modes' => $modes,
+            'live_available' => $activeTemplePoojas->contains(fn ($tp) => (bool) $tp->live_available),
+            'recording_available' => $activeTemplePoojas->contains(fn ($tp) => (bool) $tp->recording_available),
+            'prasadam_available' => $activeTemplePoojas->contains(fn ($tp) => (bool) $tp->prasadam_available),
+            'benefits' => $this->textLines($detail?->benefits ?? $detail?->getAttribute('significance')),
+            'procedure' => $this->textLines($detail?->procedure),
+            'instructions' => trim((string) ($detail?->special_instructions ?? $detail?->getAttribute('instructions'))),
+            'samagri' => $this->samagriList($pooja),
         ];
+    }
+
+    /**
+     * Packages the booking page offers (active, in their date window, INR),
+     * default first, each with its payable price.
+     */
+    private function bookablePricing(Pooja $pooja): array
+    {
+        return $pooja->pricing
+            ->filter(fn ($price) => $price->is_active
+                && (! $price->effective_from || $price->effective_from <= now())
+                && (! $price->effective_until || $price->effective_until >= now())
+                && (! $price->currency || strtoupper((string) $price->currency->code) === 'INR'))
+            ->sortBy([
+                fn ($a, $b) => (int) $b->is_default <=> (int) $a->is_default,
+                fn ($a, $b) => (float) $a->amount <=> (float) $b->amount,
+            ])
+            ->map(function ($price) {
+                $amount = (float) $price->amount;
+                $discount = (float) $price->discount_amount;
+                $hasDiscount = $discount > 0 && $discount < $amount;
+                $final = $hasDiscount ? $amount - $discount : $amount;
+                $type = trim((string) $price->pricing_type);
+
+                return [
+                    'id' => (int) $price->id,
+                    'title' => in_array(strtolower($type), ['', 'base', 'default'], true) ? 'Standard' : Str::headline($type),
+                    'description' => trim((string) $price->description),
+                    'includes_samagri' => (bool) $price->includes_samagri,
+                    'amount' => $amount,
+                    'final' => $final,
+                    'has_discount' => $hasDiscount,
+                    'saving' => $hasDiscount ? $discount : 0.0,
+                    'percent' => $hasDiscount && $amount > 0 ? (int) round($discount / $amount * 100) : 0,
+                    'currency_symbol' => $price->currency?->symbol ?: '₹',
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /** 45 -> "45 mins", 90 -> "1 hr 30 mins", 120 -> "2 hrs". */
+    private function durationLabel(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return $minutes . ' mins';
+        }
+        $hours = intdiv($minutes, 60);
+        $rest = $minutes % 60;
+
+        return $hours . ' ' . Str::plural('hr', $hours) . ($rest ? ' ' . $rest . ' mins' : '');
+    }
+
+    /** Admin text with one item per line (or a JSON list) -> clean list without bullets or numbering. */
+    private function textLines(mixed $value): array
+    {
+        if (is_string($value) && str_starts_with(trim($value), '[')) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : $value;
+        }
+
+        $lines = is_array($value) ? $value : preg_split('/\r\n|\r|\n/', (string) $value);
+
+        return collect($lines)
+            ->map(fn ($line) => trim(preg_replace('/^\s*(?:[-*•·]+|\d+[.)]|step\s*\d+\s*[:.-])\s*/iu', '', (string) $line)))
+            ->filter(fn ($line) => $line !== '')
+            ->values()
+            ->all();
+    }
+
+    /** Samagri checklist from pooja_requirements, or the older samagri_list detail column if a site still has one. */
+    private function samagriList(Pooja $pooja): array
+    {
+        $items = $pooja->requirements
+            ->map(function ($item) {
+                $quantity = $item->quantity !== null && (float) $item->quantity > 0
+                    ? rtrim(rtrim(number_format((float) $item->quantity, 3, '.', ''), '0'), '.') . ($item->unit ? ' ' . $item->unit : '')
+                    : null;
+
+                return [
+                    'name' => trim((string) $item->name),
+                    'quantity' => $quantity,
+                    'optional' => (bool) $item->is_optional,
+                ];
+            })
+            ->filter(fn ($item) => $item['name'] !== '')
+            ->values()
+            ->all();
+
+        if ($items) {
+            return $items;
+        }
+
+        return array_map(
+            fn ($name) => ['name' => $name, 'quantity' => null, 'optional' => false],
+            $this->textLines($pooja->detail?->getAttribute('samagri_list'))
+        );
     }
 
     private function pricingData(Pooja $pooja): array

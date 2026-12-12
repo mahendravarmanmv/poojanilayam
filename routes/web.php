@@ -82,6 +82,11 @@ Route::prefix('poojas')
         Route::get('/{slug}', [PoojaController::class, 'show'])
             ->name('show');
 
+        // "Check availability" box on the details page (free slots on a date).
+        Route::get('/{slug}/availability', [PoojaController::class, 'availability'])
+            ->middleware('throttle:30,1')
+            ->name('availability');
+
         Route::view('/{slug}/booking-success', 'frontend.poojas.booking-success')
             ->name('booking.success');
 

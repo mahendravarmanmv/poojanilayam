@@ -57,7 +57,9 @@
 	$pricingTiers = collect($pricingTiers ?? [])
     ->values();
 
-$defaultPricing = $pricingTiers->firstWhere('is_default', true)
+// ?pricing=ID comes from the package picked on the pooja details page.
+$defaultPricing = (request()->filled('pricing') ? $pricingTiers->firstWhere('id', (int) request('pricing')) : null)
+    ?? $pricingTiers->firstWhere('is_default', true)
     ?? $pricingTiers->first();
 
 $finalBasePrice = $defaultPricing

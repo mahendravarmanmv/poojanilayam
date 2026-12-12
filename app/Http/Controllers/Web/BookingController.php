@@ -73,7 +73,14 @@ class BookingController extends Controller
         $templePooja = null;
         $pujaris = collect();
 
-        $date = Carbon::parse($request->query('date', today()->toDateString()));
+        // ?date=Y-m-d from the details page; anything else (or a past date) falls back to today.
+        $dateInput = (string) $request->query('date', '');
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateInput) && checkdate((int) substr($dateInput, 5, 2), (int) substr($dateInput, 8, 2), (int) substr($dateInput, 0, 4))
+            ? Carbon::createFromFormat('Y-m-d', $dateInput)->startOfDay()
+            : today();
+        if ($date->lt(today())) {
+            $date = today();
+        }
         $slots = collect();
 
         $slots = $this->availability->slotsForDate($pooja->id, $date);

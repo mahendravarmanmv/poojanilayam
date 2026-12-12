@@ -14,5 +14,6 @@
 @import "./astrology.css";  /* astrology pages */
 @import "./priests.css";    /* priests listing page */
 @import "./poojas.css";     /* poojas listing page */
+@import "./pooja-detail.css"; /* pooja details page */
 @import "./footer.css";     /* site footer */
 @import "./auth.css";       /* login, register, password reset, OTP */
