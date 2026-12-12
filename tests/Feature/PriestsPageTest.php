@@ -310,3 +310,16 @@ it('never breaks priest links when a priest has no slug yet', function () {
     $this->get(route('priest.show', ['slug' => $priest->pujari_number]))->assertOk()->assertSee($priest->display_name);
     $this->get(route('priest.book', ['slug' => $priest->pujari_number]))->assertOk();
 });
+
+it('hides the location filter and ignores a location in the address', function () {
+    $tag = 'Locx' . Str::random(5);
+    $priest = testPriest($tag, ['location' => 'Hyderabad']);
+
+    $this->get(route('priest.index', ['search' => $tag, 'location' => 'Somewhere Else']))
+        ->assertOk()
+        ->assertDontSee('id="location"', false)
+        ->assertDontSee('All locations')
+        ->assertSee($priest->display_name)
+        ->assertSee('id="specialization"', false)
+        ->assertSee('id="language"', false);
+});

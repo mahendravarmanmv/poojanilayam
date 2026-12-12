@@ -10,7 +10,7 @@
 @php
     $edge = 'container';
     $total = $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests);
-    $hasFilters = filled(request('search')) || filled(request('location')) || filled(request('specialization')) || filled(request('language'));
+    $hasFilters = filled(request('search')) || ($locationFilter && filled(request('location'))) || filled(request('specialization')) || filled(request('language'));
 
     // "Sri Narasimha Shastry" -> "NS": initials for priests without a photo.
     $initials = function (string $name): string {
@@ -78,13 +78,15 @@
         <form action="{{ route('priest.index') }}" method="GET" class="pr-filter rounded-4 p-3 p-md-4" role="search" aria-label="Find a priest">
             @if ($showSaved)<input type="hidden" name="saved" value="1">@endif
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-lg-3">
+                <div class="col-12 col-lg-4">
                     <label for="search" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-search"></i> Name or ritual</label>
                     <input type="search" id="search" name="search" value="{{ request('search') }}"
                            class="form-control pr-control rounded-pill bg-white" placeholder="Search priest or pooja" autocomplete="off">
                 </div>
 
-                <div class="col-6 col-lg">
+                {{-- Location filter: hidden for now, switch on with PriestController::LOCATION_FILTER_ENABLED. --}}
+                @if ($locationFilter)
+                <div class="col-6 col-md-4 col-lg">
                     <label for="location" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-geo-alt"></i> Location</label>
                     <select id="location" name="location" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All locations</option>
@@ -94,7 +96,9 @@
                     </select>
                 </div>
 
-                <div class="col-6 col-lg">
+                @endif
+
+                <div class="col-6 col-md-4 col-lg">
                     <label for="specialization" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-flower1"></i> Specialization</label>
                     <select id="specialization" name="specialization" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All specializations</option>
@@ -104,7 +108,7 @@
                     </select>
                 </div>
 
-                <div class="col-6 col-lg">
+                <div class="col-6 col-md-4 col-lg">
                     <label for="language" class="pr-label d-flex align-items-center fw-semibold text-uppercase"><i class="bi bi-translate"></i> Language</label>
                     <select id="language" name="language" class="form-select pr-control rounded-pill bg-white">
                         <option value="">All languages</option>
@@ -114,7 +118,7 @@
                     </select>
                 </div>
 
-                <div class="col-6 col-lg-auto">
+                <div class="col-12 col-md-4 col-lg-auto">
                     <button type="submit" class="btn pr-search-btn fw-semibold text-nowrap w-100 rounded-pill position-relative overflow-hidden">
                         <i class="bi bi-funnel me-1"></i> Find Priests
                     </button>

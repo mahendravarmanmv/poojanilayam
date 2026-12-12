@@ -16,6 +16,12 @@ use Illuminate\View\View;
 
 class PriestController extends Controller
 {
+    /**
+     * Location filter on /priests is switched off for now (owner, 2026-12-12).
+     * Set to true to bring the dropdown back; while false a ?location= param is ignored.
+     */
+    private const LOCATION_FILTER_ENABLED = false;
+
     private function baseQuery()
     {
         
@@ -91,7 +97,7 @@ class PriestController extends Controller
     $filteredPriests = $allPriests
         ->filter(function ($priest) use ($request) {
             $search = mb_strtolower(trim((string) $request->input('search', '')));
-            $location = trim((string) $request->input('location', ''));
+            $location = self::LOCATION_FILTER_ENABLED ? trim((string) $request->input('location', '')) : '';
             $specialization = trim((string) $request->input('specialization', ''));
             $language = trim((string) $request->input('language', ''));
 
@@ -169,6 +175,7 @@ class PriestController extends Controller
         'priests' => $priests,
         'totalPriests' => $totalPriests,
         'locations' => $locations,
+        'locationFilter' => self::LOCATION_FILTER_ENABLED,
         'specializations' => $specializations,
         'languages' => $languages,
         'content' => app(PriestsPageContent::class),
