@@ -440,7 +440,7 @@
         });
     })();
 
-    // Phones: "Why Book With Pooja Go?" cards slide on their own every few seconds.
+    // Phones: "Why Book With Pooja Go?" cards slide on their own every 1.5 seconds.
     // Stops while the customer touches the row, when it is off screen, and with reduced motion.
     (function () {
         var row = document.querySelector('[data-pj-autoscroll]');
@@ -455,10 +455,10 @@
             var atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
             row.scrollTo({ left: atEnd ? 0 : row.scrollLeft + step, behavior: 'smooth' });
         };
-        var start = function () { if (!still && !timer && phone.matches) timer = setInterval(next, 3000); };
+        var start = function () { if (!still && !timer && phone.matches) timer = setInterval(next, 1500); };
         var stop = function () { clearInterval(timer); timer = null; };
         var hold = function () { stop(); clearTimeout(resume); };
-        var later = function () { clearTimeout(resume); resume = setTimeout(start, 5000); };
+        var later = function () { clearTimeout(resume); resume = setTimeout(start, 2500); };
 
         new IntersectionObserver(function (entries) {
             entries.forEach(function (e) {
