@@ -1,7 +1,5 @@
 @extends('layouts.app')
 
-@section('header_container', 'container-fluid px-3 px-md-4 px-lg-5')
-
 @section('title', 'Pooja Go | Modern Divine')
 
 @section(
@@ -80,8 +78,8 @@
 
 
 @php
-    // Same edge as the header (header_container above) so logo, hero and sections line up.
-    $edge = 'container-fluid px-3 px-md-4 px-lg-5';
+    // Plain Bootstrap container, same as every internal page, so the edges line up with the header logo.
+    $edge = 'container';
 
     $quickLinks = [
         ['label' => 'Pooja', 'icon' => 'pooja', 'url' => route('pooja.index')],
