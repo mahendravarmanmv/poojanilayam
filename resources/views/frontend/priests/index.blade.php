@@ -8,7 +8,7 @@
 )
 
 @php
-    $edge = 'container-fluid px-3 px-md-4 px-lg-5';
+    $edge = 'container';
     $total = $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests);
     $hasFilters = filled(request('search')) || filled(request('location')) || filled(request('specialization')) || filled(request('language'));
 

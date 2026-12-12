@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('header_container', 'container-fluid px-3 px-md-4 px-lg-5')
 
 @section('title', 'Donate for Your Special Occasion | Pooja Go')
 
@@ -26,7 +25,7 @@
      HERO
 ============================================================ --}}
 <section class="don-hero">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
+    <div class="container">
         <div class="don-hero__inner">
 
             <span class="don-eyebrow">Celebrate with purpose</span>
@@ -88,7 +87,7 @@
      OCCASIONS (Donation Types managed in admin)
 ============================================================ --}}
 <section class="don-section" id="occasions">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
+    <div class="container">
 
         <div class="don-heading">
             <span class="don-eyebrow don-eyebrow--both">Choose an occasion</span>
@@ -134,7 +133,7 @@
      QUICK DONATE (amount picker)
 ============================================================ --}}
 <section class="don-section don-section--cream" id="quick-donate">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
+    <div class="container">
 
         <div class="don-heading">
             <span class="don-eyebrow don-eyebrow--both">Quick donate</span>
@@ -225,7 +224,7 @@
      HOW IT WORKS
 ============================================================ --}}
 <section class="don-section">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
+    <div class="container">
         <div class="don-heading">
             <span class="don-eyebrow don-eyebrow--both">How it works</span>
             <h2 class="don-title don-serif">Three simple steps</h2>
@@ -264,7 +263,7 @@
      CLOSING CTA
 ============================================================ --}}
 <section class="pb-5">
-    <div class="container-fluid px-3 px-md-4 px-lg-5">
+    <div class="container">
         <div class="don-cta">
             <span class="don-eyebrow don-eyebrow--both" style="color: var(--don-gold-soft);">Your contribution matters</span>
             <h2 class="don-serif mt-3">Turn your special day into theirs</h2>

@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('header_container', 'container-fluid px-3 px-md-4 px-lg-5')
 
 @section('title', $content->get('hero_title') . ' | Astrology | Pooja Go')
 
@@ -13,7 +12,7 @@
 
 @php
     // Same edge as the header so logo, hero and sections line up.
-    $edge = 'container-fluid px-3 px-md-4 px-lg-5';
+    $edge = 'container';
 
     /*
     | Date strip: ?date=YYYY-MM-DD is the selected day, ?from=YYYY-MM-DD the first day shown.

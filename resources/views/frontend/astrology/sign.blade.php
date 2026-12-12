@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('header_container', 'container-fluid px-3 px-md-4 px-lg-5')
 
 @section('title', $sign->english_name . ' (' . $sign->name . ') Horoscope ' . $selected->format('d M Y') . ' | Pooja Go')
 
@@ -14,7 +13,7 @@
 @section('content')
 
 @php
-    $edge = 'container-fluid px-3 px-md-4 px-lg-5';
+    $edge = 'container';
     $signLink = fn ($slug, $date) => route('astrology.horoscope', ['sign' => $slug, 'date' => $date->toDateString()]);
     $prevDay = $selected->copy()->subDay();
     $nextDay = $selected->copy()->addDay();
