@@ -147,10 +147,14 @@
         button.disabled = true;
         try {
             const data = await send(active ? urls.wishRemove : urls.wishAdd, active ? 'DELETE' : 'POST', { product_id: Number(button.dataset.productId) });
-            button.setAttribute('aria-pressed', active ? 'false' : 'true');
-            button.setAttribute('aria-label', active ? 'Save to wishlist' : 'Remove from wishlist');
-            button.querySelector('i')?.classList.toggle('bi-heart', active);
-            button.querySelector('i')?.classList.toggle('bi-heart-fill', !active);
+            // Every heart of this product on the page (e.g. photo + buy box) follows.
+            document.querySelectorAll(`[data-wishlist][data-product-id="${button.dataset.productId}"]`).forEach(heart => {
+                heart.classList.toggle('is-active', !active);
+                heart.setAttribute('aria-pressed', active ? 'false' : 'true');
+                heart.setAttribute('aria-label', active ? 'Save to wishlist' : 'Remove from wishlist');
+                heart.querySelector('i')?.classList.toggle('bi-heart', active);
+                heart.querySelector('i')?.classList.toggle('bi-heart-fill', !active);
+            });
             const card = button.closest('[data-wishlist-card]');
             if (active && card) {
                 card.remove();

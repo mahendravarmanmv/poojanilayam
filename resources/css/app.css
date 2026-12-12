@@ -6,6 +6,7 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "bootstrap-icons/font/bootstrap-icons.css";
 @import "./store.css";      /* store pages */
+@import "./product-detail.css"; /* store product details page */
 @import "./site.css";       /* shared site styles (was the body of this file) */
 @import "./header.css";     /* header */
 @import "./donations.css";  /* donation pages */

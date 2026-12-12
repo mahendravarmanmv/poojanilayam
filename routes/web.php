@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\StoreCartController;
 use App\Http\Controllers\Web\StoreCheckoutController;
 use App\Http\Controllers\Web\Customer\CustomerOrderController;
 use App\Http\Controllers\Web\StoreWishlistController;
+use App\Http\Controllers\Web\StoreReviewController;
 use App\Http\Controllers\Web\StorePaymentController;
 use App\Http\Controllers\Web\DonationController;
 use App\Http\Controllers\Web\BlogController;
@@ -290,6 +291,7 @@ Route::prefix('store')
         Route::middleware('auth')->group(function () {
             Route::get('/wishlist', [StoreWishlistController::class, 'index'])->name('wishlist');
             Route::post('/wishlist/items', [StoreWishlistController::class, 'add'])->name('wishlist.add');
+            Route::post('/products/{slug}/reviews', [StoreReviewController::class, 'store'])->middleware('throttle:10,1')->name('product.reviews.store');
             Route::delete('/wishlist/items', [StoreWishlistController::class, 'remove'])->name('wishlist.remove');
 
             Route::get('/cart', [StoreCartController::class, 'index'])->name('cart');

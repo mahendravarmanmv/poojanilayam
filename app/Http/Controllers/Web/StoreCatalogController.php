@@ -69,30 +69,51 @@ class StoreCatalogController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $product = $this->catalog->baseQuery()
             ->with(['taxRules' => fn ($q) => $q->where('active', true)])
             ->where('slug', $slug)
             ->firstOrFail();
 
-        $reviews = Review::query()
+        // Published reviews only (moderated in admin > Reviews).
+        $published = fn () => Review::query()
             ->where('reviewable_type', Product::class)
             ->where('reviewable_id', $product->id)
             ->where('customer_visible', true)
             ->whereNotNull('published_at')
             ->whereNull('hidden_at')
-            ->whereIn('status', ['approved', 'published'])
-            ->with('customerProfile.user')
+            ->whereIn('status', ['approved', 'published']);
+
+        $ratingCounts = $published()
+            ->selectRaw('rating, COUNT(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+
+        $reviews = $published()
+            ->with('customerProfile.user:id,name')
+            ->orderByDesc('is_featured')
             ->latest('published_at')
-            ->limit(10)
+            ->limit(20)
             ->get()
             ->map(fn (Review $review) => [
-                'name' => $review->customerProfile?->user?->name ?? 'Customer',
+                'name' => self::reviewerName($review->customerProfile?->user?->name),
                 'rating' => (int) $review->rating,
+                'title' => $review->title,
                 'date' => optional($review->published_at)->format('d M Y'),
+                'date_iso' => optional($review->published_at)->toDateString(),
                 'comment' => $review->review_text ?? '',
+                'verified' => (bool) $review->is_verified,
             ]);
+
+        $customerProfileId = $request->user()?->customerProfile?->id;
+        $alreadyReviewed = $customerProfileId && Review::query()
+            ->where('reviewable_type', Product::class)
+            ->where('reviewable_id', $product->id)
+            ->where('customer_profile_id', $customerProfileId)
+            ->exists();
 
         $related = $this->catalog->baseQuery()
             ->whereKeyNot($product->id)
@@ -111,6 +132,9 @@ class StoreCatalogController extends Controller
         return view('frontend.store.product-details', [
             'product' => $this->catalog->detail($product),
             'reviews' => $reviews,
+            'ratingCounts' => $ratingCounts,
+            'alreadyReviewed' => (bool) $alreadyReviewed,
+            'hasCustomerProfile' => (bool) $customerProfileId,
             'related' => $related->map(fn ($item) => $this->catalog->card($item))->filter(fn ($c) => $c['price_available'])->take(4)->values(),
             'delivery' => [
                 'free_threshold' => $settings->freeShippingThreshold(),
@@ -119,6 +143,18 @@ class StoreCatalogController extends Controller
                 'cod' => $settings->codEnabled(),
             ],
         ]);
+    }
+
+    /** "Ravi Kumar" -> "Ravi K." so customers' full names are not shown publicly. */
+    public static function reviewerName(?string $name): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (! $parts) {
+            return 'Customer';
+        }
+        $first = mb_convert_case($parts[0], MB_CASE_TITLE);
+
+        return count($parts) > 1 ? $first . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $first;
     }
 
     /** Pincode check used on the product page and checkout. */
