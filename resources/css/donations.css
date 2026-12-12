@@ -269,12 +269,14 @@
     background: linear-gradient(90deg, var(--don-gold), rgba(200, 150, 46, 0));
 }
 
-/* Occasion cards */
+/* Occasion cards: photo, round icon badge over the photo edge, title, text, arrow */
 
 .don-occasion {
     border: 1px solid var(--don-line);
-    border-radius: 20px;
-    color: inherit;
+    border-radius: 18px;
+    color: var(--don-ink);
+    background: linear-gradient(180deg, #fffdf9 0%, #fdf3e3 100%);
+    box-shadow: 0 10px 28px -22px rgba(94, 8, 7, 0.45);
     transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
@@ -283,30 +285,15 @@
     transform: translateY(-4px);
     border-color: var(--don-gold);
     box-shadow: var(--don-shadow);
-    color: inherit;
+    color: var(--don-ink);
 }
 
 .don-occasion__media {
     aspect-ratio: 4 / 3;
     background: linear-gradient(145deg, #fff3d8 0%, #f5d79a 60%, #e9b866 100%);
-    display: grid;
-    place-items: center;
-}
-
-.don-occasion__media--icon {
-    aspect-ratio: 16 / 9;
-}
-
-@media (max-width: 575.98px) {
-    .don-occasion__media--icon {
-        aspect-ratio: 3 / 1;
-    }
 }
 
 .don-occasion__media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     transition: transform 0.5s ease;
 }
 
@@ -314,50 +301,67 @@
     transform: scale(1.05);
 }
 
-.don-occasion__glyph {
-    width: 74px;
-    height: 74px;
-    display: grid;
+.don-occasion__badge {
+    width: 56px;
+    height: 56px;
     place-items: center;
-    font-size: 2rem;
+    font-size: 1.45rem;
     color: var(--don-red);
-    background: rgba(255, 255, 255, 0.75);
-    box-shadow: 0 10px 24px -12px rgba(94, 8, 7, 0.5);
+    background: #fffaf1;
+    border: 2px solid var(--don-gold);
+    box-shadow: 0 8px 18px -10px rgba(94, 8, 7, 0.55);
 }
 
 .don-occasion__body {
-    flex: 1;
-    padding: 1.1rem 1.2rem 1.2rem;
+    padding: 2.25rem 1rem 1.1rem;
 }
 
 .don-occasion__title {
-    font-size: 1.12rem;
-    color: var(--don-red);
-    margin-bottom: 0.35rem;
+    font-size: 1.15rem;
+    color: var(--don-red-dark);
 }
 
 .don-occasion__desc {
-    font-size: 0.88rem;
-    color: var(--don-muted);
-    line-height: 1.55;
-    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
 }
 
 .don-occasion__cta {
-    gap: 0.4rem;
-    font-size: 0.88rem;
+    font-size: 1.3rem;
+    line-height: 1;
     color: var(--don-red);
 }
 
 .don-occasion__cta i {
+    display: inline-block;
     transition: transform 0.2s ease;
 }
 
 .don-occasion:hover .don-occasion__cta i {
     transform: translateX(4px);
+}
+
+@media (max-width: 575.98px) {
+    .don-occasion__badge {
+        width: 46px;
+        height: 46px;
+        font-size: 1.2rem;
+    }
+
+    .don-occasion__body {
+        padding: 1.85rem 0.6rem 0.9rem;
+    }
+
+    .don-occasion__title {
+        font-size: 1rem;
+    }
+
+    .don-occasion__desc {
+        font-size: 0.8rem;
+    }
 }
 
 .don-empty {

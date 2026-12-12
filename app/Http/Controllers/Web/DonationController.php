@@ -328,14 +328,20 @@ class DonationController extends Controller
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get(['id', 'name', 'slug', 'description', 'image_path'])
-            ->map(fn (DonationType $type) => [
-                'id' => $type->id,
-                'title' => $type->name,
-                'name' => $type->name,
-                'description' => $type->description,
-                'image' => $type->image_path && is_file(public_path($type->image_path)) ? asset($type->image_path) : null,
-                'icon' => $this->donationTypeIcon($type->slug),
-            ])
+            ->map(function (DonationType $type) {
+                $image = $type->image_path && is_file(public_path($type->image_path)) ? asset($type->image_path) : null;
+
+                return [
+                    'id' => $type->id,
+                    'title' => $type->name,
+                    'name' => $type->name,
+                    'description' => $type->description,
+                    'image' => $image,
+                    // Occasion card photo: the admin upload wins, otherwise a bundled photo for the occasion.
+                    'photo' => $image ?? $this->donationTypePhoto($type->slug),
+                    'icon' => $this->donationTypeIcon($type->slug),
+                ];
+            })
             ->values();
     }
 
@@ -390,9 +396,10 @@ class DonationController extends Controller
 
         return match (true) {
             str_contains($slug, 'birthday') => 'bi-cake2',
-            str_contains($slug, 'anniversary') || str_contains($slug, 'wedding') => 'bi-balloon-heart',
+            str_contains($slug, 'anniversary') => 'bi-heart',
+            str_contains($slug, 'marriage') || str_contains($slug, 'wedding') || str_contains($slug, 'vivah') => 'bi-gem',
             str_contains($slug, 'memory') || str_contains($slug, 'memorial') || str_contains($slug, 'tribute') => 'bi-flower3',
-            str_contains($slug, 'festival') => 'bi-stars',
+            str_contains($slug, 'festival') => 'bi-flower1',
             str_contains($slug, 'anna') || str_contains($slug, 'food') || str_contains($slug, 'meal') => 'bi-basket2',
             str_contains($slug, 'educat') || str_contains($slug, 'school') => 'bi-book',
             str_contains($slug, 'temple') => 'bi-bank2',
@@ -400,5 +407,27 @@ class DonationController extends Controller
             str_contains($slug, 'health') || str_contains($slug, 'medical') => 'bi-heart-pulse',
             default => 'bi-heart',
         };
+    }
+
+    /**
+     * Bundled photo for an occasion card (public/images/donations/occasions/<key>.webp), null when none fits.
+     */
+    private function donationTypePhoto(?string $slug): ?string
+    {
+        $slug = (string) $slug;
+
+        $key = match (true) {
+            str_contains($slug, 'birthday') => 'birthday',
+            str_contains($slug, 'anniversary') => 'anniversary',
+            str_contains($slug, 'marriage') || str_contains($slug, 'wedding') || str_contains($slug, 'vivah') => 'marriage',
+            str_contains($slug, 'memory') || str_contains($slug, 'memorial') || str_contains($slug, 'tribute') => 'memory',
+            str_contains($slug, 'festival') => 'festival',
+            str_contains($slug, 'anna') || str_contains($slug, 'food') || str_contains($slug, 'meal') => 'annadanam',
+            default => null,
+        };
+
+        $path = $key ? "images/donations/occasions/{$key}.webp" : null;
+
+        return $path && is_file(public_path($path)) ? asset($path) : null;
     }
 }

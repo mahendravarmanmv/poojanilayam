@@ -89,11 +89,11 @@
 <section class="don-section" id="occasions">
     <div class="container">
 
-        <div class="don-heading text-center">
-            <span class="don-eyebrow don-eyebrow--both d-inline-flex align-items-center fw-semibold text-uppercase">Choose an occasion</span>
+        <div class="don-heading mw-100 text-center">
             <h2 class="don-title don-serif fw-bold">Donate for Your Special Occasion</h2>
+            <div class="don-ornament" aria-hidden="true"><span></span><i class="bi bi-flower1"></i><span></span></div>
             <p class="don-lead mb-0">
-                Make your celebration more meaningful. Pick the occasion closest to your heart.
+                Make your celebrations more meaningful. Support a noble cause and create a positive impact.
             </p>
         </div>
 
@@ -103,23 +103,26 @@
                 Donation occasions will appear here soon.
             </div>
         @else
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-{{ min(5, max(3, $donationTypes->count())) }} g-3 g-lg-4 justify-content-center">
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-{{ min(5, max(3, $donationTypes->count())) }} g-2 g-sm-3 g-xl-4 justify-content-center">
                 @foreach($donationTypes as $type)
                     <div class="col">
-                        <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}" class="don-occasion position-relative d-flex flex-column h-100 bg-white overflow-hidden">
-                            <div class="don-occasion__media {{ $type['image'] ? '' : 'don-occasion__media--icon' }} position-relative overflow-hidden">
-                                @if($type['image'])
-                                    <img src="{{ $type['image'] }}" alt="{{ $type['title'] }}" loading="lazy">
-                                @else
-                                    <span class="don-occasion__glyph rounded-circle"><i class="bi {{ $type['icon'] }}"></i></span>
+                        <a href="{{ route('donation.donate', ['donation_type_id' => $type['id']]) }}"
+                           class="don-occasion d-flex flex-column h-100 overflow-hidden text-center text-decoration-none"
+                           aria-label="Donate for {{ $type['title'] }}">
+                            <div class="don-occasion__media overflow-hidden">
+                                @if($type['photo'])
+                                    <img src="{{ $type['photo'] }}" alt="{{ $type['title'] }} donation" class="w-100 h-100 object-fit-cover" width="480" height="360" loading="lazy" decoding="async">
                                 @endif
                             </div>
-                            <div class="don-occasion__body d-flex flex-column">
-                                <h3 class="don-occasion__title don-serif fw-bold">{{ $type['title'] }}</h3>
+                            <div class="don-occasion__body position-relative d-flex flex-column align-items-center flex-grow-1">
+                                <span class="don-occasion__badge position-absolute top-0 start-50 translate-middle d-grid rounded-circle" aria-hidden="true">
+                                    <i class="bi {{ $type['icon'] }}"></i>
+                                </span>
+                                <h3 class="don-occasion__title don-serif fw-bold mb-2">{{ $type['title'] }}</h3>
                                 @if($type['description'])
-                                    <p class="don-occasion__desc overflow-hidden">{{ $type['description'] }}</p>
+                                    <p class="don-occasion__desc overflow-hidden mb-3">{{ $type['description'] }}</p>
                                 @endif
-                                <span class="don-occasion__cta mt-auto d-inline-flex align-items-center fw-semibold">Donate for this occasion <i class="bi bi-arrow-right"></i></span>
+                                <span class="don-occasion__cta mt-auto" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
                             </div>
                         </a>
                     </div>
