@@ -18,8 +18,10 @@
 
     @if (app()->environment('local') && session('dev_otp'))
         <div class="alert alert-info rounded-3 text-center" role="alert">
-            <div class="fw-semibold small"><i class="bi bi-tools me-1"></i>Development OTP (shown only when APP_ENV=local)</div>
+            <div class="fw-semibold mb-1"><i class="bi bi-tools me-1"></i>Development OTP</div>
+            <div class="small mb-2">SMS/email delivery is not connected yet. Use this OTP for local development:</div>
             <div class="fs-3 fw-bold font-monospace">{{ session('dev_otp') }}</div>
+            <div class="small text-secondary mt-2">This value is shown only when <code>APP_ENV=local</code>.</div>
         </div>
     @endif
 

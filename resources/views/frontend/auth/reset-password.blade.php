@@ -12,7 +12,7 @@
 @section('auth_icon', 'bi-shield-lock')
 @section('auth_eyebrow', 'Account recovery')
 @section('auth_heading', 'Set a new password')
-@section('auth_subtitle', $token ? 'Choose a strong password you have not used before.' : 'Open the reset link from your email, or paste the reset code below.')
+@section('auth_subtitle', $token ? 'Choose a strong password you have not used before.' : 'Open the reset link from your email, or paste the reset token below.')
 @section('auth_aside_heading', 'A fresh start for your account.')
 @section('auth_aside_text', 'After resetting, you will be signed out of other devices for your safety.')
 
@@ -21,11 +21,11 @@
 
     @if (session('dev_reset_token'))
         <div class="alert alert-warning rounded-3" role="alert">
-            <div class="fw-semibold mb-1"><i class="bi bi-tools me-1"></i>Development reset code</div>
-            <p class="small mb-2">Shown only in local development. Use it to fill the reset code field.</p>
+            <div class="fw-semibold mb-1"><i class="bi bi-key-fill me-1"></i>Temporary Password Reset Token</div>
+            <p class="small mb-2">Copy this token into the Reset Token field below.</p>
             <div class="input-group">
-                <input type="text" id="devResetToken" class="form-control font-monospace small" value="{{ session('dev_reset_token') }}" readonly aria-label="Development reset code">
-                <button type="button" class="btn btn-outline-secondary" data-pg-fill-from="devResetToken" data-pg-fill-to="token">Use code</button>
+                <input type="text" id="devResetToken" class="form-control font-monospace small" value="{{ session('dev_reset_token') }}" readonly aria-label="Temporary password reset token">
+                <button type="button" class="btn btn-outline-secondary" data-pg-fill-from="devResetToken" data-pg-fill-to="token">Use Token</button>
             </div>
         </div>
     @endif
@@ -48,12 +48,12 @@
             <input type="hidden" id="token" name="token" value="{{ $token }}">
         @else
             <div class="mb-3">
-                <label for="token" class="form-label fw-semibold small pg-auth-label">Reset code</label>
+                <label for="token" class="form-label fw-semibold small pg-auth-label">Reset Token</label>
                 <div class="input-group input-group-lg has-validation">
                     <span class="input-group-text"><i class="bi bi-key"></i></span>
                     <input type="text" id="token" name="token" value="{{ old('token') }}"
                            class="form-control @error('token') is-invalid @enderror"
-                           placeholder="Paste the code from your email" autocomplete="off" required>
+                           placeholder="Paste the reset token" autocomplete="off" required>
                     @error('token')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
             </div>
