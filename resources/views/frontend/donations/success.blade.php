@@ -43,28 +43,28 @@
 @endpush
 
 @section('content')
-<section class="don-page-head" style="padding-bottom: 3rem;">
+<section class="don-page-head don-page-head--tall text-center">
     <div class="container">
         <div class="don-result__badge don-result__badge--{{ $state }}">
             <i class="bi {{ $copy['icon'] }}"></i>
         </div>
-        <span class="don-eyebrow don-eyebrow--both">{{ $copy['eyebrow'] }}</span>
-        <h1 class="don-title don-serif">{{ $copy['title'] }}</h1>
-        <p class="don-lead mx-auto mb-0" style="max-width: 560px;">{{ $copy['lead'] }}</p>
+        <span class="don-eyebrow don-eyebrow--both d-inline-flex align-items-center fw-semibold text-uppercase">{{ $copy['eyebrow'] }}</span>
+        <h1 class="don-title don-serif fw-bold">{{ $copy['title'] }}</h1>
+        <p class="don-lead don-lead--narrow mx-auto mb-0">{{ $copy['lead'] }}</p>
     </div>
 </section>
 
-<section class="py-5" style="background: #fffcf7;">
+<section class="py-5 don-bg-ivory">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-12 col-lg-8 col-xl-7">
-                <div class="don-receipt">
-                    <div class="don-receipt__head">
+                <div class="don-receipt bg-white overflow-hidden">
+                    <div class="don-receipt__head d-flex flex-wrap justify-content-between align-items-center">
                         <div>
                             <small class="text-secondary d-block">{{ $donation->receipt ? 'Receipt number' : 'Reference' }}</small>
                             <strong class="text-pn-red fs-5">{{ $donation->receipt?->receipt_number ?? $donation->reference_id }}</strong>
                         </div>
-                        <span class="don-status don-status--{{ $state }}">
+                        <span class="don-status don-status--{{ $state }} d-inline-flex align-items-center rounded-pill fw-semibold">
                             <i class="bi {{ $state === 'success' ? 'bi-check-circle-fill' : ($state === 'failed' ? 'bi-x-circle-fill' : 'bi-clock-fill') }}"></i>
                             {{ $copy['status'] }}
                         </span>
@@ -116,21 +116,21 @@
 
                 <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-4 don-no-print">
                     @if($state === 'success')
-                        <button type="button" class="don-btn don-btn--primary" onclick="window.print()">
+                        <button type="button" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold" onclick="window.print()">
                             <i class="bi bi-printer"></i> Print receipt
                         </button>
-                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost">Back to donations</a>
+                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to donations</a>
                     @elseif($state === 'failed')
                         <a href="{{ route('donation.donate', ['donation_type_id' => $donation->donation_type_id, 'amount' => (int) $donation->amount]) }}"
-                           class="don-btn don-btn--primary">
+                           class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">
                             <i class="bi bi-arrow-repeat"></i> Try again
                         </a>
-                        <a href="{{ route('support.contact') }}" class="don-btn don-btn--ghost">Contact support</a>
+                        <a href="{{ route('support.contact') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Contact support</a>
                     @else
-                        <a href="{{ request()->fullUrl() }}" class="don-btn don-btn--primary">
+                        <a href="{{ request()->fullUrl() }}" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">
                             <i class="bi bi-arrow-clockwise"></i> Check status again
                         </a>
-                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost">Back to donations</a>
+                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to donations</a>
                     @endif
                 </div>
 

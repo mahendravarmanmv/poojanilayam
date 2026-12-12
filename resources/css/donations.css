@@ -20,15 +20,13 @@
 }
 
 .don-eyebrow {
-    display: inline-flex;
-    align-items: center;
     gap: 0.6rem;
     font-size: 0.78rem;
-    font-weight: 600;
     letter-spacing: 0.18em;
-    text-transform: uppercase;
     color: var(--don-gold);
 }
+
+.don-eyebrow--light { color: var(--don-gold-soft); }
 
 .don-eyebrow::before,
 .don-eyebrow.don-eyebrow--both::after {
@@ -40,7 +38,6 @@
 
 .don-title {
     color: var(--don-red);
-    font-weight: 700;
     letter-spacing: -0.01em;
 }
 
@@ -50,16 +47,15 @@
     line-height: 1.7;
 }
 
+.don-lead--narrow { max-width: 560px; }
+.don-bg-ivory { background: #fffcf7; }
+
 /* --------------------------------------------------------------------------
    Hero
    -------------------------------------------------------------------------- */
 
 .don-hero {
-    position: relative;
-    overflow: hidden;
     min-height: 500px;
-    display: flex;
-    align-items: center;
     background:
         linear-gradient(90deg, #fcf1df 0%, #fcf1df 38%, rgba(252, 241, 223, 0.8) 46%, rgba(252, 241, 223, 0) 56%),
         url("/images/donations.webp") right center / cover no-repeat,
@@ -80,8 +76,6 @@
 }
 
 .don-hero__inner {
-    position: relative;
-    z-index: 1;
     max-width: 620px;
     padding: 2.5rem 0;
 }
@@ -90,7 +84,6 @@
     font-size: clamp(2.2rem, 3.6vw, 3.2rem);
     line-height: 1.08;
     color: var(--don-red);
-    font-weight: 700;
     margin: 1rem 0 1.1rem;
 }
 
@@ -110,13 +103,8 @@
 }
 
 .don-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     gap: 0.55rem;
     padding: 0.85rem 1.7rem;
-    border-radius: 999px;
-    font-weight: 600;
     letter-spacing: 0.01em;
     border: 1px solid transparent;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
@@ -153,7 +141,6 @@
 }
 
 .don-trust {
-    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 1.75rem;
     background: rgba(255, 255, 255, 0.78);
@@ -164,8 +151,6 @@
 }
 
 .don-trust__item {
-    display: flex;
-    align-items: center;
     gap: 0.65rem;
     padding: 0.85rem 0.9rem;
 }
@@ -188,16 +173,12 @@
 }
 
 .don-trust__label {
-    display: block;
-    font-weight: 600;
     font-size: 0.88rem;
-    white-space: nowrap;
     color: var(--don-ink);
     line-height: 1.25;
 }
 
 .don-trust__sub {
-    display: block;
     font-size: 0.78rem;
     color: var(--don-muted);
     line-height: 1.3;
@@ -205,8 +186,6 @@
 }
 
 .don-secure-note {
-    display: inline-flex;
-    align-items: center;
     gap: 0.45rem;
     font-size: 0.82rem;
     color: var(--don-muted);
@@ -262,7 +241,6 @@
 }
 
 .don-heading {
-    text-align: center;
     max-width: 680px;
     margin: 0 auto 2.75rem;
 }
@@ -294,14 +272,8 @@
 /* Occasion cards */
 
 .don-occasion {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: #fff;
     border: 1px solid var(--don-line);
     border-radius: 20px;
-    overflow: hidden;
     color: inherit;
     transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
@@ -315,9 +287,7 @@
 }
 
 .don-occasion__media {
-    position: relative;
     aspect-ratio: 4 / 3;
-    overflow: hidden;
     background: linear-gradient(145deg, #fff3d8 0%, #f5d79a 60%, #e9b866 100%);
     display: grid;
     place-items: center;
@@ -347,7 +317,6 @@
 .don-occasion__glyph {
     width: 74px;
     height: 74px;
-    border-radius: 50%;
     display: grid;
     place-items: center;
     font-size: 2rem;
@@ -357,15 +326,12 @@
 }
 
 .don-occasion__body {
-    display: flex;
-    flex-direction: column;
     flex: 1;
     padding: 1.1rem 1.2rem 1.2rem;
 }
 
 .don-occasion__title {
     font-size: 1.12rem;
-    font-weight: 700;
     color: var(--don-red);
     margin-bottom: 0.35rem;
 }
@@ -378,16 +344,11 @@
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
-    overflow: hidden;
 }
 
 .don-occasion__cta {
-    margin-top: auto;
-    display: inline-flex;
-    align-items: center;
     gap: 0.4rem;
     font-size: 0.88rem;
-    font-weight: 600;
     color: var(--don-red);
 }
 
@@ -400,12 +361,10 @@
 }
 
 .don-empty {
-    text-align: center;
     padding: 2.5rem 1rem;
     border: 1px dashed var(--don-line);
     border-radius: 20px;
     color: var(--don-muted);
-    background: #fff;
 }
 
 /* --------------------------------------------------------------------------
@@ -413,11 +372,9 @@
    -------------------------------------------------------------------------- */
 
 .don-panel {
-    background: #fff;
     border: 1px solid var(--don-line);
     border-radius: 24px;
     box-shadow: var(--don-shadow);
-    overflow: hidden;
 }
 
 .don-panel__body {
@@ -431,10 +388,7 @@
 }
 
 .don-step-label {
-    display: flex;
-    align-items: center;
     gap: 0.6rem;
-    font-weight: 700;
     color: var(--don-ink);
     margin-bottom: 0.9rem;
 }
@@ -451,8 +405,6 @@
 }
 
 .don-chips {
-    display: flex;
-    flex-wrap: wrap;
     gap: 0.6rem;
 }
 
@@ -515,7 +467,6 @@
 }
 
 .don-amount {
-    position: relative;
 }
 
 .don-amount label {
@@ -540,7 +491,6 @@
 
 .don-amount__value {
     font-size: 1.4rem;
-    font-weight: 700;
     color: var(--don-ink);
     line-height: 1.1;
 }
@@ -552,17 +502,10 @@
 }
 
 .don-amount__badge {
-    position: absolute;
     top: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    white-space: nowrap;
     font-size: 0.66rem;
-    font-weight: 700;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
     padding: 0.2rem 0.55rem;
-    border-radius: 999px;
     color: var(--don-red-dark);
     background: linear-gradient(135deg, #ffe7a6, #f2c35c);
 }
@@ -578,8 +521,6 @@
 }
 
 .don-custom {
-    display: flex;
-    align-items: center;
     border: 1.5px solid var(--don-line);
     border-radius: 16px;
     background: #fffdf8;
@@ -594,7 +535,6 @@
 
 .don-custom__prefix {
     font-size: 1.35rem;
-    font-weight: 700;
     color: var(--don-red);
 }
 
@@ -622,9 +562,6 @@
 /* Summary side panel */
 
 .don-summary {
-    position: relative;
-    height: 100%;
-    color: #fff;
     padding: 2rem;
     background:
         radial-gradient(circle at 100% 0%, rgba(243, 217, 154, 0.25) 0%, rgba(243, 217, 154, 0) 45%),
@@ -640,20 +577,16 @@
 .don-summary__label {
     font-size: 0.78rem;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
     color: var(--don-gold-soft);
 }
 
 .don-summary__amount {
     font-size: clamp(2.4rem, 4vw, 3.2rem);
-    font-weight: 700;
     line-height: 1.1;
     margin: 0.4rem 0 0.25rem;
 }
 
 .don-summary__row {
-    display: flex;
-    justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem 0;
     border-top: 1px solid rgba(255, 255, 255, 0.16);
@@ -683,8 +616,6 @@
 }
 
 .don-summary__list {
-    list-style: none;
-    padding: 0;
     margin: 1.25rem 0 0;
     font-size: 0.86rem;
     color: rgba(255, 255, 255, 0.85);
@@ -707,11 +638,7 @@
 }
 
 .don-stepcard {
-    position: relative;
-    height: 100%;
     padding: 2rem 1.5rem 1.75rem;
-    text-align: center;
-    background: #fff;
     border: 1px solid var(--don-line);
     border-radius: 20px;
 }
@@ -719,7 +646,6 @@
 .don-stepcard__icon {
     width: 64px;
     height: 64px;
-    margin: 0 auto 1rem;
     border-radius: 18px;
     display: grid;
     place-items: center;
@@ -729,13 +655,10 @@
 }
 
 .don-stepcard__num {
-    position: absolute;
     top: 1rem;
     right: 1.2rem;
     font-size: 2.2rem;
-    font-weight: 700;
     color: rgba(200, 150, 46, 0.22);
-    line-height: 1;
 }
 
 .don-stepcard h3 {
@@ -754,12 +677,8 @@
 /* Closing call to action */
 
 .don-cta {
-    position: relative;
-    overflow: hidden;
     border-radius: 28px;
     padding: 3.25rem 2rem;
-    text-align: center;
-    color: #fff;
     background:
         radial-gradient(circle at 0% 100%, rgba(243, 217, 154, 0.28) 0%, rgba(243, 217, 154, 0) 45%),
         radial-gradient(circle at 100% 0%, rgba(243, 217, 154, 0.2) 0%, rgba(243, 217, 154, 0) 40%),
@@ -795,12 +714,13 @@
 
 .don-page-head {
     padding: 3rem 0 2.25rem;
-    text-align: center;
     background:
         radial-gradient(circle at 50% 0%, rgba(243, 217, 154, 0.45) 0%, rgba(243, 217, 154, 0) 55%),
         var(--don-cream);
     border-bottom: 1px solid var(--don-line);
 }
+
+.don-page-head--tall { padding-bottom: 3rem; }
 
 .don-page-head h1 {
     font-size: clamp(2rem, 3.6vw, 2.9rem);
@@ -817,12 +737,13 @@
 }
 
 .don-card {
-    background: #fff;
     border: 1px solid var(--don-line);
     border-radius: 22px;
     padding: 1.6rem;
     margin-bottom: 1.25rem;
 }
+
+.don-card--cream { background: var(--don-cream); }
 
 @media (min-width: 768px) {
     .don-card {
@@ -831,8 +752,6 @@
 }
 
 .don-card__head {
-    display: flex;
-    align-items: flex-start;
     gap: 0.9rem;
     margin-bottom: 1.4rem;
 }
@@ -864,8 +783,6 @@
 }
 
 .don-purpose {
-    position: relative;
-    height: 100%;
 }
 
 .don-purpose input {
@@ -896,7 +813,6 @@
     width: 46px;
     height: 46px;
     border-radius: 12px;
-    overflow: hidden;
     display: grid;
     place-items: center;
     font-size: 1.25rem;
@@ -927,11 +843,9 @@
 }
 
 .don-purpose__check {
-    margin-left: auto;
     flex: 0 0 22px;
     width: 22px;
     height: 22px;
-    border-radius: 50%;
     border: 1.5px solid var(--don-line);
     display: grid;
     place-items: center;
@@ -999,7 +913,6 @@
 }
 
 .don-sticky {
-    position: sticky;
     top: 110px;
 }
 
@@ -1045,18 +958,12 @@
 }
 
 .don-receipt {
-    background: #fff;
     border: 1px solid var(--don-line);
     border-radius: 22px;
-    overflow: hidden;
     box-shadow: var(--don-shadow);
 }
 
 .don-receipt__head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
     gap: 0.75rem;
     padding: 1.25rem 1.75rem;
     background: var(--don-cream);
@@ -1089,13 +996,9 @@
 }
 
 .don-status {
-    display: inline-flex;
-    align-items: center;
     gap: 0.35rem;
     padding: 0.3rem 0.75rem;
-    border-radius: 999px;
     font-size: 0.8rem;
-    font-weight: 600;
 }
 
 .don-status--success {

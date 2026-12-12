@@ -20,7 +20,7 @@
 {{-- ============================================================
      PAGE HEADER
 ============================================================ --}}
-<section class="don-page-head">
+<section class="don-page-head text-center">
     <div class="container">
         <nav class="don-crumbs" aria-label="breadcrumb">
             <a href="{{ route('home') }}">Home</a>
@@ -29,7 +29,7 @@
             <span class="mx-1">/</span>
             <span>Donate</span>
         </nav>
-        <h1 class="don-title don-serif">Make a Donation</h1>
+        <h1 class="don-title don-serif fw-bold">Make a Donation</h1>
         <p class="don-lead mb-0">
             @if($selectedCampaign)
                 Supporting <strong class="text-pn-red">{{ $selectedCampaign->name }}</strong>
@@ -43,7 +43,7 @@
 {{-- ============================================================
      DONATION FORM
 ============================================================ --}}
-<section class="py-5" style="background: #fffcf7;">
+<section class="py-5 don-bg-ivory">
     <div class="container">
 
         <div id="donationErrors" class="don-alert mb-4 {{ $errors->any() ? '' : 'd-none' }}" role="alert" aria-live="assertive">
@@ -57,7 +57,7 @@
         </div>
 
         @if($donationTypes->isEmpty())
-            <div class="don-empty">
+            <div class="don-empty text-center bg-white">
                 <i class="bi bi-flower1 fs-2 text-pn-gold d-block mb-2"></i>
                 Donations are not open right now. Please check back soon.
             </div>
@@ -82,8 +82,8 @@
                 <div class="col-12 col-lg-7">
 
                     {{-- 1. Occasion --}}
-                    <div class="don-card">
-                        <div class="don-card__head">
+                    <div class="don-card bg-white">
+                        <div class="don-card__head d-flex align-items-start">
                             <span class="don-step-num">1</span>
                             <div>
                                 <h2 class="don-serif">Choose an occasion</h2>
@@ -94,12 +94,12 @@
                         <div class="row g-3">
                             @foreach($donationTypes as $type)
                                 <div class="col-12 col-md-6">
-                                    <div class="don-purpose">
+                                    <div class="don-purpose position-relative h-100">
                                         <input type="radio" name="donation_type_id" id="donationType{{ $type['id'] }}"
                                                value="{{ $type['id'] }}" data-label="{{ $type['title'] }}" required
                                                @checked((int) old('donation_type_id', $selectedDonationTypeId) === $type['id'])>
                                         <label for="donationType{{ $type['id'] }}">
-                                            <span class="don-purpose__icon">
+                                            <span class="don-purpose__icon overflow-hidden">
                                                 @if($type['image'])
                                                     <img src="{{ $type['image'] }}" alt="" loading="lazy">
                                                 @else
@@ -112,7 +112,7 @@
                                                     <small>{{ $type['description'] }}</small>
                                                 @endif
                                             </span>
-                                            <span class="don-purpose__check"><i class="bi bi-check-lg"></i></span>
+                                            <span class="don-purpose__check ms-auto rounded-circle"><i class="bi bi-check-lg"></i></span>
                                         </label>
                                     </div>
                                 </div>
@@ -121,8 +121,8 @@
                     </div>
 
                     {{-- 2. Amount --}}
-                    <div class="don-card">
-                        <div class="don-card__head">
+                    <div class="don-card bg-white">
+                        <div class="don-card__head d-flex align-items-start">
                             <span class="don-step-num">2</span>
                             <div>
                                 <h2 class="don-serif">Choose an amount</h2>
@@ -132,22 +132,22 @@
 
                         <div class="don-amounts mb-3">
                             @foreach($suggestedAmounts as $amount)
-                                <div class="don-amount">
+                                <div class="don-amount position-relative">
                                     <input type="radio" name="preset_amount" id="presetAmount{{ $amount }}" value="{{ $amount }}"
                                            class="donation-amount-btn" @checked($isPreset && (int) $selectedAmount === $amount)>
                                     <label for="presetAmount{{ $amount }}">
                                         @if($loop->index === 1)
-                                            <span class="don-amount__badge">Most chosen</span>
+                                            <span class="don-amount__badge position-absolute start-50 translate-middle-x text-nowrap fw-bold text-uppercase rounded-pill">Most chosen</span>
                                         @endif
-                                        <span class="don-amount__value">₹{{ number_format($amount) }}</span>
+                                        <span class="don-amount__value fw-bold">₹{{ number_format($amount) }}</span>
                                     </label>
                                 </div>
                             @endforeach
                         </div>
 
                         <label for="donationAmount" class="form-label">Donation amount (₹)</label>
-                        <div class="don-custom">
-                            <span class="don-custom__prefix">₹</span>
+                        <div class="don-custom d-flex align-items-center">
+                            <span class="don-custom__prefix fw-bold">₹</span>
                             <input type="number" id="donationAmount" name="amount" inputmode="numeric"
                                    min="{{ $minAmount }}" max="{{ $maxAmount }}" step="1" required
                                    value="{{ old('amount', $selectedAmount) }}" placeholder="Enter amount">
@@ -156,8 +156,8 @@
                     </div>
 
                     {{-- 3. Donor details --}}
-                    <div class="don-card">
-                        <div class="don-card__head">
+                    <div class="don-card bg-white">
+                        <div class="don-card__head d-flex align-items-start">
                             <span class="don-step-num">3</span>
                             <div>
                                 <h2 class="don-serif">Your details</h2>
@@ -222,7 +222,7 @@
                     </div>
 
                     {{-- Declaration --}}
-                    <div class="don-card" style="background: var(--don-cream);">
+                    <div class="don-card don-card--cream">
                         <div class="form-check mb-0">
                             <input class="form-check-input" type="checkbox" id="donationConsent" name="consent" value="1" required>
                             <label class="form-check-label small" for="donationConsent">
@@ -236,37 +236,37 @@
 
                 {{-- ================= RIGHT: summary ================= --}}
                 <div class="col-12 col-lg-5">
-                    <div class="don-sticky">
-                        <div class="don-panel">
-                            <div class="don-summary">
-                                <span class="don-summary__label">Donation summary</span>
-                                <div class="don-summary__amount don-serif" id="summaryAmount">₹{{ number_format((float) old('amount', $selectedAmount)) }}</div>
+                    <div class="don-sticky position-sticky">
+                        <div class="don-panel bg-white overflow-hidden">
+                            <div class="don-summary position-relative h-100 text-white">
+                                <span class="don-summary__label text-uppercase">Donation summary</span>
+                                <div class="don-summary__amount don-serif fw-bold" id="summaryAmount">₹{{ number_format((float) old('amount', $selectedAmount)) }}</div>
                                 <p class="text-white-50 small mb-4">One-time donation &middot; INR</p>
 
-                                <div class="don-summary__row">
+                                <div class="don-summary__row d-flex justify-content-between">
                                     <span>Occasion</span>
                                     <span id="summaryType">{{ $selectedType['title'] ?? 'Not selected' }}</span>
                                 </div>
                                 @if($selectedCampaign)
-                                    <div class="don-summary__row">
+                                    <div class="don-summary__row d-flex justify-content-between">
                                         <span>Campaign</span>
                                         <span>{{ $selectedCampaign->name }}</span>
                                     </div>
                                 @endif
-                                <div class="don-summary__row">
+                                <div class="don-summary__row d-flex justify-content-between">
                                     <span>Donor</span>
                                     <span id="summaryDonor">{{ $prefill['name'] ?: 'Not entered' }}</span>
                                 </div>
-                                <div class="don-summary__row">
+                                <div class="don-summary__row d-flex justify-content-between">
                                     <span>Payment</span>
                                     <span>UPI, cards, net banking</span>
                                 </div>
 
-                                <button type="submit" id="continueDonationButton" class="don-btn don-btn--light mt-3">
+                                <button type="submit" id="continueDonationButton" class="don-btn don-btn--light mt-3 d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">
                                     <i class="bi bi-lock-fill"></i> Proceed to secure payment
                                 </button>
 
-                                <ul class="don-summary__list">
+                                <ul class="don-summary__list list-unstyled">
                                     <li><i class="bi bi-shield-check"></i> Payment handled by Cashfree. We never see your card or bank details.</li>
                                     <li><i class="bi bi-receipt"></i> Receipt issued instantly after successful payment.</li>
                                     <li><i class="bi bi-camera"></i> Photos &amp; videos of your contribution follow by email.</li>
