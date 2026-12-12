@@ -86,7 +86,6 @@
     $quickLinks = [
         ['label' => 'Pooja', 'icon' => 'pooja', 'url' => route('pooja.index')],
         ['label' => 'Priest', 'icon' => 'priest', 'url' => route('priest.index')],
-        ['label' => 'Temple', 'icon' => 'temple', 'url' => route('temple.index')],
         ['label' => 'Astrology', 'icon' => 'astrology', 'url' => route('astrology.index')],
         ['label' => 'Store', 'icon' => 'store', 'url' => route('store.index')],
     ];
@@ -147,9 +146,10 @@
 
                 {{-- Quick Navigation --}}
                 <nav class="pg-quick rounded-4 p-2 pg-fade-up pg-d-5" aria-label="Quick links">
-                    <div class="row row-cols-5 g-1 g-sm-2">
+                    <div class="row row-cols-4 g-1 g-sm-2">
                         @foreach ($quickLinks as $link)
-                            <div class="col">
+                            {{-- divider line between items so each reads as its own button --}}
+                            <div class="col {{ $loop->first ? '' : 'border-start pg-quick-divider' }}">
                                 <a href="{{ $link['url'] }}" class="pg-quick-link d-block text-center rounded-3 py-2 px-1 text-decoration-none">
                                     <img src="{{ asset('images/icons/' . $link['icon'] . '.webp') }}" alt="" width="44" height="44" class="img-fluid">
                                     <span class="d-block small fw-semibold mt-1">{{ $link['label'] }}</span>
