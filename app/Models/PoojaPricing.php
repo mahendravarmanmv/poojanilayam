@@ -41,6 +41,16 @@ class PoojaPricing extends Model
         ];
     }
 
+    /** Package name shown to devotees: "base"/"default" read as "Standard", others like "premium_plus" -> "Premium Plus". */
+    public static function titleFor(?string $pricingType): string
+    {
+        $type = trim((string) $pricingType);
+
+        return in_array(strtolower($type), ['', 'base', 'default'], true)
+            ? 'Standard'
+            : \Illuminate\Support\Str::headline($type);
+    }
+
     public function pooja(): BelongsTo
     {
         return $this->belongsTo(Pooja::class);

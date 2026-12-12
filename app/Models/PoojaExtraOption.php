@@ -37,6 +37,12 @@ class PoojaExtraOption extends Model
         return $this->belongsTo(PoojaExtra::class);
     }
 
+    /** Same relation as poojaExtra(); the booking service loads it by this name. */
+    public function extra(): BelongsTo
+    {
+        return $this->belongsTo(PoojaExtra::class, 'pooja_extra_id');
+    }
+
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);

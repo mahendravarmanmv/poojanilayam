@@ -80,15 +80,19 @@ class BookingService
                 throw new \DomainException('The selected time slot does not belong to this pooja.');
             }
 
-            if ($slot->slot_date->toDateString() < today()->toDateString()) {
+            // Slot dates and times are Indian time; the app clock runs in UTC.
+            $nowLocal = \Carbon\Carbon::now(BookingAvailabilityService::TIMEZONE);
+            $slotStart = \Carbon\Carbon::parse(
+                $slot->slot_date->toDateString() . ' ' . $slot->start_time,
+                BookingAvailabilityService::TIMEZONE
+            );
+
+            if ($slot->slot_date->toDateString() < $nowLocal->toDateString()) {
                 throw new \DomainException('The selected booking date has already passed. Please choose another date.');
             }
 
-            if ($slot->slot_date->isToday()) {
-                $slotStart = now()->copy()->setTimeFromTimeString((string) $slot->start_time);
-                if ($slotStart->lessThanOrEqualTo(now())) {
-                    throw new \DomainException('The selected time has already passed. Please choose a future slot.');
-                }
+            if ($slotStart->lessThanOrEqualTo($nowLocal)) {
+                throw new \DomainException('The selected time has already passed. Please choose a future slot.');
             }
 
             $this->availability->assertAvailable($slot);
@@ -127,7 +131,7 @@ class BookingService
                 'temple_pooja_id' => null,
                 'pooja_id' => $pooja->id,
                 'pooja_pricing_id' => $pricing->id,
-                'package_name' => \Illuminate\Support\Str::headline($pricing->pricing_type),
+                'package_name' => \App\Models\PoojaPricing::titleFor($pricing->pricing_type),
                 'package_description' => $pricing->description,
                 'package_includes_samagri' => (bool) $pricing->includes_samagri,
                 'booking_slot_id' => $slot->id,

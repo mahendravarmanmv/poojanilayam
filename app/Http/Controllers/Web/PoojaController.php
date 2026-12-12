@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\PoojaCategory;
+use App\Models\PoojaPricing;
 use App\Models\PoojaWishlistItem;
 use App\Models\BookingSlot;
 use App\Models\Review;
@@ -12,6 +13,7 @@ use App\Models\Tax;
 use App\Services\Booking\BookingAvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
@@ -272,8 +274,13 @@ class PoojaController extends Controller
      * Pooja details page (/poojas/{slug}): gallery, packages, availability check,
      * published reviews, wishlist heart and related poojas.
      */
-    public function show(Request $request, string $slug): View
+    public function show(Request $request, string $slug): View|RedirectResponse
     {
+        // Old link to a pooja whose address changed (admin added "-1" etc.): send it to the new one.
+        if ($renamed = Pooja::renamedSlug($slug)) {
+            return redirect()->route('pooja.show', ['slug' => $renamed], 301);
+        }
+
         $poojaModel = Pooja::query()
             ->with([
                 'category',
@@ -353,7 +360,7 @@ class PoojaController extends Controller
     public function availability(Request $request, string $slug, BookingAvailabilityService $availability): JsonResponse
     {
         $validated = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:' . today()->addYear()->toDateString()],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . BookingAvailabilityService::today()->toDateString(), 'before_or_equal:' . BookingAvailabilityService::today()->addYear()->toDateString()],
         ]);
 
         $pooja = Pooja::query()
@@ -362,7 +369,7 @@ class PoojaController extends Controller
             ->where('status', 'active')
             ->firstOrFail(['id', 'slug']);
 
-        $date = Carbon::createFromFormat('Y-m-d', $validated['date'])->startOfDay();
+        $date = Carbon::createFromFormat('Y-m-d', $validated['date'], BookingAvailabilityService::TIMEZONE)->startOfDay();
 
         $slots = $availability->slotsForDate($pooja->id, $date)
             ->map(fn (BookingSlot $slot) => [
@@ -413,24 +420,13 @@ class PoojaController extends Controller
      */
     private function nextSlotDate(int $poojaId, ?Carbon $from = null): ?string
     {
-        $from = ($from ?? today())->copy()->startOfDay();
         $availability = app(BookingAvailabilityService::class);
+        $from = ($from ?? BookingAvailabilityService::today())->copy()->startOfDay();
 
-        $candidates = BookingSlot::query()
-            ->whereHas('templePoojaSchedule', fn ($query) => $query->where('pooja_id', $poojaId)->where('status', 'active'))
-            ->where('status', 'available')
-            ->whereDate('slot_date', '>=', $from->toDateString())
-            ->whereDate('slot_date', '<=', $from->copy()->addDays(60)->toDateString())
-            ->whereColumn('booked_count', '<', 'capacity')
-            ->orderBy('slot_date')
-            ->distinct()
-            ->limit(8)
-            ->pluck('slot_date');
-
-        foreach ($candidates as $candidate) {
-            $date = Carbon::parse($candidate)->startOfDay();
-            if ($availability->slotsForDate($poojaId, $date)->isNotEmpty()) {
-                return $date->toDateString();
+        // One query for the candidate dates, then the exact check (locks, past times) on the first few.
+        foreach (array_slice($availability->datesWithSlots($poojaId, $from, $from->copy()->addDays(60)), 0, 8) as $candidate) {
+            if ($availability->slotsForDate($poojaId, Carbon::parse($candidate, BookingAvailabilityService::TIMEZONE))->isNotEmpty()) {
+                return $candidate;
             }
         }
 
@@ -588,11 +584,10 @@ class PoojaController extends Controller
                 $discount = (float) $price->discount_amount;
                 $hasDiscount = $discount > 0 && $discount < $amount;
                 $final = $hasDiscount ? $amount - $discount : $amount;
-                $type = trim((string) $price->pricing_type);
 
                 return [
                     'id' => (int) $price->id,
-                    'title' => in_array(strtolower($type), ['', 'base', 'default'], true) ? 'Standard' : Str::headline($type),
+                    'title' => PoojaPricing::titleFor($price->pricing_type),
                     'description' => trim((string) $price->description),
                     'includes_samagri' => (bool) $price->includes_samagri,
                     'amount' => $amount,
@@ -739,7 +734,8 @@ class PoojaController extends Controller
             ->all();
     }
 
-    private function imagePath(Pooja $pooja): string
+    /** Main photo of a pooja (absolute URL), also used by the booking page. */
+    public function imagePath(Pooja $pooja): string
     {
         $gallery = $this->galleryImagePaths($pooja);
         if (!empty($gallery)) {

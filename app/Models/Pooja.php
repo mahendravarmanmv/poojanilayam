@@ -107,4 +107,27 @@ class Pooja extends Model
 	{
     return $this->hasMany(PoojaPricing::class, 'pooja_id');
 	}
+
+    /**
+     * New address of a pooja whose old one no longer works: when no active pooja
+     * uses $slug but exactly one active pooja uses "$slug-<number>" (the admin
+     * adds such a suffix when the name was taken), return that slug.
+     */
+    public static function renamedSlug(string $slug): ?string
+    {
+        if ($slug === '' || static::query()->where('slug', $slug)->where('is_active', true)->where('status', 'active')->exists()) {
+            return null;
+        }
+
+        $matches = static::query()
+            ->where('slug', 'like', str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $slug) . '-%')
+            ->where('is_active', true)
+            ->where('status', 'active')
+            ->limit(5)
+            ->pluck('slug')
+            ->filter(fn ($candidate) => preg_match('/^' . preg_quote($slug, '/') . '-\d+$/', (string) $candidate) === 1)
+            ->values();
+
+        return $matches->count() === 1 ? (string) $matches->first() : null;
+    }
 }

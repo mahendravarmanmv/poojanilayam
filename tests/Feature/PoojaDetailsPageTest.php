@@ -62,7 +62,7 @@ function detailReview(Pooja $pooja, User $user, int $rating, string $status = 'p
     ]);
 }
 
-it('shows the redesigned page with packages, price, SEO and no share button', function () {
+it('shows the redesigned page with packages, price, SEO and real facts only', function () {
     $pooja = detailPooja('Grand Homam', $this->categoryId);
     DB::table('pooja_details')->insert(['pooja_id' => $pooja->id, 'benefits' => "Peace at home\nSuccess at work", 'procedure' => "1. Sankalpam\n2. Homam", 'created_at' => now(), 'updated_at' => now()]);
     DB::table('pooja_requirements')->insert(['pooja_id' => $pooja->id, 'name' => 'Ghee', 'requirement_type' => 'material', 'sort_order' => 1, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -74,14 +74,15 @@ it('shows the redesigned page with packages, price, SEO and no share button', fu
         ->assertSee('rel="canonical" href="' . route('pooja.show', $pooja->slug) . '"', false)
         ->assertSee('"@type":"Product"', false)
         ->assertSee('"@type":"BreadcrumbList"', false)
-        ->assertSeeInOrder(['Featured', 'Detail Homams', 'Grand Homam', '₹800', '₹1,000', 'Save ₹200 (20% OFF)', 'Short about Grand Homam'])
-        ->assertSee('Standard – ₹800')
-        ->assertSee('With Samagri – ₹1,500')
+        ->assertSeeInOrder(['Popular Pooja', '20% OFF', 'Detail Homams', 'Grand Homam', 'Short about Grand Homam', 'Standard', '₹800', 'With Samagri', '₹1,500', 'You save ₹200'])
+        ->assertSee('Included in With Samagri')
+        ->assertSee('"@type":"HowTo"', false)
         ->assertSee('Peace at home')
         ->assertSee('Sankalpam')
         ->assertSee('Ghee')
         ->assertSee('1 hr 30 mins')
-        ->assertDontSee('bi-share', false)
+        ->assertDontSee('Multiple locations')
+        ->assertDontSee('As per selected service')
         ->assertDontSee('style="', false);
 });
 
@@ -145,7 +146,7 @@ it('shows the wishlist heart as saved and returns to the details page after logi
 
 it('answers the availability check with free slots and validates the date', function () {
     $pooja = detailPooja('Slot Homam', $this->categoryId);
-    $date = today()->addDays(3)->toDateString();
+    $date = \App\Services\Booking\BookingAvailabilityService::today()->addDays(3)->toDateString();
     $scheduleId = DB::table('temple_pooja_schedules')->insertGetId([
         'pooja_id' => $pooja->id, 'schedule_type' => 'specific', 'schedule_date' => $date, 'start_time' => '06:00', 'end_time' => '08:00',
         'capacity' => 2, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
@@ -160,18 +161,26 @@ it('answers the availability check with free slots and validates the date', func
         ->assertJsonCount(1, 'slots')
         ->assertJsonPath('slots.0.time', '06:00 AM');
 
-    $this->getJson(route('pooja.availability', ['slug' => $pooja->slug, 'date' => today()->toDateString()]))
+    $this->getJson(route('pooja.availability', ['slug' => $pooja->slug, 'date' => \App\Services\Booking\BookingAvailabilityService::today()->toDateString()]))
         ->assertOk()
         ->assertJsonCount(0, 'slots')
         ->assertJsonPath('next_date', $date);
 
     $this->getJson(route('pooja.availability', ['slug' => $pooja->slug, 'date' => 'yesterday']))->assertStatus(422);
 
-    $this->get(route('pooja.show', $pooja->slug))->assertSee('Next slot');
+    $this->get(route('pooja.show', $pooja->slug))->assertSee('Bookings open');
 });
 
 it('returns 404 for inactive poojas', function () {
     $pooja = detailPooja('Hidden Homam', $this->categoryId, ['is_active' => false]);
 
     $this->get(route('pooja.show', $pooja->slug))->assertNotFound();
+});
+
+it('sends an old address to the renamed pooja with a 301', function () {
+    $pooja = detailPooja('Moved Homam', $this->categoryId, ['slug' => 'moved-homam-pd-' . Str::lower(Str::random(4)) . '-1']);
+    $old = Str::beforeLast($pooja->slug, '-1');
+
+    $this->get('/poojas/' . $old)->assertRedirect(route('pooja.show', $pooja->slug))->assertStatus(301);
+    $this->get('/poojas/' . $old . '-unknown')->assertNotFound()->assertSee('This page could not be found');
 });

@@ -31,11 +31,17 @@ class BookingController extends Controller
     ) {
     }
 
-    public function create(Request $request, string $slug): View
+    public function create(Request $request, string $slug): View|RedirectResponse
     {
         $user = $request->user();
 
+        // Old link to a pooja whose address changed (admin added "-1" etc.): send it to the new one.
+        if ($renamed = Pooja::renamedSlug($slug)) {
+            return redirect()->route('pooja.book', array_merge($request->query(), ['slug' => $renamed]), 301);
+        }
+
         $pooja = Pooja::query()
+            ->with(['category', 'media'])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->firstOrFail();
@@ -64,28 +70,40 @@ class BookingController extends Controller
             ->orderBy('amount')
             ->get();
 
-        $defaultPricing = $pricingTiers->firstWhere('is_default', true) ?? $pricingTiers->first();
-        $basePoojaPrice = $defaultPricing
-            ? max(0, (float) $defaultPricing->amount - (float) $defaultPricing->discount_amount)
-            : 0;
+        // Package picked on the details page (?pricing=ID), else the default one.
+        $selectedPricing = ($request->filled('pricing') ? $pricingTiers->firstWhere('id', (int) $request->query('pricing')) : null)
+            ?? $pricingTiers->firstWhere('is_default', true)
+            ?? $pricingTiers->first();
 
-        // Temple selection and priest selection are not part of the current Pooja booking flow.
-        $templePooja = null;
-        $pujaris = collect();
-
-        // ?date=Y-m-d from the details page; anything else (or a past date) falls back to today.
+        // Dates are Indian time. ?date=Y-m-d comes from the details page; a bad or past date falls back to today.
+        $today = BookingAvailabilityService::today();
         $dateInput = (string) $request->query('date', '');
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateInput) && checkdate((int) substr($dateInput, 5, 2), (int) substr($dateInput, 8, 2), (int) substr($dateInput, 0, 4))
-            ? Carbon::createFromFormat('Y-m-d', $dateInput)->startOfDay()
-            : today();
-        if ($date->lt(today())) {
-            $date = today();
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateInput)
+            && checkdate((int) substr($dateInput, 5, 2), (int) substr($dateInput, 8, 2), (int) substr($dateInput, 0, 4))
+            ? Carbon::createFromFormat('Y-m-d', $dateInput, BookingAvailabilityService::TIMEZONE)->startOfDay()
+            : $today->copy();
+        if ($date->lt($today)) {
+            $date = $today->copy();
         }
-        $slots = collect();
+
+        // Days with open slots for the date strip (next 60 days, one query).
+        $availableDates = $this->availability->datesWithSlots($pooja->id, $today, $today->copy()->addDays(59));
 
         $slots = $this->availability->slotsForDate($pooja->id, $date);
 
-        $currencies = Currency::query()->where('code', 'INR')->where('is_active', true)->get();
+        // Nothing left on the asked/first day: open the first day that still has slots.
+        if ($slots->isEmpty()) {
+            foreach (array_slice(array_values(array_filter($availableDates, fn ($d) => $d > $date->toDateString())), 0, 6) as $candidate) {
+                $candidateDate = Carbon::createFromFormat('Y-m-d', $candidate, BookingAvailabilityService::TIMEZONE)->startOfDay();
+                $candidateSlots = $this->availability->slotsForDate($pooja->id, $candidateDate);
+                if ($candidateSlots->isNotEmpty()) {
+                    $date = $candidateDate;
+                    $slots = $candidateSlots;
+                    break;
+                }
+            }
+        }
+
         $languages = Language::query()->where('is_active', true)->orderBy('name')->get();
 
         $familyMembers = FamilyMember::query()
@@ -103,75 +121,76 @@ class BookingController extends Controller
             ->get();
 
         $extras = PoojaExtra::query()
-    ->with(['options' => function ($query) use ($inrCurrency) {
-        $query->where('is_active', true)
-            ->where(function ($currencyQuery) use ($inrCurrency) {
-                if ($inrCurrency) {
-                    $currencyQuery->where('currency_id', $inrCurrency->id)
-                        ->orWhereNull('currency_id');
-                } else {
-                    $currencyQuery->whereNull('currency_id');
-                }
-            })
+            ->with(['options' => function ($query) use ($inrCurrency) {
+                $query->where('is_active', true)
+                    ->where(function ($currencyQuery) use ($inrCurrency) {
+                        if ($inrCurrency) {
+                            $currencyQuery->where('currency_id', $inrCurrency->id)
+                                ->orWhereNull('currency_id');
+                        } else {
+                            $currencyQuery->whereNull('currency_id');
+                        }
+                    })
+                    ->orderBy('sort_order');
+            }])
+            ->where('pooja_id', $pooja->id)
+            ->where('is_active', true)
             ->orderBy('sort_order')
-            ->with('currency');
-    }])
-    ->where('pooja_id', $pooja->id)
-    ->where('is_active', true)
-    ->orderBy('sort_order')
-    ->get();
+            ->get();
 
-        $pujaris = collect();
+        $poojaTaxes = Tax::query()
+            ->where('is_active', true)
+            ->whereHas('modules', function ($query) {
+                $query->where('module', 'poojas')
+                    ->where('is_enabled', true);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'percentage']);
 
-$poojaTaxes = Tax::query()
-    ->where('is_active', true)
-    ->whereHas('modules', function ($query) {
-        $query->where('module', 'poojas')
-            ->where('is_enabled', true);
-    })
-    ->orderBy('name')
-    ->get(['id', 'name', 'code', 'percentage']);
-
-        return view('frontend.poojas.book', compact(
-            'pooja',
-            'templePooja',
-            'basePoojaPrice',
-            'pricingTiers',
-            'currencySymbol',
-            'currencyCode',
-            'date',
-            'slots',
-            'currencies',
-            'languages',
-            'familyMembers',
-            'addresses',
-            'extras',
-            'pujaris',
-			'poojaTaxes'
-        ));
+        return view('frontend.poojas.book', [
+            'pooja' => $pooja,
+            'poojaImage' => app(PoojaController::class)->imagePath($pooja),
+            'pricingTiers' => $pricingTiers,
+            'selectedPricing' => $selectedPricing,
+            'currencySymbol' => $currencySymbol,
+            'currencyCode' => $currencyCode,
+            'date' => $date,
+            'today' => $today,
+            'availableDates' => $availableDates,
+            'slots' => $slots,
+            'languages' => $languages,
+            'familyMembers' => $familyMembers,
+            'addresses' => $addresses,
+            'extras' => $extras,
+            'poojaTaxes' => $poojaTaxes,
+        ]);
     }
 
     public function slots(Request $request, string $slug): JsonResponse
     {
+        $today = BookingAvailabilityService::today();
+
         $validated = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . $today->toDateString(), 'before_or_equal:' . $today->copy()->addYear()->toDateString()],
         ]);
 
-        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
-        $date = Carbon::createFromFormat('Y-m-d', $validated['date']);
+        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->firstOrFail(['id']);
+        $date = Carbon::createFromFormat('Y-m-d', $validated['date'], BookingAvailabilityService::TIMEZONE)->startOfDay();
 
-		$slots = $this->availability->slotsForDate($pooja->id, $date);
+        $slots = $this->availability->slotsForDate($pooja->id, $date);
 
-		return response()->json([
-		'date' => $validated['date'],
-		'slots' => $slots->map(fn ($slot) => [
-		'id' => $slot->id,
-		'start_time' => $slot->start_time,
-		'end_time' => $slot->end_time,
-		'capacity' => $slot->capacity,
-		'remaining_capacity' => $this->availability->remainingCapacity($slot),
-		])->values(),
-		]);
+        return response()->json([
+            'date' => $validated['date'],
+            'date_label' => $date->format('D, d M Y'),
+            'slots' => $slots->map(fn ($slot) => [
+                'id' => $slot->id,
+                'start_time' => $slot->start_time,
+                'end_time' => $slot->end_time,
+                'time_label' => Carbon::parse($slot->start_time)->format('h:i A'),
+                'end_label' => Carbon::parse($slot->end_time)->format('h:i A'),
+                'remaining_capacity' => $this->availability->remainingCapacity($slot),
+            ])->values(),
+        ]);
     }
 
     public function store(Request $request, string $slug): RedirectResponse
@@ -187,7 +206,7 @@ $poojaTaxes = Tax::query()
             'currency_code' => ['nullable', 'string', 'size:3'],
             'customer_notes' => ['nullable', 'string', 'max:5000'],
             'devotee_name' => ['required', 'string', 'max:200'],
-            'devotee_phone' => ['required', 'string', 'max:30'],
+            'devotee_phone' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s-]{8,17}$/'],
             'devotee_email' => ['required', 'email', 'max:255'],
             'devotee_dob' => ['nullable', 'date', 'before_or_equal:today'],
             'address_id' => ['nullable', 'integer'],
@@ -337,7 +356,7 @@ try {
 	}
     }
 	
-	public function checkout(BookingPayment $payment): View
+	public function checkout(BookingPayment $payment): View|RedirectResponse
 	{
     $payment->load('booking');
 
