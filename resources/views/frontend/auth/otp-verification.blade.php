@@ -1,51 +1,47 @@
-@extends('layouts.app')
+@extends('frontend.auth._layout')
 
-@section('title', 'OTP Verification | Pooja Go')
+@section('title', 'Verify Your Account | Pooja Go')
+@section('meta_description', 'Enter the one-time code sent to your email or mobile to verify your Pooja Go account.')
+@section('auth_robots', 'noindex, nofollow')
 
-@section('content')
-<section class="bg-pn-cream py-5">
-    <div class="container py-lg-5">
-        <div class="row justify-content-center">
-            <div class="col-12 col-md-7 col-lg-5">
-                <div class="text-center mb-4">
-                    <span class="small text-pn-gold fw-semibold text-uppercase pn-section-label">Verification</span>
-                    <h1 class="font-serif display-5 text-pn-brown mt-2 mb-2">Verify your OTP</h1>
-                    <p class="text-secondary mb-0">Enter the 6-digit OTP sent to <strong>{{ $destination ?: 'your registered contact' }}</strong>.</p>
-                </div>
+@section('auth_icon', 'bi-shield-check')
+@section('auth_eyebrow', 'Verification')
+@section('auth_heading', 'Verify your OTP')
+@section('auth_subtitle')
+    Enter the 6-digit code sent to <strong class="text-body text-break">{{ $destination ?: 'your registered contact' }}</strong>.
+@endsection
+@section('auth_aside_heading', 'One small step to keep your account safe.')
+@section('auth_aside_text', 'Codes are valid for 10 minutes.')
 
-                @include('frontend.auth._messages')
+@section('auth_form')
+    @include('frontend.auth._messages', ['fields' => ['otp']])
 
-                @if (app()->environment('local') && session('dev_otp'))
-                    <div class="alert alert-info border-0 shadow-sm" role="alert">
-                        <div class="fw-semibold mb-1">Development OTP</div>
-                        <div class="small mb-2">SMS/email delivery is not connected yet. Use this OTP for local development:</div>
-                        <div class="fs-3 fw-bold text-center letter-spacing-2">{{ session('dev_otp') }}</div>
-                        <div class="small text-secondary mt-2">This value is shown only when <code>APP_ENV=local</code>.</div>
-                    </div>
-                @endif
-
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-body p-4 p-md-5">
-                        <form method="POST" action="{{ route('auth.otp-verification.store') }}">
-                            @csrf
-                            <input type="hidden" name="destination" value="{{ $destination }}">
-                            <input type="hidden" name="purpose" value="{{ $purpose }}">
-
-                            <div class="mb-4">
-                                <label for="otp" class="form-label fw-semibold text-pn-brown">6-digit OTP</label>
-                                <input type="text" id="otp" name="otp" value="{{ old('otp') }}" class="form-control form-control-lg text-center letter-spacing-2" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required autofocus>
-                            </div>
-
-                            <button type="submit" class="btn btn-pn btn-lg w-100">Verify OTP</button>
-                        </form>
-
-                        <div class="text-center mt-4 small text-secondary">
-                            <a href="{{ route('auth.login') }}" class="text-pn-primary">Back to Login</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    @if (app()->environment('local') && session('dev_otp'))
+        <div class="alert alert-info rounded-3 text-center" role="alert">
+            <div class="fw-semibold small"><i class="bi bi-tools me-1"></i>Development OTP (shown only when APP_ENV=local)</div>
+            <div class="fs-3 fw-bold font-monospace">{{ session('dev_otp') }}</div>
         </div>
-    </div>
-</section>
+    @endif
+
+    <form method="POST" action="{{ route('auth.otp-verification.store') }}" class="pg-auth-form" data-pg-auth-form novalidate>
+        @csrf
+        <input type="hidden" name="destination" value="{{ $destination }}">
+        <input type="hidden" name="purpose" value="{{ $purpose }}">
+
+        <div class="mb-4">
+            <label for="otp" class="form-label fw-semibold small pg-auth-label d-block text-center">6-digit code</label>
+            <input type="text" id="otp" name="otp" value="{{ old('otp') }}"
+                   class="form-control form-control-lg text-center fw-semibold pg-auth-otp mx-auto @error('otp') is-invalid @enderror"
+                   placeholder="••••••" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required autofocus>
+            @error('otp')<div class="invalid-feedback text-center">{{ $message }}</div>@enderror
+        </div>
+
+        <button type="submit" class="btn pg-btn-maroon btn-lg w-100 rounded-pill" data-pg-busy-text="Verifying...">
+            Verify &amp; Continue <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+    </form>
+@endsection
+
+@section('auth_footer')
+    <a href="{{ route('auth.login') }}" class="pg-auth-link fw-semibold"><i class="bi bi-arrow-left me-1"></i>Back to Login</a>
 @endsection

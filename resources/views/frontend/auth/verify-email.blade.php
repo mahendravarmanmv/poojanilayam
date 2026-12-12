@@ -1,24 +1,20 @@
-@extends('layouts.app')
+@extends('frontend.auth._layout')
 
-@section('title', 'Verify Email | Pooja Go')
+@section('title', 'Verify Your Contact | Pooja Go')
+@section('meta_description', 'Verify your email or mobile number to start using your Pooja Go account.')
+@section('auth_robots', 'noindex, nofollow')
 
-@section('content')
-<section class="bg-pn-cream py-5">
-    <div class="container py-lg-5">
-        <div class="row justify-content-center">
-            <div class="col-12 col-md-7 col-lg-5">
-                <div class="card border-0 shadow-sm rounded-4 text-center">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="rounded-circle bg-pn-primary text-white d-inline-flex align-items-center justify-content-center mb-4" style="width:64px;height:64px;">
-                            <i class="bi bi-envelope-check fs-3"></i>
-                        </div>
-                        <h1 class="font-serif h2 text-pn-brown">Verify your contact</h1>
-                        <p class="text-secondary">Pooja Go uses OTP verification for registration. Please continue to the OTP verification page.</p>
-                        <a href="{{ route('auth.otp-verification') }}" class="btn btn-pn px-4">Continue to OTP Verification</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+@section('auth_icon', 'bi-envelope-check')
+@section('auth_eyebrow', 'Verification')
+@section('auth_heading', 'Verify your contact')
+@section('auth_subtitle', 'Pooja Go uses a one-time code to verify new accounts. Continue to enter your code.')
+
+@section('auth_form')
+    <a href="{{ route('auth.otp-verification') }}" class="btn pg-btn-maroon btn-lg w-100 rounded-pill">
+        Continue to OTP Verification <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+@endsection
+
+@section('auth_footer')
+    <a href="{{ route('auth.login') }}" class="pg-auth-link fw-semibold"><i class="bi bi-arrow-left me-1"></i>Back to Login</a>
 @endsection

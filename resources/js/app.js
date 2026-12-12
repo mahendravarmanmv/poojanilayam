@@ -1,5 +1,6 @@
 import './bootstrap';
 import './store';
+import './auth';
 
 /* Pooja Go - Phase 25.5 booking UI */
 (() => {

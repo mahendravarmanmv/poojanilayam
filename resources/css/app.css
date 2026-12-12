@@ -15,3 +15,4 @@
 @import "./priests.css";    /* priests listing page */
 @import "./poojas.css";     /* poojas listing page */
 @import "./footer.css";     /* site footer */
+@import "./auth.css";       /* login, register, password reset, OTP */

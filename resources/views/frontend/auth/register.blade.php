@@ -1,65 +1,92 @@
-@extends('layouts.app')
+@extends('frontend.auth._layout')
 
-@section('title', 'Register | Pooja Go')
+@section('title', 'Create Your Account | Pooja Go')
+@section('meta_description', 'Create a free Pooja Go account to book poojas and verified Vedic priests, shop pooja essentials, donate for special occasions and track everything in one place.')
 
-@section('content')
-<section class="bg-pn-cream py-5">
-    <div class="container py-lg-5">
-        <div class="row justify-content-center">
-            <div class="col-12 col-md-9 col-lg-6">
-                <div class="text-center mb-4">
-                    <span class="small text-pn-gold fw-semibold text-uppercase pn-section-label">Join Pooja Go</span>
-                    <h1 class="font-serif display-5 text-pn-brown mt-2 mb-2">Create your account</h1>
-                    <p class="text-secondary mb-0">Register once and manage your poojas, orders and spiritual activities.</p>
+@section('auth_icon', 'bi-person-plus')
+@section('auth_eyebrow', 'Join Pooja Go')
+@section('auth_heading', 'Create your account')
+@section('auth_subtitle', 'Register once to manage your poojas, orders and spiritual activities.')
+@section('auth_aside_heading', 'Begin your devotional journey with us.')
+
+@section('auth_form')
+    @include('frontend.auth._messages', ['fields' => ['name', 'email', 'mobile', 'password']])
+
+    <form method="POST" action="{{ route('auth.register.store') }}" class="pg-auth-form" data-pg-auth-form novalidate>
+        @csrf
+
+        <div class="mb-3">
+            <label for="name" class="form-label fw-semibold small pg-auth-label">Full name <span class="text-danger">*</span></label>
+            <div class="input-group input-group-lg has-validation">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" id="name" name="name" value="{{ old('name') }}"
+                       class="form-control @error('name') is-invalid @enderror"
+                       placeholder="Your full name" autocomplete="name" maxlength="150" required autofocus>
+                @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label for="email" class="form-label fw-semibold small pg-auth-label">Email</label>
+                <div class="input-group input-group-lg has-validation">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}"
+                           class="form-control @error('email') is-invalid @enderror"
+                           placeholder="you@example.com" autocomplete="email" maxlength="191">
+                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-
-                @include('frontend.auth._messages')
-
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-body p-4 p-md-5">
-                        <form method="POST" action="{{ route('auth.register.store') }}">
-                            @csrf
-
-                            <div class="mb-3">
-                                <label for="name" class="form-label fw-semibold text-pn-brown">Full Name <span class="text-danger">*</span></label>
-                                <input type="text" id="name" name="name" value="{{ old('name') }}" class="form-control form-control-lg" autocomplete="name" required>
-                            </div>
-
-                            <div class="row g-3">
-                                <div class="col-12 col-md-6">
-                                    <label for="email" class="form-label fw-semibold text-pn-brown">Email</label>
-                                    <input type="email" id="email" name="email" value="{{ old('email') }}" class="form-control form-control-lg" autocomplete="email">
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <label for="mobile" class="form-label fw-semibold text-pn-brown">Mobile</label>
-                                    <input type="tel" id="mobile" name="mobile" value="{{ old('mobile') }}" class="form-control form-control-lg" inputmode="numeric" maxlength="10" autocomplete="tel">
-                                </div>
-                            </div>
-
-                            <div class="form-text mb-3">Provide at least one of email or mobile.</div>
-
-                            <div class="row g-3 mb-4">
-                                <div class="col-12 col-md-6">
-                                    <label for="password" class="form-label fw-semibold text-pn-brown">Password <span class="text-danger">*</span></label>
-                                    <input type="password" id="password" name="password" class="form-control form-control-lg" autocomplete="new-password" minlength="8" required>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <label for="password_confirmation" class="form-label fw-semibold text-pn-brown">Confirm Password <span class="text-danger">*</span></label>
-                                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-control form-control-lg" autocomplete="new-password" minlength="8" required>
-                                </div>
-                            </div>
-
-                            <button type="submit" class="btn btn-pn btn-lg w-100">Create Account</button>
-                        </form>
-
-                        <div class="text-center mt-4 small text-secondary">
-                            Already registered?
-                            <a href="{{ route('auth.login') }}" class="text-pn-primary fw-semibold">Login</a>
-                        </div>
-                    </div>
+            </div>
+            <div class="col-12">
+                <label for="mobile" class="form-label fw-semibold small pg-auth-label">Mobile</label>
+                <div class="input-group input-group-lg has-validation">
+                    <span class="input-group-text small fw-semibold">+91</span>
+                    <input type="tel" id="mobile" name="mobile" value="{{ old('mobile') }}"
+                           class="form-control @error('mobile') is-invalid @enderror"
+                           placeholder="10-digit number" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national">
+                    @error('mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
             </div>
         </div>
-    </div>
-</section>
+        <div class="form-text mb-3"><i class="bi bi-info-circle me-1"></i>Give at least one: email or mobile number.</div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <label for="password" class="form-label fw-semibold small pg-auth-label">Password <span class="text-danger">*</span></label>
+                <div class="input-group input-group-lg has-validation">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" id="password" name="password"
+                           class="form-control @error('password') is-invalid @enderror"
+                           placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required
+                           data-pg-strength="passwordStrength">
+                    <button type="button" class="btn pg-auth-eye" data-pg-password-toggle="password" aria-label="Show password" aria-pressed="false">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                @include('frontend.auth._strength', ['id' => 'passwordStrength'])
+            </div>
+            <div class="col-12">
+                <label for="password_confirmation" class="form-label fw-semibold small pg-auth-label">Confirm password <span class="text-danger">*</span></label>
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" id="password_confirmation" name="password_confirmation"
+                           class="form-control" placeholder="Re-enter password" autocomplete="new-password" minlength="8" required>
+                    <button type="button" class="btn pg-auth-eye" data-pg-password-toggle="password_confirmation" aria-label="Show password" aria-pressed="false">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn pg-btn-maroon btn-lg w-100 rounded-pill" data-pg-busy-text="Creating account...">
+            Create Account <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+        <p class="small text-secondary text-center mt-3 mb-0">We'll send a one-time code to verify your email or mobile.</p>
+    </form>
+@endsection
+
+@section('auth_footer')
+    Already have an account?
+    <a href="{{ route('auth.login') }}" class="pg-auth-link fw-semibold">Login</a>
 @endsection

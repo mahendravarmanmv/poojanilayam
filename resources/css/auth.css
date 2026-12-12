@@ -1,0 +1,111 @@
+/* PoojaGo sign-in pages (login, register, forgot/reset password, OTP): layout comes from Bootstrap 5 classes;
+   this file only adds the maroon and gold look. Colour tokens (--pg-*) are defined in header.css. */
+
+/* ---------- Page backdrop ---------- */
+.pg-auth {
+    background:
+        radial-gradient(ellipse 60% 50% at 0% 0%, rgba(233, 196, 106, .22), transparent 70%),
+        radial-gradient(ellipse 50% 45% at 100% 100%, rgba(106, 22, 14, .10), transparent 70%),
+        linear-gradient(180deg, #fdf6e6 0%, var(--pg-cream) 100%);
+}
+
+/* ---------- Card ---------- */
+.pg-auth-card {
+    border: 1px solid rgba(200, 150, 46, .35) !important;
+    box-shadow: 0 30px 60px -30px rgba(46, 7, 4, .45), 0 2px 6px rgba(46, 7, 4, .06);
+}
+.pg-auth-body { max-width: 540px; }
+
+/* ---------- Brand panel (lg+) ---------- */
+.pg-auth-aside { color: rgba(251, 241, 220, .86); }
+@media (min-width: 992px) { /* image only where the panel shows, so phones never download it */
+    .pg-auth-aside {
+        background:
+            linear-gradient(160deg, rgba(31, 4, 2, .96) 0%, rgba(74, 13, 8, .9) 55%, rgba(46, 7, 4, .78) 100%),
+            url("/images/home/hero.webp") 88% center / cover no-repeat,
+            var(--pg-maroon-900);
+    }
+}
+.pg-auth-aside::after { /* gold hairline on the inner edge */
+    content: "";
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, var(--pg-gold-400), transparent);
+}
+.pg-auth-aside-eyebrow { color: var(--pg-gold-400); letter-spacing: .18em; }
+.pg-auth-aside-title { font-size: clamp(1.7rem, 1rem + 1.4vw, 2.3rem); line-height: 1.2; }
+.pg-auth-aside-text { color: rgba(251, 241, 220, .75); }
+.pg-auth-aside-icon {
+    width: 40px; height: 40px;
+    color: var(--pg-gold-400);
+    background: rgba(233, 196, 106, .1);
+    border: 1px solid rgba(233, 196, 106, .4);
+}
+.pg-auth-quote { border-left: 2px solid var(--pg-gold-600); }
+.pg-auth-quote blockquote { color: var(--pg-gold-200); font-size: 1.15rem; }
+
+/* ---------- Heading ---------- */
+.pg-auth-medal {
+    width: 64px; height: 64px;
+    font-size: 1.65rem;
+    color: var(--pg-maroon-800);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 60%, var(--pg-gold-600));
+    box-shadow: 0 0 0 6px rgba(233, 196, 106, .18), 0 12px 24px -12px rgba(200, 150, 46, .9);
+}
+.pg-auth-eyebrow { color: var(--pg-gold-600); letter-spacing: .16em; }
+.pg-auth-rule {
+    width: 36px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--pg-gold-600));
+}
+.pg-auth-rule--end { transform: scaleX(-1); }
+.pg-auth-title { color: var(--pg-maroon-800); font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.35rem); }
+
+/* ---------- Form ---------- */
+.pg-auth-label { color: #4a3a30; }
+.pg-auth-form .input-group-text {
+    min-width: 3rem;
+    justify-content: center;
+    color: var(--pg-gold-600);
+    background: #fdf8ee;
+    border-color: #e6dccb;
+}
+.pg-auth-form .form-control { border-color: #e6dccb; font-size: 1rem; }
+.pg-auth-form .form-control::placeholder { color: #b0a393; }
+.pg-auth-form .form-control:focus {
+    border-color: var(--pg-gold-600);
+    box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .3);
+}
+.pg-auth-form .form-control.is-invalid:focus { box-shadow: 0 0 0 .22rem rgba(220, 53, 69, .2); }
+.pg-auth-form .form-check-input:checked { background-color: var(--pg-maroon-700); border-color: var(--pg-maroon-700); }
+.pg-auth-form .form-check-input:focus { box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .3); border-color: var(--pg-gold-600); }
+
+.pg-auth-eye {
+    color: #8a7b6c;
+    background: #fff;
+    border: 1px solid #e6dccb;
+    border-left: 0;
+}
+.pg-auth-eye:hover, .pg-auth-eye:focus-visible { color: var(--pg-maroon-700); background: #fdf8ee; }
+.pg-auth-form .form-control.is-invalid ~ .pg-auth-eye { border-color: var(--bs-form-invalid-border-color); }
+
+.pg-auth-otp { max-width: 260px; letter-spacing: .6em; font-size: 1.6rem; }
+
+.pg-auth-link { color: var(--pg-maroon-700); text-decoration: none; }
+.pg-auth-link:hover, .pg-auth-link:focus-visible { color: var(--pg-gold-600); text-decoration: underline; }
+
+/* ---------- Password strength ---------- */
+.pg-auth-strength .progress { height: 4px; }
+.pg-auth-strength .progress-bar { transition: width .3s ease, background-color .3s ease; }
+
+/* ---------- Trust line ---------- */
+.pg-auth-trust { color: #7a6a5a; }
+.pg-auth-trust i { color: var(--pg-gold-600); }
+
+@media (max-width: 575.98px) {
+    .pg-auth-medal { width: 54px; height: 54px; font-size: 1.4rem; }
+    .pg-auth-otp { letter-spacing: .45em; }
+}
+
+/* Bootstrap's .has-validation keeps the input's right corners round when no error message follows; square them next to the eye button. */
+.pg-auth-form .input-group > .form-control:has(+ .pg-auth-eye) { border-top-right-radius: 0; border-bottom-right-radius: 0; }

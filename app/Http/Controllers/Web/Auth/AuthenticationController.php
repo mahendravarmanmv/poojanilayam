@@ -8,16 +8,22 @@ use App\Models\OtpVerification;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Notifications\EmailOneTimeCode;
+use App\Notifications\PasswordResetLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthenticationController extends Controller
 {
+    private const MAX_OTP_ATTEMPTS = 5;
+
     public function showLogin(): View
     {
         return view('frontend.auth.login');
@@ -30,6 +36,9 @@ public function login(Request $request): RedirectResponse
         'identifier' => ['required', 'string', 'max:191'],
         'password' => ['required', 'string'],
         'remember' => ['nullable', 'boolean'],
+    ], [
+        'identifier.required' => 'Enter your email or mobile number.',
+        'password.required' => 'Enter your password.',
     ]);
 
     $identifier = trim($data['identifier']);
@@ -85,6 +94,8 @@ public function login(Request $request): RedirectResponse
                 'Please verify your email with the OTP before logging in.'
             );
 
+        $this->sendEmailOtp($user, $otp);
+
         // Show the OTP only in local development.
         if (app()->environment('local')) {
             $redirect->with('dev_otp', $otp);
@@ -127,6 +138,10 @@ public function login(Request $request): RedirectResponse
             'email' => ['nullable', 'email', 'max:191', 'unique:users,email'],
             'mobile' => ['nullable', 'regex:/^[6-9][0-9]{9}$/', 'unique:users,mobile'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.unique' => 'This email is already registered. Please login instead.',
+            'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'mobile.unique' => 'This mobile number is already registered. Please login instead.',
         ]);
 
         if (empty($data['email']) && empty($data['mobile'])) {
@@ -196,6 +211,10 @@ if (!$customerRole->is_active) {
             'auth_pending_channel' => $channel,
         ]);
 
+        if ($channel === 'email') {
+            $this->sendEmailOtp($user, $otp);
+        }
+
         $redirect = redirect()->route('auth.otp-verification')
             ->with('success', 'Registration successful. Please verify the OTP sent to your registered contact.');
 
@@ -221,6 +240,9 @@ if (!$customerRole->is_active) {
             'destination' => ['required', 'string', 'max:191'],
             'purpose' => ['required', 'string', 'max:50'],
             'otp' => ['required', 'digits:6'],
+        ], [
+            'otp.required' => 'Enter the 6-digit code.',
+            'otp.digits' => 'The code must be exactly 6 digits.',
         ]);
 
         $verification = OtpVerification::query()
@@ -232,6 +254,11 @@ if (!$customerRole->is_active) {
 
         if (!$verification || !$verification->expires_at || $verification->expires_at->isPast()) {
             return back()->withInput()->withErrors(['otp' => 'OTP is invalid or expired.']);
+        }
+
+        // Stop guessing: after 5 wrong tries the code is dead and a new one is needed.
+        if ($verification->attempts >= self::MAX_OTP_ATTEMPTS) {
+            return back()->withInput()->withErrors(['otp' => 'Too many wrong attempts. Please login again to get a new OTP.']);
         }
 
         if (!Hash::check($data['otp'], $verification->otp_hash)) {
@@ -292,6 +319,15 @@ public function forgotPassword(Request $request): RedirectResponse
             ]
         );
 
+        try {
+            $user->notify(new PasswordResetLink(
+                route('auth.reset-password', ['token' => $token, 'email' => $user->email])
+            ));
+        } catch (\Throwable $e) {
+            // Mail trouble must not reveal whether the email exists or break the page.
+            Log::error('Password reset email could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+        }
+
         if (config('app.dev_password_reset_token', false) && app()->environment(['local', 'testing'])) {
             $devResetToken = $token;
         }
@@ -301,7 +337,7 @@ public function forgotPassword(Request $request): RedirectResponse
         ->route('auth.reset-password', ['email' => $data['email']])
         ->with(
             'success',
-            'If the email exists, password reset instructions will be sent.'
+            'If an account exists for this email, we have sent a password reset link. Please check your inbox and spam folder.'
         );
 
     if ($devResetToken !== null) {
@@ -315,7 +351,8 @@ public function forgotPassword(Request $request): RedirectResponse
     public function showResetPassword(Request $request): View
     {
         return view('frontend.auth.reset-password', [
-            'email' => $request->query('email', ''),
+            'email' => (string) $request->query('email', ''),
+            'token' => (string) $request->query('token', ''),
         ]);
     }
 
@@ -329,9 +366,10 @@ public function forgotPassword(Request $request): RedirectResponse
 
         $record = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
 
-        if (!$record || !$record->created_at || now()->diffInMinutes($record->created_at) > 60 || !Hash::check($data['token'], $record->token)) {
+        // Links expire 60 minutes after they are issued.
+        if (!$record || !$record->created_at || Carbon::parse($record->created_at)->addMinutes(60)->isPast() || !Hash::check($data['token'], $record->token)) {
             return back()->withInput($request->except('password', 'password_confirmation'))->withErrors([
-                'token' => 'Invalid or expired reset token.',
+                'token' => 'This reset link is invalid or has expired. Please request a new one.',
             ]);
         }
 
@@ -361,6 +399,18 @@ public function forgotPassword(Request $request): RedirectResponse
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'You have been logged out successfully.');
+    }
+
+    /**
+     * Email the verification code. A mail failure is logged and never breaks sign-up or login.
+     */
+    private function sendEmailOtp(User $user, string $otp): void
+    {
+        try {
+            $user->notify(new EmailOneTimeCode($otp));
+        } catch (\Throwable $e) {
+            Log::error('Email OTP could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+        }
     }
 
     private function customerNumber(): string
