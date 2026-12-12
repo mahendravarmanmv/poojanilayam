@@ -426,3 +426,23 @@ iframe {
         transform: translateX(-5px);
     }
 }
+
+/* Shared helpers for sizes Bootstrap has no utility for (used instead of inline styles) */
+.pg-size-38 { width: 38px; height: 38px; }
+.pg-size-42 { width: 42px; height: 42px; }
+.pg-size-46 { width: 46px; height: 46px; }
+.pg-size-48 { width: 48px; height: 48px; }
+.pg-size-50 { width: 50px; height: 50px; }
+.pg-size-52 { width: 52px; height: 52px; }
+.pg-size-58 { width: 58px; height: 58px; }
+.pg-size-60 { width: 60px; height: 60px; }
+.pg-size-64 { width: 64px; height: 64px; }
+.pg-size-72 { width: 72px; height: 72px; }
+.pg-size-110 { width: 110px; height: 110px; }
+.pg-mw-720 { max-width: 720px; }
+.pg-h-460 { height: 460px; }
+.pg-top-100 { top: 100px; }
+.pg-fs-6px { font-size: 6px; }
+.pg-fs-7px { font-size: 7px; }
+.pg-cursor-pointer { cursor: pointer; }
+.pg-shade-bottom { background: linear-gradient(transparent, rgba(35, 20, 12, .9)); }

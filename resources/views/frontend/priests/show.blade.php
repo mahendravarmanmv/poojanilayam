@@ -40,8 +40,7 @@
                         src="{{ $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : asset('images/priests/default.jpg') }}"
                         class="img-fluid
                                w-100
-                               object-fit-cover"
-                        style="height:460px;"
+                               object-fit-cover pg-h-460"
                         alt="{{ $priest['name'] }}"
                         loading="eager"
                     >
@@ -79,8 +78,7 @@
                     >
 
                         <i
-                            class="bi bi-circle-fill me-1"
-                            style="font-size:7px;"
+                            class="bi bi-circle-fill me-1 pg-fs-7px"
                         ></i>
 
                         {{ $priest['available']
@@ -101,8 +99,7 @@
                                top-0
                                end-0
                                m-3
-                               shadow-sm"
-                        style="width:46px;height:46px;"
+                               shadow-sm pg-size-46"
                         aria-label="Add priest to wishlist"
                     >
 
@@ -790,8 +787,7 @@
                                        justify-content-center
                                        bg-white
                                        text-pn-primary
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
+                                       flex-shrink-0 pg-size-48"
                             >
 
                                 <i class="bi bi-bank"></i>
@@ -927,8 +923,7 @@
                                        bg-pn-cream
                                        text-pn-primary
                                        fs-5
-                                       mb-3"
-                                style="width:58px;height:58px;"
+                                       mb-3 pg-size-58"
                             >
 
                                 <i
@@ -1068,8 +1063,7 @@
                                                align-items-center
                                                justify-content-center
                                                bg-pn-cream
-                                               text-pn-primary"
-                                        style="width:52px;height:52px;"
+                                               text-pn-primary pg-size-52"
                                     >
 
                                         <i
@@ -1152,8 +1146,7 @@
                                                align-items-center
                                                justify-content-center
                                                bg-pn-cream
-                                               text-pn-primary"
-                                        style="width:52px;height:52px;"
+                                               text-pn-primary pg-size-52"
                                     >
 
                                         <i
@@ -1236,8 +1229,7 @@
                                                align-items-center
                                                justify-content-center
                                                bg-pn-cream
-                                               text-pn-primary"
-                                        style="width:52px;height:52px;"
+                                               text-pn-primary pg-size-52"
                                     >
 
                                         <i
@@ -1320,8 +1312,7 @@
                                                align-items-center
                                                justify-content-center
                                                bg-pn-cream
-                                               text-pn-primary"
-                                        style="width:52px;height:52px;"
+                                               text-pn-primary pg-size-52"
                                     >
 
                                         <i
@@ -2073,8 +2064,7 @@
                                align-items-center
                                justify-content-center
                                fs-5
-                               mb-3"
-                        style="width:60px;height:60px;"
+                               mb-3 pg-size-60"
                     >
                         01
                     </div>
@@ -2122,8 +2112,7 @@
                                align-items-center
                                justify-content-center
                                fs-5
-                               mb-3"
-                        style="width:60px;height:60px;"
+                               mb-3 pg-size-60"
                     >
                         02
                     </div>
@@ -2171,8 +2160,7 @@
                                align-items-center
                                justify-content-center
                                fs-5
-                               mb-3"
-                        style="width:60px;height:60px;"
+                               mb-3 pg-size-60"
                     >
                         03
                     </div>
@@ -2220,8 +2208,7 @@
                                align-items-center
                                justify-content-center
                                fs-5
-                               mb-3"
-                        style="width:60px;height:60px;"
+                               mb-3 pg-size-60"
                     >
                         04
                     </div>

@@ -348,8 +348,7 @@
                                    start-0
                                    end-0
                                    p-4
-                                   text-white"
-                            style="background:linear-gradient(transparent,rgba(35,20,12,.9));"
+                                   text-white pg-shade-bottom"
                         >
 
                             <span
@@ -412,8 +411,7 @@
                                            text-pn-primary
                                            d-flex
                                            align-items-center
-                                           justify-content-center"
-                                    style="width:48px;height:48px;"
+                                           justify-content-center pg-size-48"
                                 >
 
                                     <i
@@ -626,8 +624,7 @@
                                            d-flex
                                            align-items-center
                                            justify-content-center
-                                           flex-shrink-0"
-                                    style="width:42px;height:42px;"
+                                           flex-shrink-0 pg-size-42"
                                 >
 
                                     <i class="bi bi-person"></i>
@@ -672,8 +669,7 @@
                                            d-flex
                                            align-items-center
                                            justify-content-center
-                                           flex-shrink-0"
-                                    style="width:42px;height:42px;"
+                                           flex-shrink-0 pg-size-42"
                                 >
 
                                     <i class="bi bi-person"></i>
@@ -718,8 +714,7 @@
                                            d-flex
                                            align-items-center
                                            justify-content-center
-                                           flex-shrink-0"
-                                    style="width:42px;height:42px;"
+                                           flex-shrink-0 pg-size-42"
                                 >
 
                                     <i class="bi bi-heart"></i>
@@ -787,8 +782,7 @@
                                        d-flex
                                        align-items-center
                                        justify-content-center
-                                       flex-shrink-0"
-                                style="width:50px;height:50px;"
+                                       flex-shrink-0 pg-size-50"
                             >
 
                                 <i class="bi bi-person"></i>
@@ -974,8 +968,7 @@
                                        d-flex
                                        align-items-center
                                        justify-content-center
-                                       flex-shrink-0"
-                                style="width:50px;height:50px;"
+                                       flex-shrink-0 pg-size-50"
                             >
 
                                 <i class="bi bi-person"></i>
@@ -1327,8 +1320,7 @@
                                        d-flex
                                        align-items-center
                                        justify-content-center
-                                       mb-4"
-                                style="width:58px;height:58px;"
+                                       mb-4 pg-size-58"
                             >
 
                                 <i
@@ -1466,8 +1458,7 @@
                                            d-flex
                                            align-items-center
                                            justify-content-center
-                                           mb-3"
-                                    style="width:52px;height:52px;"
+                                           mb-3 pg-size-52"
                                 >
 
                                     <i
@@ -1612,8 +1603,7 @@
                                                text-pn-primary
                                                d-flex
                                                align-items-center
-                                               justify-content-center"
-                                        style="width:110px;height:110px;"
+                                               justify-content-center pg-size-110"
                                     >
 
                                         <i
@@ -1694,8 +1684,7 @@
                                                    d-flex
                                                    align-items-center
                                                    justify-content-center
-                                                   mx-auto"
-                                            style="width:52px;height:52px;"
+                                                   mx-auto pg-size-52"
                                         >
 
                                             <i
@@ -1809,8 +1798,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         01
                     </div>
@@ -1858,8 +1846,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         02
                     </div>
@@ -1907,8 +1894,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         03
                     </div>
@@ -1956,8 +1942,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
 
                         <i class="bi bi-check-lg"></i>

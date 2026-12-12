@@ -351,8 +351,7 @@
                                start-0
                                end-0
                                p-4
-                               text-white"
-                        style="background:linear-gradient(transparent,rgba(35,20,12,.9));"
+                               text-white pg-shade-bottom"
                     >
 
                         <span
@@ -425,8 +424,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               flex-shrink-0"
-                        style="width:38px;height:38px;"
+                               flex-shrink-0 pg-size-38"
                     >
                         1
                     </div>
@@ -465,8 +463,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               flex-shrink-0"
-                        style="width:38px;height:38px;"
+                               flex-shrink-0 pg-size-38"
                     >
                         2
                     </div>
@@ -502,8 +499,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               flex-shrink-0"
-                        style="width:38px;height:38px;"
+                               flex-shrink-0 pg-size-38"
                     >
                         3
                     </div>
@@ -539,8 +535,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               flex-shrink-0"
-                        style="width:38px;height:38px;"
+                               flex-shrink-0 pg-size-38"
                     >
                         4
                     </div>
@@ -576,8 +571,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               flex-shrink-0"
-                        style="width:38px;height:38px;"
+                               flex-shrink-0 pg-size-38"
                     >
                         5
                     </div>
@@ -731,8 +725,7 @@
                             >
 
                                 <i
-                                    class="bi bi-circle-fill me-1"
-                                    style="font-size:6px;"
+                                    class="bi bi-circle-fill me-1 pg-fs-6px"
                                 ></i>
 
                                 {{ $astrologer['status'] }}
@@ -1061,8 +1054,7 @@
 
                                         <div
                                             class="rounded-circle
-                                                   overflow-hidden"
-                                            style="width:72px;height:72px;"
+                                                   overflow-hidden pg-size-72"
                                         >
 
                                             <img
@@ -1198,8 +1190,7 @@
                                                    rounded-4
                                                    h-100
                                                    text-start
-                                                   p-0"
-                                            style="cursor:pointer;"
+                                                   p-0 pg-cursor-pointer"
                                         >
 
                                             <div class="card-body p-4">
@@ -1211,8 +1202,7 @@
                                                            d-flex
                                                            align-items-center
                                                            justify-content-center
-                                                           mb-3"
-                                                    style="width:52px;height:52px;"
+                                                           mb-3 pg-size-52"
                                                 >
 
                                                     <i
@@ -1881,8 +1871,7 @@
                                        align-items-center
                                        justify-content-center
                                        mx-auto
-                                       mb-4"
-                                style="width:64px;height:64px;"
+                                       mb-4 pg-size-64"
                             >
 
                                 <i
@@ -2010,8 +1999,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         01
                     </div>
@@ -2060,8 +2048,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         02
                     </div>
@@ -2109,8 +2096,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
                         03
                     </div>
@@ -2158,8 +2144,7 @@
                                align-items-center
                                justify-content-center
                                fw-semibold
-                               fs-5"
-                        style="width:64px;height:64px;"
+                               fs-5 pg-size-64"
                     >
 
                         <i class="bi bi-check-lg"></i>
@@ -2288,8 +2273,7 @@
                                    d-flex
                                    align-items-center
                                    justify-content-center
-                                   flex-shrink-0"
-                            style="width:50px;height:50px;"
+                                   flex-shrink-0 pg-size-50"
                         >
 
                             <i class="bi bi-check-circle"></i>
@@ -2338,8 +2322,7 @@
                                    d-flex
                                    align-items-center
                                    justify-content-center
-                                   flex-shrink-0"
-                            style="width:50px;height:50px;"
+                                   flex-shrink-0 pg-size-50"
                         >
 
                             <i class="bi bi-play-circle"></i>
@@ -2388,8 +2371,7 @@
                                    d-flex
                                    align-items-center
                                    justify-content-center
-                                   flex-shrink-0"
-                            style="width:50px;height:50px;"
+                                   flex-shrink-0 pg-size-50"
                         >
 
                             <i class="bi bi-check2-all"></i>

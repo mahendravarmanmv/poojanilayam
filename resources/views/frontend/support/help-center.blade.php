@@ -108,8 +108,7 @@
                 {{-- Help Search --}}
 
                 <div
-                    class="mx-auto"
-                    style="max-width:720px;"
+                    class="mx-auto pg-mw-720"
                 >
 
                     <div
@@ -288,8 +287,7 @@
                                        d-flex
                                        align-items-center
                                        justify-content-center
-                                       mb-4"
-                                style="width:58px;height:58px;"
+                                       mb-4 pg-size-58"
                             >
 
                                 <i
@@ -384,8 +382,7 @@
             <div class="col-12 col-lg-4">
 
                 <div
-                    class="position-sticky"
-                    style="top:100px;"
+                    class="position-sticky pg-top-100"
                 >
 
                     <span
@@ -441,8 +438,7 @@
                                        d-flex
                                        align-items-center
                                        justify-content-center
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
+                                       flex-shrink-0 pg-size-48"
                             >
 
                                 <i
@@ -615,8 +611,7 @@
                                align-items-center
                                justify-content-center
                                mx-auto
-                               mb-4"
-                        style="width:72px;height:72px;"
+                               mb-4 pg-size-72"
                     >
 
                         <i
@@ -751,8 +746,7 @@
                                    align-items-center
                                    justify-content-center
                                    mx-auto
-                                   mb-4"
-                            style="width:60px;height:60px;"
+                                   mb-4 pg-size-60"
                         >
 
                             <i
@@ -830,8 +824,7 @@
                                    align-items-center
                                    justify-content-center
                                    mx-auto
-                                   mb-4"
-                            style="width:60px;height:60px;"
+                                   mb-4 pg-size-60"
                         >
 
                             <i
@@ -909,8 +902,7 @@
                                    align-items-center
                                    justify-content-center
                                    mx-auto
-                                   mb-4"
-                            style="width:60px;height:60px;"
+                                   mb-4 pg-size-60"
                         >
 
                             <i
