@@ -125,10 +125,11 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
     .pg-hero {
         min-height: 0;
         background:
-            linear-gradient(180deg, rgba(31, 4, 2, .55) 0%, rgba(31, 4, 2, .88) 45%, rgba(31, 4, 2, .97) 100%),
-            url("/images/home/hero.webp") 70% top / cover no-repeat,
+            linear-gradient(180deg, rgba(31, 4, 2, .45) 0%, rgba(31, 4, 2, .6) 45%, rgba(31, 4, 2, .85) 100%), /* light enough to show Ganesha behind the text */
+            url("/images/home/hero.webp") 92% center / cover no-repeat,
             var(--pg-maroon-900);
     }
+    .pg-hero-lead { text-shadow: 0 1px 10px rgba(0, 0, 0, .7); }
 }
 @media (max-width: 575.98px) {
     .pg-quick-link span { font-size: .7rem; }
@@ -246,6 +247,18 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
     background: var(--pg-gold-400);
 }
 .pg-step-text { max-width: 280px; }
+@media (max-width: 767.98px) { /* phones: the 3 steps stay in one row, like desktop */
+    .pg-steps .pg-step-icon { width: 56px; height: 56px; font-size: 1.3rem; box-shadow: 0 0 0 4px #fbf1dc, 0 10px 22px -12px rgba(46, 7, 4, .8); }
+    .pg-steps .pg-step-num { width: 20px; height: 20px; line-height: 20px; font-size: .7rem; }
+    .pg-steps h3 { font-size: .95rem; }
+    .pg-steps .pg-step-text { font-size: .75rem; }
+    .pg-steps > div:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 28px; left: calc(50% + 36px); right: calc(-50% + 36px);
+        border-top: 2px dotted rgba(200, 150, 46, .55);
+    }
+}
 @media (min-width: 768px) {
     .pg-steps > div:not(:last-child)::after { /* dotted connector */
         content: "";

@@ -438,14 +438,14 @@
             <div class="pg-rule mx-auto mt-3"></div>
         </div>
 
-        <div class="row g-4 pg-steps">
+        <div class="row g-2 g-md-4 pg-steps">
             @foreach ([
                 ['bi-search-heart', 'Choose your pooja', 'Browse authentic rituals and pick the one that fits your occasion.'],
                 ['bi-calendar2-check', 'Pick a date & priest', 'Select a convenient slot and share the devotee details.'],
                 ['bi-flower2', 'Receive the blessings', 'The pooja is performed with care, with updates along the way.'],
             ] as $i => [$icon, $heading, $text])
-                <div class="col-12 col-md-4 position-relative pg-reveal">
-                    <div class="pg-step text-center h-100 px-3">
+                <div class="col-4 position-relative pg-reveal">
+                    <div class="pg-step text-center h-100 px-1 px-md-3">
                         <span class="pg-step-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3 position-relative">
                             <i class="bi {{ $icon }}"></i>
                             <span class="pg-step-num fw-bold rounded-circle position-absolute">{{ $i + 1 }}</span>

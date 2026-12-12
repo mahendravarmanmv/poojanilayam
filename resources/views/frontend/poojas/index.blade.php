@@ -330,14 +330,14 @@
             <div class="pg-rule mx-auto mt-3"></div>
         </div>
 
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+        <div class="row row-cols-sm-2 row-cols-lg-4 g-4 pg-scroll-row" data-pj-autoscroll>
             @foreach ([
                 ['bi-patch-check', 'Authentic Rituals', 'Traditional rituals performed with devotion and care.'],
                 ['bi-person-check', 'Trusted Priests', 'Connect with experienced and verified priests.'],
                 ['bi-calendar-check', 'Easy Booking', 'Choose your preferred service and schedule with ease.'],
                 ['bi-shield-check', 'Secure Payments', 'Safe and convenient payment experience.'],
             ] as $i => [$icon, $heading, $text])
-                <div class="col pg-reveal pg-stagger-{{ $i }}">
+                <div class="col-10 col-sm pg-reveal pg-stagger-{{ $i }}">
                     <div class="pj-benefit bg-white h-100 rounded-4 text-center p-4">
                         <span class="pj-benefit-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
                             <i class="bi {{ $icon }}"></i>
@@ -438,6 +438,42 @@
                 }).finally(function () { btn.disabled = false; });
             });
         });
+    })();
+
+    // Phones: "Why Book With Pooja Go?" cards slide on their own every few seconds.
+    // Stops while the customer touches the row, when it is off screen, and with reduced motion.
+    (function () {
+        var row = document.querySelector('[data-pj-autoscroll]');
+        if (!row || row.children.length < 2 || !('IntersectionObserver' in window)) return;
+        var phone = window.matchMedia('(max-width: 575.98px)');
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var timer = null, resume = null;
+
+        var next = function () {
+            if (!phone.matches) return;
+            var step = row.children[1].offsetLeft - row.children[0].offsetLeft;
+            var atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
+            row.scrollTo({ left: atEnd ? 0 : row.scrollLeft + step, behavior: 'smooth' });
+        };
+        var start = function () { if (!still && !timer && phone.matches) timer = setInterval(next, 3000); };
+        var stop = function () { clearInterval(timer); timer = null; };
+        var hold = function () { stop(); clearTimeout(resume); };
+        var later = function () { clearTimeout(resume); resume = setTimeout(start, 5000); };
+
+        new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting && phone.matches) {
+                    // Cards hidden to the side never reach the reveal observer, so show them all.
+                    row.querySelectorAll('.pg-reveal').forEach(function (el) { el.classList.add('is-visible'); });
+                    start();
+                } else { hold(); }
+            });
+        }, { threshold: 0.3 }).observe(row);
+
+        row.addEventListener('pointerdown', hold, { passive: true });
+        row.addEventListener('touchstart', hold, { passive: true });
+        row.addEventListener('pointerup', later, { passive: true });
+        row.addEventListener('touchend', later, { passive: true });
     })();
 
     // Gentle reveal on scroll. Content stays visible without JS or with reduced motion.
