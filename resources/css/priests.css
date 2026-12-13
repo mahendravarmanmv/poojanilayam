@@ -222,7 +222,6 @@
 
 .pr-meta span { gap: .35rem; padding: .2rem .5rem; border-radius: .5rem; color: #5f5049; background: #fdf8ee; font-size: .74rem; }
 .pr-meta i { color: var(--pg-gold-600); }
-.pr-meta .is-muted { color: #a08876; }
 
 .pr-tag {
     padding: .2rem .6rem;

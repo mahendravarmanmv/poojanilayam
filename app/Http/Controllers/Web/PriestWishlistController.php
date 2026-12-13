@@ -54,7 +54,12 @@ class PriestWishlistController extends Controller
             'pujari_profile_id' => $profile->id,
         ]);
 
-        return redirect()->to(route('priest.index') . '#priest-' . $profile->id)
+        // From the profile page: back to that profile; otherwise back to the card on the listing.
+        $target = $request->query('from') === 'profile'
+            ? route('priest.show', ['slug' => $profile->public_slug])
+            : route('priest.index') . '#priest-' . $profile->id;
+
+        return redirect()->to($target)
             ->with('success', $profile->display_name . ' is saved to your wishlist.');
     }
 

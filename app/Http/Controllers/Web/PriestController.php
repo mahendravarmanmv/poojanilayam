@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Models\Tax;
-use App\Models\Booking;
-use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Controller;
-use App\Models\PujariProfile;
-use App\Models\Review;
 use App\Models\PriestWishlistItem;
+use App\Models\PujariProfile;
+use App\Models\PujariService;
+use App\Models\Review;
+use App\Models\Tax;
+use App\Services\Priests\PriestSlotService;
 use App\Services\Priests\PriestsPageContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class PriestController extends Controller
@@ -22,25 +24,22 @@ class PriestController extends Controller
      */
     private const LOCATION_FILTER_ENABLED = false;
 
+    /** Published review rules, shared by the rating average, the count and the review list. */
+    private static function publishedReviews($query)
+    {
+        return $query
+            ->where('customer_visible', true)
+            ->whereNotNull('published_at')
+            ->whereNull('hidden_at')
+            ->whereIn('status', ['approved', 'published']);
+    }
+
     private function baseQuery()
     {
-        
-		return PujariProfile::query()
-			->withAvg([
-				'reviews as published_rating' => fn ($query) => $query
-					->where('customer_visible', true)
-					->whereNotNull('published_at')
-					->whereNull('hidden_at')
-					->whereIn('status', ['approved', 'published']),
-			], 'rating')
-			->withCount([
-				'reviews as published_reviews_count' => fn ($query) => $query
-					->where('customer_visible', true)
-					->whereNotNull('published_at')
-					->whereNull('hidden_at')
-					->whereIn('status', ['approved', 'published']),
-			])
-			->where('is_active', true)
+        return PujariProfile::query()
+            ->withAvg(['reviews as published_rating' => fn ($query) => self::publishedReviews($query)], 'rating')
+            ->withCount(['reviews as published_reviews_count' => fn ($query) => self::publishedReviews($query)])
+            ->where('is_active', true)
             ->where('profile_status', '!=', 'incomplete')
             ->where('verification_status', 'approved')
             ->with([
@@ -54,137 +53,112 @@ class PriestController extends Controller
                         'temple.profile.address.state',
                         'temple.profile.address.country',
                     ]),
-				'availabilities' => fn ($query) => $query
-				->orderBy('availability_date')
-				->orderBy('day_of_week')
-				->orderBy('start_time'),
+                'availabilities' => fn ($query) => $query
+                    ->orderBy('availability_date')
+                    ->orderBy('day_of_week')
+                    ->orderBy('start_time'),
             ]);
     }
 
     public function index(Request $request): View
-{
-    // Fetch public profiles using the existing visibility rules.
-    $allPriests = $this->baseQuery()
-        ->orderByDesc('experience_years')
-        ->orderBy('display_name')
-        ->get()
-        ->map(fn (PujariProfile $priest) => $this->mapCard($priest))
-        ->values();
+    {
+        // Fetch public profiles using the existing visibility rules.
+        $allPriests = $this->baseQuery()
+            ->orderByDesc('experience_years')
+            ->orderBy('display_name')
+            ->get()
+            ->map(fn (PujariProfile $priest) => $this->mapCard($priest))
+            ->values();
 
-    // Build filter options from all available public profiles.
-    $locations = $allPriests
-        ->pluck('location')
-        ->filter(fn ($value) => filled($value))
-        ->unique()
-        ->sort()
-        ->values();
+        // Build filter options from all available public profiles.
+        $locations = $allPriests
+            ->pluck('location')
+            ->filter(fn ($value) => filled($value))
+            ->unique()
+            ->sort()
+            ->values();
 
-    $specializations = $allPriests
-        ->flatMap(fn ($priest) => $priest['specializations'])
-        ->filter()
-        ->unique()
-        ->sort()
-        ->values();
+        $specializations = $allPriests
+            ->flatMap(fn ($priest) => $priest['specializations'])
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
-    $languages = $allPriests
-        ->flatMap(fn ($priest) => $priest['languages'])
-        ->filter()
-        ->unique()
-        ->sort()
-        ->values();
+        $languages = $allPriests
+            ->flatMap(fn ($priest) => $priest['languages'])
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
-    // Apply search and filters.
-    $filteredPriests = $allPriests
-        ->filter(function ($priest) use ($request) {
-            $search = mb_strtolower(trim((string) $request->input('search', '')));
-            $location = self::LOCATION_FILTER_ENABLED ? trim((string) $request->input('location', '')) : '';
-            $specialization = trim((string) $request->input('specialization', ''));
-            $language = trim((string) $request->input('language', ''));
+        // Apply search and filters.
+        $filteredPriests = $allPriests
+            ->filter(function ($priest) use ($request) {
+                $search = mb_strtolower(trim((string) $request->input('search', '')));
+                $location = self::LOCATION_FILTER_ENABLED ? trim((string) $request->input('location', '')) : '';
+                $specialization = trim((string) $request->input('specialization', ''));
+                $language = trim((string) $request->input('language', ''));
 
-            if ($search !== '') {
-                $searchText = mb_strtolower($priest['search_text'] ?? $priest['name']);
-
-                if (! str_contains($searchText, $search)) {
+                if ($search !== '' && ! str_contains(mb_strtolower($priest['search_text'] ?? $priest['name']), $search)) {
                     return false;
                 }
-            }
 
-            if (
-                $location !== '' &&
-                mb_strtolower($priest['location']) !== mb_strtolower($location)
-            ) {
-                return false;
-            }
+                if ($location !== '' && mb_strtolower($priest['location']) !== mb_strtolower($location)) {
+                    return false;
+                }
 
-            if (
-                $specialization !== '' &&
-                ! in_array(
-                    mb_strtolower($specialization),
-                    array_map('mb_strtolower', $priest['specializations']),
-                    true
-                )
-            ) {
-                return false;
-            }
+                if ($specialization !== '' && ! in_array(mb_strtolower($specialization), array_map('mb_strtolower', $priest['specializations']), true)) {
+                    return false;
+                }
 
-            if (
-                $language !== '' &&
-                ! in_array(
-                    mb_strtolower($language),
-                    array_map('mb_strtolower', $priest['languages']),
-                    true
-                )
-            ) {
-                return false;
-            }
+                if ($language !== '' && ! in_array(mb_strtolower($language), array_map('mb_strtolower', $priest['languages']), true)) {
+                    return false;
+                }
 
-            return true;
-        })
-        ->values();
+                return true;
+            })
+            ->values();
 
-    // Priests this customer saved with the heart; ?saved=1 lists only those.
-    $savedIds = $request->user()
-        ? PriestWishlistItem::query()->where('user_id', $request->user()->id)->pluck('pujari_profile_id')->map(fn ($id) => (int) $id)->all()
-        : [];
-    $showSaved = $request->boolean('saved') && $request->user();
+        // Priests this customer saved with the heart; ?saved=1 lists only those.
+        $savedIds = $this->savedIds($request);
+        $showSaved = $request->boolean('saved') && $request->user();
 
-    if ($showSaved) {
-        $filteredPriests = $filteredPriests->filter(fn ($priest) => in_array($priest['id'], $savedIds, true))->values();
+        if ($showSaved) {
+            $filteredPriests = $filteredPriests->filter(fn ($priest) => in_array($priest['id'], $savedIds, true))->values();
+        }
+
+        $totalPriests = $filteredPriests->count();
+
+        // Paginate the filtered results while preserving query parameters (two rows of four cards).
+        $perPage = 8;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+
+        $priests = new LengthAwarePaginator(
+            $filteredPriests->slice(($currentPage - 1) * $perPage, $perPage)->values(),
+            $totalPriests,
+            $perPage,
+            $currentPage,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('frontend.priests.index', [
+            'priests' => $priests,
+            'totalPriests' => $totalPriests,
+            'locations' => $locations,
+            'locationFilter' => self::LOCATION_FILTER_ENABLED,
+            'specializations' => $specializations,
+            'languages' => $languages,
+            'content' => app(PriestsPageContent::class),
+            'savedIds' => $savedIds,
+            'showSaved' => (bool) $showSaved,
+        ]);
     }
 
-    $totalPriests = $filteredPriests->count();
-
-    // Paginate the filtered results while preserving query parameters (two rows of four cards).
-    $perPage = 8;
-    $currentPage = LengthAwarePaginator::resolveCurrentPage();
-
-    $priests = new LengthAwarePaginator(
-        $filteredPriests
-            ->slice(($currentPage - 1) * $perPage, $perPage)
-            ->values(),
-        $totalPriests,
-        $perPage,
-        $currentPage,
-        [
-            'path' => LengthAwarePaginator::resolveCurrentPath(),
-            'query' => $request->query(),
-        ]
-    );
-
-    return view('frontend.priests.index', [
-        'priests' => $priests,
-        'totalPriests' => $totalPriests,
-        'locations' => $locations,
-        'locationFilter' => self::LOCATION_FILTER_ENABLED,
-        'specializations' => $specializations,
-        'languages' => $languages,
-        'content' => app(PriestsPageContent::class),
-        'savedIds' => $savedIds,
-        'showSaved' => (bool) $showSaved,
-    ]);
-}
-
-    public function show(string $slug): View|RedirectResponse
+    public function show(Request $request, string $slug, PriestSlotService $slotService): View|RedirectResponse
     {
         $priest = $this->findPublicPriest($slug);
 
@@ -192,136 +166,112 @@ class PriestController extends Controller
             return $redirect;
         }
 
-        $mappedPriest = $this->mapProfile($priest);
+        $profile = $this->mapProfile($priest);
+        $services = $this->mapServices($priest);
 
-        $services = collect($mappedPriest['specializations'])
-            ->map(fn ($title) => [
-                'title' => $title,
-                'icon' => 'bi-flower1',
-                'description' => 'Service specialization recorded in the priest profile.',
-            ])
-            ->values();
+        // Open dates for the shortest service: what a visitor can book soonest.
+        $slots = $services->isNotEmpty()
+            ? $slotService->slots($priest, (int) $services->min('duration'))
+            : collect();
+        $openDates = $slots->groupBy('date_value')->map->count();
 
-		$reviews = $priest->reviews()
-		->where('customer_visible', true)
-		->whereNotNull('published_at')
-		->whereNull('hidden_at')
-		->whereIn('status', ['approved', 'published'])
-		->with('customerProfile.user')
-		->latest('published_at')
-		->get();
-		
-		$eligibleBookings = collect();
+        $upcoming = collect(range(0, 13))->map(function ($i) use ($openDates) {
+            $day = PriestSlotService::today()->addDays($i);
+            $iso = $day->toDateString();
 
-		if (auth()->check() && $customerProfile = auth()->user()->customerProfile) {
+            return [
+                'date' => $iso,
+                'dow' => $i === 0 ? 'Today' : $day->format('D'),
+                'day' => $day->format('d'),
+                'month' => $day->format('M'),
+                'label' => $day->format('l, d F'),
+                'slots' => (int) ($openDates[$iso] ?? 0),
+            ];
+        });
 
-			$eligibleBookings = Booking::query()
-				->where('customer_profile_id', $customerProfile->id)
-				->where('status', 'completed')
-				->whereNotNull('completed_at')
-				->whereHas('assignments', function ($query) use ($priest) {
-					$query->where('pujari_profile_id', $priest->id);
-				})
-				->whereNotIn('id', Review::query()
-					->select('booking_id')
-					->where('reviewable_type', PujariProfile::class)
-					->where('reviewable_id', $priest->id)
-					->whereNotNull('booking_id')
-				)
-				->orderByDesc('completed_at')
-				->get();
-		}
-		
+        $reviewModels = self::publishedReviews($priest->reviews())
+            ->with('customerProfile.user')
+            ->latest('published_at')
+            ->get();
 
-		return view('frontend.priests.show', [
-		'priest' => $mappedPriest,
-		'services' => $services,
-		'reviews' => $reviews,
-		'slots' => $this->mapAvailabilitySlots($priest),
-		'eligibleBookings' => $eligibleBookings,
-		]);
+        $reviews = $reviewModels->map(function (Review $review) {
+            $name = trim((string) ($review->customerProfile?->user?->name ?: 'Devotee'));
+
+            return [
+                'name' => $name,
+                'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
+                'date' => $review->published_at?->format('d M Y'),
+                'date_iso' => $review->published_at?->toDateString(),
+                'rating' => (int) $review->rating,
+                'title' => $review->title,
+                'text' => $review->review_text,
+                'verified' => (bool) $review->is_verified,
+            ];
+        })->all();
+
+        $ratingCounts = $reviewModels->countBy(fn ($review) => (int) $review->rating)->all();
+
+        // Review form state for the signed-in customer.
+        $customerProfile = $request->user()?->customerProfile;
+        $alreadyReviewed = $customerProfile && Review::query()
+            ->where('customer_profile_id', $customerProfile->id)
+            ->where('reviewable_type', PujariProfile::class)
+            ->where('reviewable_id', $priest->id)
+            ->exists();
+
+        return view('frontend.priests.show', [
+            'priest' => $profile,
+            'services' => $services,
+            'fromPrice' => $services->min('price'),
+            'nextSlot' => $slots->first(),
+            'upcoming' => $upcoming,
+            'weeklyHours' => $slotService->weeklyHours($priest),
+            'reviews' => $reviews,
+            'ratingCounts' => $ratingCounts,
+            'hasCustomerProfile' => (bool) $customerProfile,
+            'alreadyReviewed' => $alreadyReviewed,
+            'isSaved' => in_array($priest->id, $this->savedIds($request), true),
+            'related' => $this->relatedPriests($priest, $profile['specializations'], $request),
+            'taxNote' => $this->taxNote(),
+        ]);
     }
 
-    
-	public function book(string $slug): View|RedirectResponse
-	{
-		$priest = $this->findPublicPriest($slug);
+    public function book(Request $request, string $slug, PriestSlotService $slotService): View|RedirectResponse
+    {
+        $priest = $this->findPublicPriest($slug);
 
-		if ($redirect = $this->redirectToCanonical($priest, $slug, 'priest.book')) {
-			return $redirect;
-		}
-		$mappedPriest = $this->mapProfile($priest);
+        if ($redirect = $this->redirectToCanonical($priest, $slug, 'priest.book')) {
+            return $redirect;
+        }
 
-		$services = $priest->services()
-			->where('is_active', true)
-			->orderBy('sort_order')
-			->orderBy('service_name')
-			->get();
-			
-		// Load only active taxes enabled for the Priest module.
-		$priestTaxes = Tax::query()
-		->where('is_active', true)
-		->whereHas('modules', function ($query) {
-			$query->where('module', 'priests')
-				  ->where('is_enabled', true);
-		})
-		->orderBy('name')
-		->get([
-			'id',
-			'name',
-			'code',
-			'percentage',
-		]);
+        $profile = $this->mapProfile($priest);
+        $services = $this->mapServices($priest);
 
-		// Generate availability slots separately for each service duration.
-		$serviceSlotData = [];
+        // One booked-range lookup, then free slots per service length, kept compact for the page:
+        // { serviceId: { "2026-12-15": [[availabilityId, "06:00", "07:30"], ...] } }
+        $booked = $slotService->bookedRanges($priest);
+        $serviceSlots = $services->mapWithKeys(fn ($service) => [
+            $service['id'] => $slotService->slots($priest, $service['duration'], $booked)
+                ->groupBy('date_value')
+                ->map(fn ($day) => $day->map(fn ($slot) => [$slot['availability_id'], substr($slot['start_time'], 0, 5), substr($slot['end_time'], 0, 5)])->values())
+                ->all(),
+        ])->all();
 
-		foreach ($services as $service) {
-			$duration = max(1, (int) $service->duration_minutes);
+        $requested = (int) old('service_choice', $request->query('service'));
+        $selectedService = $services->firstWhere('id', $requested) ?? $services->first();
 
-			$slots = $this->mapTimeSlots($priest, $duration);
-
-			$serviceSlotData[$service->id] = [
-				'duration_minutes' => $duration,
-				'dates' => $this->mapAvailableDates($priest, $slots),
-				'slots' => $slots,
-			];
-		}
-
-		// Initially select the first active service.
-		$selectedService = $services->first();
-
-		$selectedData = $selectedService
-			? ($serviceSlotData[$selectedService->id] ?? null)
-			: null;
-
-		$availableDates = $selectedData['dates'] ?? collect();
-		$timeSlots = $selectedData['slots'] ?? collect();
-
-		$firstDate = $availableDates->first();
-
-		$dateSlots = $firstDate
-			? $timeSlots->where('date_value', $firstDate['date_value'])->values()
-			: collect();
-
-		$firstSlot = $dateSlots->firstWhere('available', true);
-
-		return view('frontend.priests.book', [
-			'priest' => array_merge($mappedPriest, [
-				'service' => $mappedPriest['specializations'][0] ?? 'Not specified',
-			]),
-			'services' => $services,
-			'priestTaxes' => $priestTaxes,
-			'serviceSlotData' => $serviceSlotData,
-			'availableDates' => $availableDates,
-			'timeSlots' => $timeSlots,
-			'selectedDate' => $firstDate['full_date'] ?? 'Not selected',
-			'selectedDateValue' => $firstDate['date_value'] ?? '',
-			'selectedDay' => $firstDate['day_name'] ?? 'Not selected',
-			'selectedTime' => $firstSlot['time'] ?? 'Not selected',
-		]);
-	}
-
+        return view('frontend.priests.book', [
+            'priest' => $profile,
+            'services' => $services,
+            'selectedService' => $selectedService,
+            'serviceSlots' => $serviceSlots,
+            'taxes' => $this->priestTaxes(),
+            'today' => PriestSlotService::today(),
+            'daysAhead' => PriestSlotService::DAYS_AHEAD,
+            'prefill' => $this->prefill($request),
+            'paymentStatus' => session('priest_booking_payment_status'),
+        ]);
+    }
 
     public function poojas(string $slug): View|RedirectResponse
     {
@@ -367,330 +317,193 @@ class PriestController extends Controller
         return redirect()->to($query ? $url . '?' . $query : $url, 301);
     }
 
-    
-private function mapCard(PujariProfile $priest): array
-{
-    $profile = $priest->user?->profile;
+    private function savedIds(Request $request): array
+    {
+        return $request->user()
+            ? PriestWishlistItem::query()->where('user_id', $request->user()->id)->pluck('pujari_profile_id')->map(fn ($id) => (int) $id)->all()
+            : [];
+    }
 
-    $assignment = $priest->templeAssignments->first();
+    private function mapCard(PujariProfile $priest): array
+    {
+        $profile = $priest->user?->profile;
+        $address = $priest->templeAssignments->first()?->temple?->profile?->address;
 
-    $address = $assignment?->temple?->profile?->address;
+        $languages = $priest->languages
+            ->map(fn ($item) => $item->language?->name)
+            ->filter()
+            ->values()
+            ->all();
 
-    $languages = $priest->languages
-        ->map(fn ($item) => $item->language?->name)
-        ->filter()
-        ->values()
-        ->all();
-
-    $specializations = $priest->experiences
-        ->pluck('title')
-        ->filter()
-        ->unique()
-        ->values()
-        ->all();
-
-    $templeNames = $priest->templeAssignments
-        ->map(fn ($item) => $item->temple?->name)
-        ->filter()
-        ->implode(' ');
-
-    $location = filled($priest->location)
-    ? trim($priest->location)
-    : $this->formatLocation($address);
-
-    $searchText = implode(' ', array_filter([
-        $priest->display_name,
-        $priest->bio,
-        $priest->experience_details,
-        $priest->experiences->pluck('title')->implode(' '),
-        $priest->experiences->pluck('description')->implode(' '),
-        $priest->experiences->pluck('temple_or_organization')->implode(' '),
-        implode(' ', $languages),
-        implode(' ', $specializations),
-        $templeNames,
-        $location,
-    ]));
-
-    return [
-        'name' => $priest->display_name,
-
-        'title' => $priest->experiences
+        $specializations = $priest->experiences
             ->pluck('title')
             ->filter()
-            ->first() ?? 'Pujari',
+            ->unique()
+            ->values()
+            ->all();
 
-        'location' => $location,
+        $templeNames = $priest->templeAssignments
+            ->map(fn ($item) => $item->temple?->name)
+            ->filter()
+            ->implode(' ');
 
-        'experience' => $this->formatExperience(
-            $priest->experience_years
-        ),
+        // Empty when unknown: the pages never print a "not specified" placeholder.
+        $location = filled($priest->location) ? trim($priest->location) : $this->formatLocation($address);
 
-        'languages' => $languages,
+        $searchText = implode(' ', array_filter([
+            $priest->display_name,
+            $priest->bio,
+            $priest->experience_details,
+            $priest->experiences->pluck('title')->implode(' '),
+            $priest->experiences->pluck('description')->implode(' '),
+            $priest->experiences->pluck('temple_or_organization')->implode(' '),
+            implode(' ', $languages),
+            implode(' ', $specializations),
+            $templeNames,
+            $location,
+        ]));
 
-        'specializations' => $specializations,
+        $today = PriestSlotService::today()->toDateString();
 
-		'rating' => $priest->published_rating !== null
-		? number_format((float) $priest->published_rating, 1)
-		: '—',
-
-		'reviews' => (int) ($priest->published_reviews_count ?? 0),
-
-        'image' => $profile?->profile_photo,
-
-        'verified' => $priest->verification_status === 'approved',
-
-        'available' => $priest->availabilities->contains('status', 'available'),
-
-        'id' => $priest->id,
-
-        'slug' => $priest->public_slug,
-
-        'search_text' => mb_strtolower($searchText),
-    ];
-}
-
+        return [
+            'name' => $priest->display_name,
+            'title' => $specializations[0] ?? 'Vedic Priest',
+            'location' => $location,
+            'experience' => $this->formatExperience($priest->experience_years),
+            'experience_years' => $priest->experience_years,
+            'languages' => $languages,
+            'specializations' => $specializations,
+            'rating' => $priest->published_rating !== null ? number_format((float) $priest->published_rating, 1) : '—',
+            'rating_value' => (float) ($priest->published_rating ?? 0),
+            'reviews' => (int) ($priest->published_reviews_count ?? 0),
+            'image' => $profile?->profile_photo,
+            'verified' => $priest->verification_status === 'approved',
+            // Available = a weekly schedule, or a one-off open date that is still ahead.
+            'available' => $priest->availabilities->contains(fn ($item) => $item->status === 'available'
+                && ($item->availability_type === 'recurring' || $item->availability_date?->toDateString() >= $today)),
+            'id' => $priest->id,
+            'slug' => $priest->public_slug,
+            'search_text' => mb_strtolower($searchText),
+        ];
+    }
 
     private function mapProfile(PujariProfile $priest): array
     {
-        $card = $this->mapCard($priest);
-        $assignment = $priest->templeAssignments->first();
-        $temple = $assignment?->temple;
-        $address = $temple?->profile?->address;
+        $temple = $priest->templeAssignments->first()?->temple;
 
-        return array_merge($card, [
-            'bio' => $priest->bio ?: 'No biography has been provided.',
-            'bio_raw' => (string) $priest->bio,
-            'qualification' => $priest->experiences->pluck('title')->filter()->first() ?? 'Not specified',
-            'price_from' => 'Not specified',
-            'temple' => $temple?->name ?? 'Not assigned',
-            'temple_location' => $this->formatLocation($address),
+        return array_merge($this->mapCard($priest), [
+            'bio' => trim((string) $priest->bio),
+            'experience_details' => trim((string) $priest->experience_details),
+            'temple' => $temple?->name,
             'temple_slug' => $temple?->slug,
-            'live_available' => false,
-            'recording_available' => false,
-            'prasadam_available' => false,
-            'member_since' => $priest->created_at?->format('Y') ?? '—',
+            'member_since' => $priest->created_at?->format('Y'),
         ]);
     }
 
-	private function mapAvailabilitySlots(PujariProfile $priest)
-	{
-	return $priest->availabilities
-		->where('status', 'available')
-		->groupBy(function ($availability) {
-			return $availability->availability_date?->format('Y-m-d')
-				?? 'recurring-' . $availability->day_of_week;
-		})
-		->map(function ($items) {
-			$first = $items->first();
-
-			return [
-				'date' => $first->availability_date?->format('d') ?? '—',
-				'month' => $first->availability_date?->format('M') ?? 'Recurring',
-				'day' => $first->availability_date?->format('l')
-					?? $this->dayName($first->day_of_week),
-				'slots' => $items->map(
-					fn ($item) => $this->formatTimeRange(
-						$item->start_time,
-						$item->end_time
-					)
-				)->values()->all(),
-			];
-		})
-		->values();
-	}
-
-    
-	private function mapAvailableDates(PujariProfile $priest, $timeSlots = null)
-	{
-	$timeSlots = $timeSlots ?? $this->mapTimeSlots($priest, 60);
-
-	return $timeSlots
-		->pluck('date_value')
-		->unique()
-		->sort()
-		->values()
-		->map(function ($date, $index) {
-			$carbonDate = \Carbon\Carbon::parse($date);
-
-			return [
-				'date_value' => $date,
-				'date' => $carbonDate->format('d'),
-				'month' => $carbonDate->format('M'),
-				'day' => $carbonDate->format('D'),
-				'day_name' => $carbonDate->format('l'),
-				'full_date' => $carbonDate->format('d F Y'),
-				'active' => $index === 0,
-			];
-		});
-	}
-
-	private function mapTimeSlots(PujariProfile $priest, int $durationMinutes = 60)
-{
-    $today = now()->startOfDay();
-    $lastDate = $today->copy()->addDays(29);
-
-    $slots = collect();
-
-    $durationMinutes = max(1, $durationMinutes);
-
-    for (
-        $date = $today->copy();
-        $date->lte($lastDate);
-        $date->addDay()
-    ) {
-        $dateValue = $date->format('Y-m-d');
-
-        // Find availability records applicable to this date.
-        $applicableRecords = $priest->availabilities->filter(
-            function ($item) use ($date, $dateValue) {
-                if ($item->availability_type === 'specific') {
-                    return $item->availability_date?->format('Y-m-d')
-                        === $dateValue;
-                }
-
-                if ($item->availability_type === 'recurring') {
-                    return (int) $item->day_of_week
-                        === (int) $date->dayOfWeek;
-                }
-
-                return false;
-            }
-        );
-
-        $availableRecords = $applicableRecords
-            ->where('status', 'available');
-
-        $unavailableRecords = $applicableRecords
-            ->where('status', 'unavailable');
-
-        foreach ($availableRecords as $item) {
-            if (!$item->start_time || !$item->end_time) {
-                continue;
-            }
-
-            $windowStart = \Carbon\Carbon::parse(
-                $dateValue . ' ' . $item->start_time
-            );
-
-            $windowEnd = \Carbon\Carbon::parse(
-                $dateValue . ' ' . $item->end_time
-            );
-
-            // Ignore invalid availability windows.
-            if ($windowEnd->lte($windowStart)) {
-                continue;
-            }
-
-            // Generate consecutive slots using the service duration.
-            for (
-                $slotStart = $windowStart->copy();
-                $slotStart->copy()->addMinutes($durationMinutes)->lte($windowEnd);
-                $slotStart->addMinutes($durationMinutes)
-            ) {
-                $slotEnd = $slotStart->copy()->addMinutes($durationMinutes);
-
-                // Hide slots that have already started today.
-                if (
-                    $date->isToday()
-                    && $slotStart->lte(now())
-                ) {
-                    continue;
-                }
-
-                // Exclude slots overlapping an unavailable window.
-                $isBlocked = $unavailableRecords->contains(
-                    function ($blocked) use ($dateValue, $slotStart, $slotEnd) {
-                        if (!$blocked->start_time || !$blocked->end_time) {
-                            return false;
-                        }
-
-                        $blockedStart = \Carbon\Carbon::parse(
-                            $dateValue . ' ' . $blocked->start_time
-                        );
-
-                        $blockedEnd = \Carbon\Carbon::parse(
-                            $dateValue . ' ' . $blocked->end_time
-                        );
-
-                        return $slotStart->lt($blockedEnd)
-                            && $slotEnd->gt($blockedStart);
-                    }
-                );
-
-                if ($isBlocked) {
-                    continue;
-                }
-
-                $slots->push([
-                    'availability_id' => $item->id,
-                    'date_value' => $dateValue,
-                    'start_time' => $slotStart->format('H:i:s'),
-                    'end_time' => $slotEnd->format('H:i:s'),
-                    'time' => $this->formatTimeRange(
-                        $slotStart->format('H:i:s'),
-                        $slotEnd->format('H:i:s')
-                    ),
-                    'available' => true,
-                    'active' => false,
-                ]);
-            }
-        }
+    /** Active services with price and length, cheapest-first order kept from admin sort order. */
+    private function mapServices(PujariProfile $priest): Collection
+    {
+        return $priest->services()
+            ->where('is_active', true)
+            ->where('price', '>', 0)
+            ->orderBy('sort_order')
+            ->orderBy('service_name')
+            ->get()
+            ->map(fn (PujariService $service) => [
+                'id' => $service->id,
+                'name' => $service->service_name,
+                'description' => trim((string) $service->description),
+                'price' => round((float) $service->price, 2),
+                'duration' => max(5, (int) ($service->duration_minutes ?: 60)),
+                'duration_label' => $this->formatDuration(max(5, (int) ($service->duration_minutes ?: 60))),
+            ])
+            ->values();
     }
 
-    // Remove duplicate slots and sort chronologically.
-    return $slots
-        ->unique(function ($slot) {
-            return $slot['date_value'] . '|'
-                . $slot['start_time'] . '|'
-                . $slot['end_time'];
-        })
-        ->sortBy(function ($slot) {
-            return $slot['date_value'] . ' ' . $slot['start_time'];
-        })
-        ->values();
-}
+    private function relatedPriests(PujariProfile $priest, array $specializations, Request $request): array
+    {
+        $saved = $this->savedIds($request);
+        $wanted = array_map('mb_strtolower', $specializations);
 
+        return $this->baseQuery()
+            ->whereKeyNot($priest->id)
+            ->orderByDesc('experience_years')
+            ->limit(24)
+            ->get()
+            ->map(fn (PujariProfile $other) => $this->mapCard($other))
+            ->sortByDesc(fn ($card) => count(array_intersect($wanted, array_map('mb_strtolower', $card['specializations']))))
+            ->take(4)
+            ->map(fn ($card) => $card + ['saved' => in_array($card['id'], $saved, true)])
+            ->values()
+            ->all();
+    }
+
+    private function priestTaxes(): Collection
+    {
+        return Tax::query()
+            ->where('is_active', true)
+            ->whereHas('modules', fn ($query) => $query->where('module', 'priests')->where('is_enabled', true))
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'percentage']);
+    }
+
+    private function taxNote(): string
+    {
+        $taxes = $this->priestTaxes();
+
+        return $taxes->isEmpty()
+            ? 'No extra taxes or hidden charges'
+            : '+ ' . $taxes->map(fn ($tax) => $tax->name . ' ' . rtrim(rtrim(number_format((float) $tax->percentage, 2), '0'), '.') . '%')->implode(', ');
+    }
+
+    /** Devotee details already on the account: name, email, mobile and the default address. */
+    private function prefill(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return [];
+        }
+
+        $profile = $user->profile;
+        $address = $user->addresses()->with(['city', 'state'])->orderByDesc('is_default')->latest('id')->first();
+        $nameParts = preg_split('/\s+/', trim((string) $user->name), 2);
+
+        return array_filter([
+            'first_name' => $profile?->first_name ?: ($nameParts[0] ?? null),
+            'last_name' => $profile?->last_name ?: ($nameParts[1] ?? null),
+            'email' => $user->email,
+            'mobile' => preg_replace('/\D+/', '', (string) ($user->mobile ?? $address?->phone)) ? substr(preg_replace('/\D+/', '', (string) ($user->mobile ?? $address?->phone)), -10) : null,
+            'address' => $address ? trim(implode(', ', array_filter([$address->address_line_1, $address->address_line_2, $address->landmark]))) : null,
+            'city' => $address?->city?->name,
+            'state' => $address?->state?->name,
+            'pincode' => $address?->postal_code,
+        ]);
+    }
 
     private function formatLocation($address): string
     {
-        if (!$address) {
-            return 'Location not specified';
+        if (! $address) {
+            return '';
         }
 
-        return collect([
-            $address->city?->name,
-            $address->state?->name,
-        ])->filter()->implode(', ') ?: 'Location not specified';
+        return collect([$address->city?->name, $address->state?->name])->filter()->implode(', ');
     }
 
     private function formatExperience(?int $years): string
     {
-        return $years !== null ? $years . '+ Years' : 'Experience not specified';
+        return $years !== null ? $years . '+ Years' : '';
     }
 
-    private function formatTimeRange(?string $start, ?string $end): string
+    private function formatDuration(int $minutes): string
     {
-        if (!$start) {
-            return 'Time not specified';
+        if ($minutes < 60) {
+            return $minutes . ' mins';
         }
 
-        $startLabel = date('g:i A', strtotime($start));
-        $endLabel = $end ? date('g:i A', strtotime($end)) : null;
+        $hours = intdiv($minutes, 60);
+        $rest = $minutes % 60;
 
-        return $endLabel ? $startLabel . ' - ' . $endLabel : $startLabel;
-    }
-
-    private function dayName(?int $day): string
-    {
-        return match ($day) {
-            0 => 'Sunday',
-            1 => 'Monday',
-            2 => 'Tuesday',
-            3 => 'Wednesday',
-            4 => 'Thursday',
-            5 => 'Friday',
-            6 => 'Saturday',
-            default => 'Recurring',
-        };
+        return $hours . ' ' . ($hours === 1 ? 'hr' : 'hrs') . ($rest ? ' ' . $rest . ' mins' : '');
     }
 }

@@ -11,6 +11,7 @@ use App\Models\PujariService;
 use App\Models\PujariAvailability;
 use App\Models\Tax;
 use App\Services\CashfreePaymentService;
+use App\Services\Priests\PriestSlotService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class PriestBookingController extends Controller
     ) {
         $validated = $request->validate([
             'service_choice' => ['required', 'integer'],
-            'booking_date' => ['required', 'date', 'after_or_equal:today'],
+            'booking_date' => ['required', 'date_format:Y-m-d'],
             'availability_id' => ['required', 'integer'],
             'start_time' => ['required', 'date_format:H:i:s'],
             'end_time' => ['required', 'date_format:H:i:s'],
@@ -38,13 +39,27 @@ class PriestBookingController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
-            'mobile' => ['required', 'regex:/^[0-9]{10}$/'],
+            'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'address' => ['required', 'string', 'max:2000'],
             'city' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:100'],
-            'pincode' => ['required', 'string', 'max:15'],
+            'pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
             'terms_accepted' => ['required', 'accepted'],
+        ], [
+            'service_choice.required' => 'Please choose a service.',
+            'availability_id.required' => 'Please choose a time slot.',
+            'start_time.required' => 'Please choose a time slot.',
+            'end_time.required' => 'Please choose a time slot.',
+            'mobile.regex' => 'Please enter a valid 10-digit mobile number.',
+            'pincode.regex' => 'Please enter a valid 6-digit PIN code.',
+            'terms_accepted.accepted' => 'Please accept the booking terms to continue.',
+            'terms_accepted.required' => 'Please accept the booking terms to continue.',
         ]);
+
+        // Plain text only in the stored customer details.
+        foreach (['first_name', 'last_name', 'address', 'city', 'state'] as $field) {
+            $validated[$field] = trim(strip_tags($validated[$field]));
+        }
 
         // Use the same public visibility rules as PriestController.
         $priest = PujariProfile::findBySlugOrLegacy(
@@ -60,33 +75,37 @@ class PriestBookingController extends Controller
             ->where('id', $validated['service_choice'])
             ->where('pujari_profile_id', $priest->id)
             ->where('is_active', true)
-            ->firstOrFail();
+            ->first();
 
-        $bookingDate = Carbon::parse(
-            $validated['booking_date']
-        )->startOfDay();
-
-        $start = Carbon::createFromFormat(
-            'Y-m-d H:i:s',
-            $validated['booking_date'] . ' ' . $validated['start_time']
-        );
-
-        $end = Carbon::createFromFormat(
-            'Y-m-d H:i:s',
-            $validated['booking_date'] . ' ' . $validated['end_time']
-        );
-
-        $duration = (int) $service->duration_minutes;
-
-        if ($duration < 1 || !$end->equalTo($start->copy()->addMinutes($duration))) {
+        if (! $service) {
             throw ValidationException::withMessages([
-                'start_time' => 'The selected time slot does not match the service duration.',
+                'service_choice' => 'This service is no longer offered. Please choose another service.',
             ]);
         }
 
-        if ($start->lte(now())) {
+        // Slot times are India time (admin enters availability in IST).
+        $tz = PriestSlotService::TIMEZONE;
+        $bookingDate = Carbon::createFromFormat('Y-m-d', $validated['booking_date'], $tz)->startOfDay();
+        $start = Carbon::createFromFormat('Y-m-d H:i:s', $validated['booking_date'] . ' ' . $validated['start_time'], $tz);
+        $end = Carbon::createFromFormat('Y-m-d H:i:s', $validated['booking_date'] . ' ' . $validated['end_time'], $tz);
+
+        if ($bookingDate->lt(PriestSlotService::today()) || $bookingDate->gt(PriestSlotService::today()->addDays(PriestSlotService::DAYS_AHEAD))) {
             throw ValidationException::withMessages([
-                'start_time' => 'Please select a future time slot.',
+                'booking_date' => 'Please choose a date within the next ' . PriestSlotService::DAYS_AHEAD . ' days.',
+            ]);
+        }
+
+        $duration = max(5, (int) ($service->duration_minutes ?: 60));
+
+        if (!$end->equalTo($start->copy()->addMinutes($duration))) {
+            throw ValidationException::withMessages([
+                'start_time' => 'The selected time slot does not match the service duration. Please choose the slot again.',
+            ]);
+        }
+
+        if ($start->lte(PriestSlotService::now())) {
+            throw ValidationException::withMessages([
+                'start_time' => 'This time has already passed. Please select a later slot.',
             ]);
         }
 
@@ -148,20 +167,16 @@ class PriestBookingController extends Controller
                 ]);
             }
 
-            $windowStart = Carbon::parse(
-                $bookingDate->format('Y-m-d') . ' ' . $availability->start_time
-            );
+            $windowStart = Carbon::parse($bookingDate->format('Y-m-d') . ' ' . $availability->start_time, PriestSlotService::TIMEZONE);
 
-            $windowEnd = Carbon::parse(
-                $bookingDate->format('Y-m-d') . ' ' . $availability->end_time
-            );
+            $windowEnd = Carbon::parse($bookingDate->format('Y-m-d') . ' ' . $availability->end_time, PriestSlotService::TIMEZONE);
 
 			if (
 			$start->lt($windowStart) ||
 			$end->gt($windowEnd) ||
 			$windowEnd->lte($windowStart) ||
 			$duration < 1 ||
-			($windowStart->diffInMinutes($start) % $duration) !== 0
+			((int) round($windowStart->diffInMinutes($start, true)) % $duration) !== 0
 			) {
 			throw ValidationException::withMessages([
 			'start_time' => 'The selected slot is invalid. Please select an available time slot.',
@@ -191,13 +206,9 @@ class PriestBookingController extends Controller
                     continue;
                 }
 
-                $blockedStart = Carbon::parse(
-                    $bookingDate->format('Y-m-d') . ' ' . $blocked->start_time
-                );
+                $blockedStart = Carbon::parse($bookingDate->format('Y-m-d') . ' ' . $blocked->start_time, PriestSlotService::TIMEZONE);
 
-                $blockedEnd = Carbon::parse(
-                    $bookingDate->format('Y-m-d') . ' ' . $blocked->end_time
-                );
+                $blockedEnd = Carbon::parse($bookingDate->format('Y-m-d') . ' ' . $blocked->end_time, PriestSlotService::TIMEZONE);
 
                 if ($start->lt($blockedEnd) && $end->gt($blockedStart)) {
                     throw ValidationException::withMessages([
@@ -213,7 +224,7 @@ class PriestBookingController extends Controller
                 ->where('start_time', '<', $end->format('H:i:s'))
                 ->where('end_time', '>', $start->format('H:i:s'))
                 ->where(function ($query) {
-                    $query->where('booking_status', 'confirmed')
+                    $query->whereIn('booking_status', PriestSlotService::HOLDING_STATUSES)
                         ->orWhere(function ($pending) {
                             $pending->where('booking_status', 'pending_payment')
                                 ->where('payment_expires_at', '>', now());
@@ -658,7 +669,7 @@ class PriestBookingController extends Controller
                 ->where('start_time', '<', $booking->end_time)
                 ->where('end_time', '>', $booking->start_time)
                 ->where(function ($query) {
-                    $query->where('booking_status', 'confirmed')
+                    $query->whereIn('booking_status', PriestSlotService::HOLDING_STATUSES)
                         ->orWhere(function ($pending) {
                             $pending->where('booking_status', 'pending_payment')
                                 ->where('payment_expires_at', '>', now());
@@ -730,10 +741,10 @@ class PriestBookingController extends Controller
  */
 public function success(string $slug)
 {
-    $bookingNumber = session('priest_booking_number');
-    $paymentStatus = session('priest_booking_payment_status');
+    // Kept in the session (not flashed), so a refresh of the confirmation page still works.
+    $bookingNumber = session('priest_booking_paid_number');
 
-    if (!$bookingNumber || $paymentStatus !== 'success') {
+    if (!$bookingNumber) {
         return redirect()->route('priest.book', [
             'slug' => $slug,
         ]);
@@ -774,6 +785,10 @@ public function success(string $slug)
         $route = $status === 'success'
             ? 'priest.booking.success'
             : 'priest.book';
+
+        if ($status === 'success') {
+            session()->put('priest_booking_paid_number', $booking->booking_number);
+        }
 
         return redirect()->route($route, [
             'slug' => $slug,

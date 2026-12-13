@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Priest profile (/priests/{slug}), Book Priest (/priests/{slug}/book) and
+   the booking confirmation. These pages reuse the pooja page widgets
+   (pd-* from pooja-detail.css, bk-* from pooja-booking.css); this file only
+   holds what is new for priests: the maroon hero with the arch portrait,
+   the stats strip, service cards and the confirmation seal.
+   ========================================================================== */
+
+/* ---------- Profile hero ---------- */
+.pp-hero {
+    color: var(--pg-cream);
+    background:
+        radial-gradient(ellipse 55% 70% at 18% 40%, rgba(233, 196, 106, .16), transparent 70%),
+        linear-gradient(115deg, var(--pg-maroon-900) 0%, var(--pg-maroon-700) 55%, var(--pg-maroon-900) 100%);
+    border-bottom: 1px solid rgba(233, 196, 106, .4);
+}
+.pp-hero-glow { /* soft gold halo with fine concentric rings, like a mandala */
+    width: 620px;
+    height: 620px;
+    transform: translate(30%, -35%);
+    background: repeating-radial-gradient(circle, rgba(233, 196, 106, .09) 0 1px, transparent 1px 22px);
+    mask-image: radial-gradient(circle, #000 20%, transparent 70%);
+}
+.pp-soft { color: rgba(248, 227, 173, .82); }
+.pp-gold { color: var(--pg-gold-400); }
+.pp-name { color: #fff; font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.05; letter-spacing: -.01em; }
+.pp-lead { max-width: 40rem; color: rgba(255, 248, 235, .88); font-size: 1.06rem; line-height: 1.7; }
+.pp-rating { color: #fff; }
+.pp-stars { color: var(--pg-gold-400); }
+.pp-new { padding: .3rem .8rem; color: var(--pg-gold-200); background: rgba(233, 196, 106, .12); border: 1px solid rgba(233, 196, 106, .45); }
+.pp-live { color: #9be3b7; }
+.pp-chip { padding: .3rem .85rem; color: var(--pg-gold-200); background: rgba(255, 255, 255, .06); border: 1px solid rgba(233, 196, 106, .4); font-size: .8rem; font-weight: 600; }
+
+/* Portrait: temple-arch frame with a double gold ring */
+.pp-portrait-wrap { max-width: 340px; padding-bottom: 1.25rem; }
+.pp-arch {
+    border-radius: 999px 999px 1.5rem 1.5rem;
+    background: var(--pg-maroon-800);
+    box-shadow:
+        0 0 0 2px var(--pg-gold-400),
+        0 0 0 8px rgba(46, 7, 4, .6),
+        0 0 0 9px rgba(233, 196, 106, .45),
+        0 40px 70px -30px rgba(0, 0, 0, .8);
+}
+.pp-ratio-portrait { --bs-aspect-ratio: 125%; }
+.pp-monogram-box { width: 100%; height: 100%; background: radial-gradient(circle at 50% 35%, #7d1f14, var(--pg-maroon-900)); }
+.pp-monogram { width: 120px; height: 120px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600)); font-size: 2.6rem; }
+.pp-tools { z-index: 2; margin-top: 18%; }
+.pp-seal {
+    bottom: 0;
+    padding: .5rem 1.1rem;
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400));
+    font-size: .82rem;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .8);
+}
+
+/* ---------- Stats strip, overlapping the hero ---------- */
+.pp-stats-wrap { z-index: 2; margin-top: -2.5rem; }
+.pp-stats { border: 1px solid rgba(200, 150, 46, .3); box-shadow: 0 26px 50px -34px rgba(46, 7, 4, .7); }
+.pp-stat + .pp-stat { border-left: 1px solid rgba(200, 150, 46, .22); }
+.pp-stat-icon { color: var(--pg-gold-600); font-size: 1.25rem; }
+.pp-stat-value { color: var(--pg-maroon-800); font-size: 1.55rem; line-height: 1.1; }
+.pp-stat-label { color: #7a6358; }
+.pp-line { border-color: rgba(200, 150, 46, .22) !important; }
+
+/* ---------- Service cards ---------- */
+.pp-service {
+    background: linear-gradient(160deg, #fff 60%, #fdf6ea);
+    border: 1px solid rgba(200, 150, 46, .3);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.pp-service:hover, .pp-service:focus-within { transform: translateY(-3px); border-color: var(--pg-gold-400); box-shadow: 0 20px 36px -26px rgba(46, 7, 4, .65); }
+.pp-service-icon { width: 44px; height: 44px; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); font-size: 1.15rem; }
+.pp-service-price { color: var(--pg-maroon-800); font-size: 1.35rem; }
+.pp-dot-key { width: 8px; height: 8px; background: #22a05a; }
+.pp-rel-img { object-position: top; }
+
+/* ---------- Booking page: service choice radio card ---------- */
+.pp-svc-desc { color: #7a6358; }
+
+/* ---------- Confirmation ---------- */
+.pp-done-hero {
+    color: var(--pg-cream);
+    background:
+        radial-gradient(ellipse 60% 80% at 50% 0%, rgba(233, 196, 106, .22), transparent 70%),
+        linear-gradient(115deg, var(--pg-maroon-900), var(--pg-maroon-700) 55%, var(--pg-maroon-900));
+}
+.pp-done-seal {
+    width: 84px;
+    height: 84px;
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400));
+    font-size: 2.4rem;
+    box-shadow: 0 0 0 8px rgba(233, 196, 106, .15), 0 0 0 16px rgba(233, 196, 106, .07);
+    animation: pp-seal-in .6s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.pp-done-ticket { background: #fff; border: 1px solid rgba(200, 150, 46, .35); box-shadow: 0 30px 60px -40px rgba(46, 7, 4, .7); }
+.pp-done-ticket-head { border-bottom: 2px dashed rgba(200, 150, 46, .35); }
+.pp-done-ref { color: var(--pg-maroon-800); letter-spacing: .06em; }
+.pp-done-totals { max-width: 360px; }
+
+@keyframes pp-seal-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width: 767.98px) {
+    .pp-portrait-wrap { max-width: 250px; }
+    .pp-tools { margin-top: 12%; }
+    .pp-stats-wrap { margin-top: -1.75rem; }
+    .pp-stat:nth-child(3) { border-left: 0; }
+    .pp-stat:nth-child(n + 3) { border-top: 1px solid rgba(200, 150, 46, .22); }
+    .pp-hero-glow { width: 420px; height: 420px; }
+}
+@media (max-width: 575.98px) {
+    .pp-portrait-wrap { max-width: 210px; }
+    .pp-monogram { width: 90px; height: 90px; font-size: 2rem; }
+    .pp-lead { font-size: .98rem; }
+    .pp-stat-value { font-size: 1.3rem; }
+    .pp-seal { font-size: .76rem; padding: .4rem .9rem; }
+    .pp-service-price { font-size: 1.2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pp-service { transition: none; }
+    .pp-done-seal { animation: none; }
+}

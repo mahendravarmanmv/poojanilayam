@@ -224,8 +224,12 @@
                             </div>
 
                             <div class="pr-meta d-flex flex-wrap gap-1 mb-2">
-                                <span class="d-inline-flex align-items-center"><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
-                                <span class="d-none d-sm-inline-flex align-items-center {{ $hasLocation ? '' : 'is-muted' }}"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
+                                @if (filled($priest['experience']))
+                                    <span class="d-inline-flex align-items-center"><i class="bi bi-award"></i> {{ $priest['experience'] }}</span>
+                                @endif
+                                @if ($hasLocation)
+                                    <span class="d-none d-sm-inline-flex align-items-center"><i class="bi bi-geo-alt"></i> {{ $priest['location'] }}</span>
+                                @endif
                             </div>
 
                             @if(!empty($priest['specializations']))

@@ -262,7 +262,8 @@ it('gives each priest profile its own title, description, canonical, social tags
     $html = $this->get($url)->assertOk()->getContent();
 
     expect($html)
-        ->toContain('content="Performs Vedic rituals &amp; homams with devotion."')
+        ->toContain('content="Book Sri ' . $tag . ' Acharya, a verified Vedic priest on Pooja Go.')
+        ->toContain('"description":"Performs Vedic rituals & homams with devotion."')
         ->toContain('<link rel="canonical" href="' . $url . '">')
         ->toContain('<meta property="og:type" content="profile">')
         ->toContain('<meta property="og:url" content="' . $url . '">')
@@ -277,13 +278,14 @@ it('gives each priest profile its own title, description, canonical, social tags
 
     $otherHtml = $this->get(route('priest.show', ['slug' => $other->slug]))->getContent();
     preg_match('#<title>(.+?)</title>#s', $html, $a);
-    expect(trim($a[1]))->toBe("Sri {$tag} Acharya, Priest in Hyderabad | Pooja Go");
+    expect(trim($a[1]))->toBe("Sri {$tag} Acharya – Vedic Chanting Priest in Hyderabad | Pooja Go");
     preg_match('#<title>(.+?)</title>#s', $otherHtml, $b);
     expect(trim($a[1]))->not->toBe(trim($b[1]));
 
     $this->get(route('priest.book', ['slug' => $priest->slug]))
-        ->assertSee("Book Sri {$tag} Acharya in Hyderabad | Pooja Go")
-        ->assertSee('<link rel="canonical" href="' . route('priest.book', ['slug' => $priest->slug]) . '">', false);
+        ->assertSee("Book Sri {$tag} Acharya Online", false)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee('<link rel="canonical" href="' . $url . '">', false);
 });
 
 it('finds the priest when a review is posted to the slug address', function () {

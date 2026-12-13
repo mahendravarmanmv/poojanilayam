@@ -226,6 +226,7 @@ Route::prefix('priests')
 		->name('reviews.store');
 		
 		Route::post('/{slug}/book', [PriestBookingController::class, 'store'])
+		->middleware('throttle:10,1')
 		->name('booking.store');
 		
 		Route::get('/booking/payment-return', [PriestBookingController::class, 'paymentReturn'])

@@ -1,2040 +1,614 @@
 @extends('layouts.app')
 
 @php
-    // Per-priest SEO: unique title and description, canonical slug address, social cards.
-    $seoName = $priest['name'];
-    $seoLocation = ($priest['location'] ?? '') !== '' && $priest['location'] !== 'Location not specified' ? $priest['location'] : null;
-    $seoExperience = str_contains($priest['experience'] ?? '', 'not specified') ? null : $priest['experience'];
-    $seoUrl = route('priest.book', ['slug' => $priest['slug']]);
-    $seoTitle = 'Book ' . $seoName . ($seoLocation ? ' in ' . $seoLocation : '') . ' | Pooja Go';
-    $seoDescription = \Illuminate\Support\Str::limit('Book ' . $seoName . ' for your pooja or ceremony on Pooja Go' . ($seoLocation ? ' in ' . $seoLocation : '') . '. Choose a service, pick an available date and time slot, and pay securely online.', 158);
+    $money = fn ($value) => '₹' . number_format((float) $value, 2);
+    $photo = $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : null;
+    $profileUrl = route('priest.show', ['slug' => $priest['slug']]);
+    $firstName = trim(preg_replace('/^(sri|shri|sree|pandit|pt\.?|acharya)\s+/i', '', $priest['name'])) ?: $priest['name'];
+    $words = array_values(array_filter(preg_split('/\s+/', trim($priest['name'])), fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)));
+    $initials = implode('', array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, 0, 2))) ?: mb_strtoupper(mb_substr($priest['name'], 0, 1));
+
+    $value = fn (string $field) => old($field, $prefill[$field] ?? '');
+    $requestedDate = (string) request('date', '');
+
+    // Date strip: today and the next days the booking window covers (India time).
+    $strip = collect(range(0, $daysAhead - 1))->map(fn ($i) => $today->copy()->addDays($i));
+
+    $states = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
+    $chosenState = $value('state');
+
+    $taxData = $taxes->map(fn ($tax) => ['name' => $tax->name, 'percentage' => (float) $tax->percentage])->values();
+
+    $steps = [
+        ['bkStepService', 'Service'],
+        ['bkStepDate', 'Date & time'],
+        ['bkStepDetails', 'Your details'],
+        ['bkStepPay', 'Payment'],
+    ];
+
+    $seoTitle = 'Book ' . $priest['name'] . ' Online – Choose a Service & Time | Pooja Go';
+    $seoDescription = Str::limit('Book ' . $priest['name'] . ' on Pooja Go: choose a service, pick an open date and time (IST), add your address and pay securely online. Verified Vedic priest.', 158, '…');
 @endphp
 
 @section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 
 @push('head')
-    <link rel="canonical" href="{{ $seoUrl }}">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Pooja Go">
-    <meta property="og:title" content="{{ $seoTitle }}">
-    <meta property="og:description" content="{{ $seoDescription }}">
-    <meta property="og:url" content="{{ $seoUrl }}">
+    {{-- A booking step: keep it out of search results; the profile page is the one to index. --}}
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="{{ $profileUrl }}">
 @endpush
 
 @section('content')
-
-@php
-    // Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), same rule as the priests listing.
-    $priestWords = array_values(array_filter(preg_split('/\s+/', trim($priest['name'])), fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)));
-    $priestInitials = implode('', array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($priestWords, 0, 2))) ?: mb_strtoupper(mb_substr($priest['name'], 0, 1));
-    $priestPhoto = $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : null;
-@endphp
-
-
-{{-- ============================================================
-     BOOKING HEADER
-============================================================ --}}
-
-<section class="py-4 py-lg-2">
-
-    <div class="container">
-
-        <div class="text-center">         
-
-
-            <h1
-                class="font-serif
-                       display-5
-                       text-pn-brown
-                       mt-2
-                       mb-3"
-            >
-
-                Book Your Priest
-
-            </h1>
-
-
-         
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     MAIN BOOKING AREA
-============================================================ --}}
-
-<section class="py-3">
-
-    <div class="container">
-
-			<form
-			id="priestBookingForm"
-			method="POST"
-			action="{{ route('priest.booking.store', ['slug' => request()->route('slug')]) }}"
-			data-cashfree-mode="{{ config('services.cashfree.environment', 'sandbox') === 'production' ? 'production' : 'sandbox' }}"
-			novalidate
-			>
-            @csrf
-            <input type="hidden" name="booking_date" id="selectedBookingDate" value="{{ $selectedDateValue ?? '' }}">
-            <input type="hidden" name="availability_id" id="selectedAvailabilityId" value="">
-            <input type="hidden" name="start_time" id="selectedBookingStartTime" value="">
-            <input type="hidden" name="end_time" id="selectedBookingEndTime" value="">
-            <input type="hidden" id="selectedPriestService" value="{{ $services->first()?->id ?? '' }}">
-			<script type="application/json" id="priestServiceSlotData">
-			@json($serviceSlotData)
-			</script>
-			<script type="application/json" id="priestTaxData">
-			@json($priestTaxes->map(function ($tax) {
-			return [
-			'name' => $tax->name,
-			'percentage' => (float) $tax->percentage,
-			];
-			})->values())
-			</script>
-            <input type="hidden" name="terms_accepted" id="termsAcceptedValue" value="0">
-            <div id="priestBookingReviewMessage" class="alert alert-warning d-none mt-3" role="alert" aria-live="polite"></div>
-
-        <div
-            class="row
-                   g-4
-                   align-items-start"
-        >
-
-            {{-- =================================================
-                 LEFT SIDE
-            ================================================== --}}
-
-            <div class="col-12 col-lg-8">
-
-                {{-- =============================================
-                     SELECTED PRIEST
-                ============================================== --}}
-
-                <div
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           mb-4"
-                >
-
-                    <div class="card-body p-4">
-
-                        <div
-                            class="d-flex
-                                   flex-column
-                                   flex-sm-row
-                                   align-items-sm-center
-                                   gap-3"
-                        >
-
-                            @if($priestPhoto)
-                            <img
-                                src="{{ $priestPhoto }}"
-                                width="92"
-                                height="92"
-                                class="rounded-4
-                                       object-fit-cover
-                                       flex-shrink-0"
-                                alt="{{ $priest['name'] }}"
-                            >
-                            @else
-                            <span class="pr-monogram pr-monogram-92 rounded-4 flex-shrink-0 font-serif d-flex align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">{{ $priestInitials }}</span>
-                            @endif
-
-
-                            <div class="flex-grow-1">
-
-                                <div
-                                    class="d-flex
-                                           flex-wrap
-                                           align-items-center
-                                           gap-2"
-                                >
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-0"
-                                    >
-
-                                        {{ $priest['name'] }}
-
-                                    </h2>
-
-
-                                    <span
-                                        class="badge
-                                               rounded-pill
-                                               bg-success"
-                                    >
-
-                                        <i
-                                            class="bi bi-patch-check-fill me-1"
-                                        ></i>
-
-                                        Verified
-
-                                    </span>
-
-                                </div>
-
-
-                                <p
-                                    class="small
-                                           text-pn-primary
-                                           fw-semibold
-                                           mb-1
-                                           mt-1"
-                                >
-
-                                    {{ $priest['title'] }}
-
-                                </p>
-
-
-                                <div
-                                    class="d-flex
-                                           flex-wrap
-                                           gap-3
-                                           small
-                                           text-secondary"
-                                >
-
-                                    <span>
-
-                                        <i
-                                            class="bi bi-star-fill
-                                                   text-warning
-                                                   me-1"
-                                        ></i>
-
-                                        {{ $priest['rating'] }}
-
-                                        ({{ $priest['reviews'] }})
-
-                                    </span>
-
-
-                                    <span>
-
-                                        <i
-                                            class="bi bi-award
-                                                   text-pn-primary
-                                                   me-1"
-                                        ></i>
-
-                                        {{ $priest['experience'] }}
-
-                                    </span>
-
-
-                                    <span>
-
-                                        <i
-                                            class="bi bi-geo-alt
-                                                   text-pn-primary
-                                                   me-1"
-                                        ></i>
-
-                                        {{ $priest['location'] }}
-
-                                    </span>
-
-                                </div>
-
-                            </div>
-
-
-                            <a
-                                href="{{ route('priest.show', ['slug' => $priest['slug']]) }}"
-                                class="btn
-                                       btn-pn-outline
-                                       btn-sm
-                                       flex-shrink-0"
-                            >
-
-                                Change
-
+<div class="bk-page">
+
+    {{-- ============================ Header band ============================ --}}
+    <section class="bk-hero position-relative overflow-hidden">
+        <div class="container position-relative py-4">
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb bk-crumbs small mb-0 flex-nowrap">
+                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('priest.index') }}">Priests</a></li>
+                    <li class="breadcrumb-item text-truncate"><a href="{{ $profileUrl }}">{{ $priest['name'] }}</a></li>
+                    <li class="breadcrumb-item active text-nowrap" aria-current="page">Book</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex align-items-center gap-3">
+                <div class="bk-thumb ratio ratio-1x1 rounded-circle overflow-hidden flex-shrink-0">
+                    @if ($photo)
+                        <img src="{{ $photo }}" class="w-100 h-100 object-fit-cover pp-rel-img" alt="{{ $priest['name'] }}" width="88" height="88">
+                    @else
+                        <span class="d-flex align-items-center justify-content-center bk-thumb-empty font-serif">{{ $initials }}</span>
+                    @endif
+                </div>
+                <div class="pd-minw-0">
+                    <span class="bk-badge badge rounded-pill text-uppercase mb-2">{{ $priest['title'] }}</span>
+                    <h1 class="bk-title font-serif fw-bold mb-1">Book {{ $priest['name'] }}</h1>
+                    <div class="bk-meta small d-flex flex-wrap column-gap-3 row-gap-1">
+                        <span><i class="bi bi-patch-check me-1" aria-hidden="true"></i>Verified priest</span>
+                        @if ($priest['experience'])<span><i class="bi bi-award me-1" aria-hidden="true"></i>{{ $priest['experience'] }}</span>@endif
+                        <span class="d-none d-sm-inline"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Secure payment</span>
+                    </div>
+                </div>
+            </div>
+
+            @if ($services->isNotEmpty())
+                <ol class="bk-progress list-unstyled d-flex mb-0 mt-4" aria-label="Booking steps">
+                    @foreach ($steps as [$anchor, $label])
+                        <li class="flex-fill text-center position-relative" data-bk-progress="{{ $anchor }}">
+                            <a href="#{{ $anchor }}" class="d-inline-flex flex-column align-items-center gap-1">
+                                <span class="bk-progress-dot rounded-circle d-inline-flex align-items-center justify-content-center fw-bold">{{ $loop->iteration }}</span>
+                                <span class="bk-progress-label small d-none d-sm-block">{{ $label }}</span>
                             </a>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {{-- =============================================
-                     SELECT SERVICE
-                ============================================== --}}
-
-                <div class="card border border-warning-subtle rounded-5 mb-4">
-
-    <div class="card-body p-4 p-md-5">
-
-        <div class="d-flex align-items-start gap-3 mb-4">
-
-            <div
-                class="rounded-circle bg-pn-cream text-pn-primary d-flex align-items-center justify-content-center flex-shrink-0"
-                style="width:48px;height:48px;"
-            >
-                <i class="bi bi-flower1"></i>
-            </div>
-
-            <div>
-                <h2 class="font-serif h3 text-pn-brown mb-1">
-                    Select Service
-                </h2>
-
-                <p class="small text-secondary mb-0">
-                    Choose the service you would like the priest to perform.
-                </p>
-            </div>
-
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
         </div>
+    </section>
 
-        <div class="row row-cols-1 row-cols-md-2 g-3">
+    <section class="py-4 py-lg-5">
+        <div class="container">
+            @if ($paymentStatus === 'failed')
+                <div class="alert bk-alert-error rounded-4 d-flex gap-2 mb-4" role="alert"><i class="bi bi-x-octagon-fill flex-shrink-0" aria-hidden="true"></i><span><strong>Payment failed.</strong> No money was taken for this booking. Please choose your slot again and retry.</span></div>
+            @elseif ($paymentStatus === 'pending')
+                <div class="alert pd-note rounded-4 d-flex gap-2 mb-4" role="status"><i class="bi bi-hourglass-split flex-shrink-0" aria-hidden="true"></i><span><strong>Payment not completed.</strong> If money was debited, we confirm it automatically within a few minutes and email you. Otherwise you can book again below.</span></div>
+            @endif
 
-            @forelse($services as $index => $service)
+            @if ($services->isEmpty())
+                {{-- No bookable services yet --}}
+                <div class="bk-step rounded-4 p-4 p-sm-5 text-center mx-auto pg-mw-720">
+                    <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center font-serif fw-bold mb-3"><i class="bi bi-calendar-heart" aria-hidden="true"></i></span>
+                    <h2 class="bk-h2 font-serif fw-bold mb-2">Online booking opens soon</h2>
+                    <p class="bk-muted mb-4">{{ $firstName }}'s services are being set up. Our team can arrange a booking for you right away.</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <a href="{{ route('support.contact') }}" class="btn pg-btn-maroon rounded-pill px-4">Contact us to book</a>
+                        <a href="{{ route('priest.index') }}" class="btn pd-btn-soft rounded-pill px-4">See other priests</a>
+                    </div>
+                </div>
+            @else
+            <div class="row g-4 g-xl-5 align-items-start">
+                <div class="col-12 col-lg-8">
+                    <form id="priestBookingForm" method="POST" action="{{ route('priest.booking.store', ['slug' => $priest['slug']]) }}" novalidate
+                          data-cashfree-mode="{{ config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox' }}"
+                          data-requested-date="{{ $requestedDate }}">
+                        @csrf
+                        <input type="hidden" name="booking_date" value="" data-bk-field="date">
+                        <input type="hidden" name="availability_id" value="" data-bk-field="availability">
+                        <input type="hidden" name="start_time" value="" data-bk-field="start">
+                        <input type="hidden" name="end_time" value="" data-bk-field="end">
+                        <script type="application/json" data-bk-data>@json(['slots' => $serviceSlots, 'taxes' => $taxData], JSON_HEX_TAG)</script>
 
-                <div class="col">
+                        {{-- STEP 1: service --}}
+                        <section id="bkStepService" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepServiceTitle">
+                            <header class="d-flex align-items-center gap-3 mb-4">
+                                <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">1</span>
+                                <div>
+                                    <h2 id="bkStepServiceTitle" class="bk-h2 font-serif fw-bold mb-0">Choose a service</h2>
+                                    <p class="small bk-muted mb-0">What would you like {{ $firstName }} to perform?</p>
+                                </div>
+                            </header>
+                            <div class="vstack gap-2" role="radiogroup" aria-labelledby="bkStepServiceTitle">
+                                @foreach ($services as $service)
+                                    <div>
+                                        <input type="radio" class="btn-check" name="service_choice" id="svc{{ $service['id'] }}" value="{{ $service['id'] }}"
+                                               data-bk-service data-name="{{ $service['name'] }}" data-price="{{ $service['price'] }}" data-duration="{{ $service['duration_label'] }}"
+                                               @checked($selectedService && $selectedService['id'] === $service['id'])>
+                                        <label for="svc{{ $service['id'] }}" class="bk-pkg d-flex align-items-center gap-3 w-100 rounded-4 p-3">
+                                            <span class="bk-radio rounded-circle flex-shrink-0" aria-hidden="true"></span>
+                                            <span class="flex-grow-1 pd-minw-0">
+                                                <span class="d-flex flex-wrap align-items-center gap-2">
+                                                    <strong class="bk-ink">{{ $service['name'] }}</strong>
+                                                    <span class="bk-tag rounded-pill"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ $service['duration_label'] }}</span>
+                                                </span>
+                                                @if ($service['description'] !== '')
+                                                    <span class="d-block small pp-svc-desc mt-1">{{ Str::limit($service['description'], 140) }}</span>
+                                                @endif
+                                            </span>
+                                            <strong class="bk-price flex-shrink-0">{{ $money($service['price']) }}</strong>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </section>
 
-                    <label
-                        class="card border {{ $index === 0 ? 'border-warning' : 'border-warning-subtle' }} rounded-4 h-100"
-                        for="service_{{ $service->id }}"
-                        style="cursor:pointer;"
-                    >
+                        {{-- STEP 2: date & time --}}
+                        <section id="bkStepDate" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepDateTitle">
+                            <header class="d-flex align-items-center gap-3 mb-4">
+                                <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">2</span>
+                                <div>
+                                    <h2 id="bkStepDateTitle" class="bk-h2 font-serif fw-bold mb-0">Pick a date &amp; time</h2>
+                                    <p class="small bk-muted mb-0">Days with a dot have open slots. Times are India time (IST).</p>
+                                </div>
+                            </header>
 
-                        <div class="card-body p-3">
-
-                            <div class="form-check">
-
-                                <input
-                                    class="form-check-input"
-                                    type="radio"
-                                    name="service_choice"
-                                    id="service_{{ $service->id }}"
-                                    value="{{ $service->id }}"
-                                    data-service-name="{{ $service->service_name }}"
-                                    data-service-price="{{ $service->price }}"
-									data-duration-minutes="{{ $service->duration_minutes }}"
-                                    {{ $index === 0 ? 'checked' : '' }}
-                                >
-
-                                <span class="form-check-label d-block">
-
-                                    <strong class="d-block text-pn-brown">
-                                        {{ $service->service_name }}
-                                    </strong>
-
-                                    @if($service->description)
-                                        <small class="text-secondary">
-                                            {{ $service->description }}
-                                        </small>
-                                    @endif
-
-                                    <strong class="d-block text-pn-primary mt-2">
-                                        ₹{{ number_format((float) $service->price, 2) }}
-                                    </strong>
-
-                                </span>
-
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <span class="bk-label text-uppercase fw-semibold" data-bk-month>{{ $today->format('F Y') }}</span>
+                                <span class="small bk-muted" data-bk-open-count></span>
+                            </div>
+                            <div class="bk-dates d-flex gap-2 overflow-x-auto pb-2 mb-4" role="radiogroup" aria-label="Booking date" data-bk-dates>
+                                @foreach ($strip as $day)
+                                    <button type="button" role="radio" aria-checked="false"
+                                            class="bk-date is-closed flex-shrink-0 rounded-4 d-flex flex-column align-items-center"
+                                            data-date="{{ $day->toDateString() }}" data-month="{{ $day->format('F Y') }}" data-label="{{ $day->format('D, d M Y') }}"
+                                            aria-label="{{ $day->format('l, d F Y') }}">
+                                        <span class="bk-date-dow small">{{ $loop->first ? 'Today' : $day->format('D') }}</span>
+                                        <span class="bk-date-day font-serif fw-bold">{{ $day->format('d') }}</span>
+                                        <span class="bk-date-mon small">{{ $day->format('M') }}</span>
+                                        <span class="bk-date-dot rounded-circle" aria-hidden="true"></span>
+                                    </button>
+                                @endforeach
                             </div>
 
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <span class="bk-label text-uppercase fw-semibold">Available times</span>
+                                <span class="small bk-muted" data-bk-date-label></span>
+                            </div>
+                            <div data-bk-slots aria-live="polite">
+                                <div class="bk-empty rounded-4 p-4 text-center small"><i class="bi bi-calendar3 fs-4 d-block mb-2" aria-hidden="true"></i>Choose a date to see the open times.</div>
+                            </div>
+                        </section>
+
+                        {{-- STEP 3: devotee details --}}
+                        <section id="bkStepDetails" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepDetailsTitle">
+                            <header class="d-flex align-items-center gap-3 mb-4">
+                                <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">3</span>
+                                <div>
+                                    <h2 id="bkStepDetailsTitle" class="bk-h2 font-serif fw-bold mb-0">Your details</h2>
+                                    <p class="small bk-muted mb-0">Where should {{ $firstName }} come, and how do we reach you?</p>
+                                </div>
+                            </header>
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label for="bkFirstName" class="bk-flabel d-block">First name <span class="text-danger">*</span></label>
+                                    <input type="text" id="bkFirstName" name="first_name" class="form-control bk-input" maxlength="100" autocomplete="given-name" required value="{{ $value('first_name') }}">
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="first_name"></div>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="bkLastName" class="bk-flabel d-block">Last name <span class="text-danger">*</span></label>
+                                    <input type="text" id="bkLastName" name="last_name" class="form-control bk-input" maxlength="100" autocomplete="family-name" required value="{{ $value('last_name') }}">
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="last_name"></div>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="bkMobile" class="bk-flabel d-block">Mobile number <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bk-input bg-white small">+91</span>
+                                        <input type="tel" id="bkMobile" name="mobile" class="form-control bk-input" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" required value="{{ $value('mobile') }}">
+                                    </div>
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="mobile"></div>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="bkEmail" class="bk-flabel d-block">Email <span class="text-danger">*</span></label>
+                                    <input type="email" id="bkEmail" name="email" class="form-control bk-input" maxlength="255" autocomplete="email" required value="{{ $value('email') }}">
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="email"></div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="bkAddress" class="bk-flabel d-block">Address where the ritual will be held <span class="text-danger">*</span></label>
+                                    <textarea id="bkAddress" name="address" class="form-control bk-input" rows="2" maxlength="2000" autocomplete="street-address" required placeholder="House no., street, area, landmark">{{ $value('address') }}</textarea>
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="address"></div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label for="bkCity" class="bk-flabel d-block">City <span class="text-danger">*</span></label>
+                                    <input type="text" id="bkCity" name="city" class="form-control bk-input" maxlength="100" autocomplete="address-level2" required value="{{ $value('city') }}">
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="city"></div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label for="bkState" class="bk-flabel d-block">State <span class="text-danger">*</span></label>
+                                    <select id="bkState" name="state" class="form-select bk-input" autocomplete="address-level1" required>
+                                        <option value="" @selected($chosenState === '')>Select state</option>
+                                        @foreach ($states as $state)
+                                            <option value="{{ $state }}" @selected(strcasecmp($chosenState, $state) === 0)>{{ $state }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="state"></div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label for="bkPincode" class="bk-flabel d-block">PIN code <span class="text-danger">*</span></label>
+                                    <input type="text" id="bkPincode" name="pincode" class="form-control bk-input" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="postal-code" required value="{{ $value('pincode') }}">
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="pincode"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {{-- STEP 4: confirm & pay --}}
+                        <section id="bkStepPay" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5" aria-labelledby="bkStepPayTitle">
+                            <header class="d-flex align-items-center gap-3 mb-4">
+                                <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">4</span>
+                                <div>
+                                    <h2 id="bkStepPayTitle" class="bk-h2 font-serif fw-bold mb-0">Confirm &amp; pay</h2>
+                                    <p class="small bk-muted mb-0">UPI, cards and net banking through Cashfree.</p>
+                                </div>
+                            </header>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input bk-check" type="checkbox" value="1" id="bkTerms" name="terms_accepted" required>
+                                <label class="form-check-label small" for="bkTerms">
+                                    I agree to the <a href="{{ route('terms') }}" class="bk-link" target="_blank" rel="noopener">terms</a> and the <a href="{{ route('refund') }}" class="bk-link" target="_blank" rel="noopener">cancellation &amp; refund policy</a>.
+                                </label>
+                                <div class="bk-field-error small mt-1 d-none" data-bk-error="terms_accepted"></div>
+                            </div>
+                            <div class="bk-secure rounded-4 p-3 small d-flex gap-2 mb-3">
+                                <i class="bi bi-shield-lock-fill flex-shrink-0" aria-hidden="true"></i>
+                                <span>Your slot is held for 15 minutes while you pay. The booking is confirmed the moment the payment succeeds.</span>
+                            </div>
+                            <div class="alert bk-alert-error rounded-4 small d-none mb-3" role="alert" data-bk-message></div>
+                            <button type="submit" class="btn pg-btn-maroon btn-lg w-100 rounded-pill d-none d-lg-inline-flex align-items-center justify-content-center gap-2" data-bk-pay>
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i> Pay <span data-bk-total-btn>{{ $money(0) }}</span> securely
+                            </button>
+                        </section>
+                    </form>
+                </div>
+
+                {{-- Summary --}}
+                <aside class="col-12 col-lg-4">
+                    <div class="bk-side">
+                        <div class="bk-summary rounded-4 overflow-hidden">
+                            <div class="bk-summary-head p-3 p-sm-4 d-flex align-items-center gap-3">
+                                @if ($photo)
+                                    <img src="{{ $photo }}" class="bk-summary-img rounded-circle object-fit-cover flex-shrink-0 pp-rel-img" alt="" width="56" height="56">
+                                @endif
+                                <div class="pd-minw-0 lh-sm">
+                                    <span class="bk-summary-sub small d-block">Booking summary</span>
+                                    <strong class="bk-summary-name font-serif d-block text-truncate">{{ $priest['name'] }}</strong>
+                                </div>
+                            </div>
+                            <div class="p-3 p-sm-4">
+                                <dl class="bk-dl small mb-0 vstack gap-2">
+                                    <div class="d-flex justify-content-between gap-3"><dt class="fw-normal bk-muted"><i class="bi bi-flower1 me-2" aria-hidden="true"></i>Service</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum="service">—</dd></div>
+                                    <div class="d-flex justify-content-between gap-3"><dt class="fw-normal bk-muted"><i class="bi bi-hourglass-split me-2" aria-hidden="true"></i>Duration</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum="duration">—</dd></div>
+                                    <div class="d-flex justify-content-between gap-3"><dt class="fw-normal bk-muted"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>Date</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum="date">Choose a date</dd></div>
+                                    <div class="d-flex justify-content-between gap-3"><dt class="fw-normal bk-muted"><i class="bi bi-clock me-2" aria-hidden="true"></i>Time (IST)</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum="time">Choose a time</dd></div>
+                                </dl>
+                                <div class="bk-divider my-3"></div>
+                                <div class="small vstack gap-2">
+                                    <div class="d-flex justify-content-between"><span class="bk-muted">Service fee</span><span data-bk-sum="amount">{{ $money(0) }}</span></div>
+                                    <div class="vstack gap-2" data-bk-tax-rows></div>
+                                </div>
+                                <div class="bk-total d-flex align-items-end justify-content-between mt-3 pt-3">
+                                    <span class="fw-semibold">Total payable</span>
+                                    <strong class="bk-total-value font-serif" data-bk-sum="total">{{ $money(0) }}</strong>
+                                </div>
+                                <button type="submit" form="priestBookingForm" class="btn pg-btn-maroon btn-lg w-100 rounded-pill mt-3 d-none d-lg-inline-flex align-items-center justify-content-center gap-2" data-bk-pay>
+                                    Proceed to Payment <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                </button>
+                                <ul class="bk-trust list-unstyled rounded-4 p-3 small mt-3 mb-0 vstack gap-2">
+                                    <li><i class="bi bi-patch-check me-2" aria-hidden="true"></i>Verified, experienced priest</li>
+                                    <li><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>100% secure payment</li>
+                                    <li><i class="bi bi-headset me-2" aria-hidden="true"></i><a href="{{ route('support.contact') }}" class="bk-link">Need help? Talk to us</a></li>
+                                </ul>
+                            </div>
                         </div>
-
-                    </label>
-
-                </div>
-
-            @empty
-
-                <div class="col-12">
-                    <div class="alert alert-light border mb-0">
-                        No services are currently available for this priest.
                     </div>
-                </div>
-
-            @endforelse
-
+                </aside>
+            </div>
+            @endif
         </div>
-
-    </div>
-
+    </section>
 </div>
 
-
-                {{-- =============================================
-                     SELECT DATE
-                ============================================== --}}
-
-                <div
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           mb-4"
-                >
-
-                    <div class="card-body p-4 p-md-5">
-
-                        <div
-                            class="d-flex
-                                   align-items-start
-                                   gap-3
-                                   mb-4"
-                        >
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
-                            >
-
-                                <i class="bi bi-calendar3"></i>
-
-                            </div>
-
-
-                            <div>
-
-                                <h2
-                                    class="font-serif
-                                           h3
-                                           text-pn-brown
-                                           mb-1"
-                                >
-
-                                    Select Date
-
-                                </h2>
-
-
-                                <p
-                                    class="small
-                                           text-secondary
-                                           mb-0"
-                                >
-
-                                    Choose a date from the available
-                                    booking calendar.
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-						<div
-						id="bookingDateOptions"
-						class="row
-						row-cols-2
-						row-cols-sm-3
-						row-cols-md-5
-						g-2"
-						>
-
-                            @foreach($availableDates as $date)
-
-                                <div class="col">
-
-                                    <button
-    type="button"
-    data-booking-date="{{ $date['date_value'] }}"
-    data-booking-day="{{ $date['day_name'] }}"
-    class="btn {{ $date['active'] ? 'btn-pn' : 'btn-pn-outline' }} w-100 py-3 booking-date-option"
-    aria-pressed="{{ $date['active'] ? 'true' : 'false' }}"
->
-    <strong class="d-block fs-5">
-        {{ $date['date'] }}
-    </strong>
-
-    <small class="d-block">
-        {{ $date['month'] }}
-    </small>
-
-    <small>
-        {{ $date['day'] }}
-    </small>
-</button>
-
-                                </div>
-
-                            @endforeach
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {{-- =============================================
-                     SELECT TIME
-                ============================================== --}}
-
-                <div
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           mb-4"
-                >
-
-                    <div class="card-body p-4 p-md-5">
-
-                        <div
-                            class="d-flex
-                                   align-items-start
-                                   gap-3
-                                   mb-4"
-                        >
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
-                            >
-
-                                <i class="bi bi-clock"></i>
-
-                            </div>
-
-
-                            <div>
-
-                                <h2
-                                    class="font-serif
-                                           h3
-                                           text-pn-brown
-                                           mb-1"
-                                >
-
-                                    Select Time
-
-                                </h2>
-
-
-                                <p
-                                    class="small
-                                           text-secondary
-                                           mb-0"
-                                >
-
-								Available times for
-								<span id="bookingSelectedDateLabel">{{ $selectedDate }}</span>.
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-						<div
-						id="bookingTimeOptions"
-						class="d-flex
-						flex-wrap
-						gap-2"
-						>
-
-                            @foreach($timeSlots as $slot)
-
-                                @if($slot['available'])
-
-                                    
-						<button
-							type="button"
-							data-availability-id="{{ $slot['availability_id'] }}"
-							data-available="true"
-                            data-booking-date="{{ $slot['date_value'] }}"
-							data-start-time="{{ $slot['start_time'] }}"
-							data-end-time="{{ $slot['end_time'] }}"
-							class="btn
-								   {{ $slot['active']
-										? 'btn-pn'
-										: 'btn-pn-outline' }}
-								   booking-time-option"
-						>
-
-
-                                        <i
-                                            class="bi bi-clock me-1"
-                                        ></i>
-
-                                        {{ $slot['time'] }}
-
-                                    </button>
-
-                                @else
-
-                                    <button
-                                        type="button"
-                                        class="btn
-                                               btn-light
-                                               border
-                                               text-muted"
-                                        disabled
-                                    >
-
-                                        {{ $slot['time'] }}
-
-                                    </button>
-
-                                @endif
-
-                            @endforeach
-
-                        </div>
-
-
-                        <div
-                            class="alert
-                                   alert-light
-                                   border
-                                   small
-                                   mt-4
-                                   mb-0"
-                        >
-
-                            <i
-                                class="bi bi-info-circle
-                                       text-pn-primary
-                                       me-1"
-                            ></i>
-
-                            Available slots may change based on
-                            priest availability.
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {{-- =============================================
-                     DEVOTEE DETAILS
-                ============================================== --}}
-
-                <div
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           mb-4"
-                >
-
-                    <div class="card-body p-4 p-md-5">
-
-                        <div
-                            class="d-flex
-                                   align-items-start
-                                   gap-3
-                                   mb-4"
-                        >
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
-                            >
-
-                                <i class="bi bi-person"></i>
-
-                            </div>
-
-
-                            <div>
-
-                                <h2
-                                    class="font-serif
-                                           h3
-                                           text-pn-brown
-                                           mb-1"
-                                >
-
-                                    Devotee Details
-
-                                </h2>
-
-
-                                <p
-                                    class="small
-                                           text-secondary
-                                           mb-0"
-                                >
-
-                                    Enter the details required
-                                    for your booking.
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-                        <div
-                            class="row
-                                   g-3"
-                        >
-
-                            {{-- First Name --}}
-
-                            <div class="col-12 col-md-6">
-
-                                <label
-                                    for="firstName"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    First Name
-                                    <span class="text-danger">*</span>
-
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="firstName"
-                                    name="first_name"
-                                    class="form-control"
-                                    placeholder="Enter first name"
-                                    autocomplete="given-name"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Last Name --}}
-
-                            <div class="col-12 col-md-6">
-
-                                <label
-                                    for="lastName"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Last Name
-                                    <span class="text-danger">*</span>
-
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="lastName"
-                                    name="last_name"
-                                    class="form-control"
-                                    placeholder="Enter last name"
-                                    autocomplete="family-name"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Mobile --}}
-
-                            <div class="col-12 col-md-6">
-
-                                <label
-                                    for="mobile"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Mobile Number
-                                    <span class="text-danger">*</span>
-
-                                </label>
-
-
-                                <input
-                                    type="tel"
-                                    id="mobile"
-                                    name="mobile"
-                                    class="form-control"
-                                    placeholder="Enter mobile number"
-                                    autocomplete="tel"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Email --}}
-
-                            <div class="col-12 col-md-6">
-
-                                <label
-                                    for="email"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Email Address
-                                    <span class="text-danger">*</span>
-
-                                </label>
-
-
-                                <input
-                                    type="email"
-                                    id="email"
-                                    name="email"
-                                    class="form-control"
-                                    placeholder="Enter email address"
-                                    autocomplete="email"
-                                    required
-                                >
-
-                            </div>
-
-
-                            {{-- Address --}}
-
-                            <div class="col-12">
-
-                                <label
-                                    for="address"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Address
-
-                                </label>
-
-
-                                <textarea
-                                    id="address"
-                                    name="address"
-                                    rows="3"
-                                    class="form-control"
-                                    placeholder="Enter your address"
-                                ></textarea>
-
-                            </div>
-
-
-                            {{-- City --}}
-
-                            <div class="col-12 col-md-4">
-
-                                <label
-                                    for="city"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    City
-
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="city"
-                                    name="city"
-                                    class="form-control"
-                                    placeholder="City"
-                                >
-
-                            </div>
-
-
-                            {{-- State --}}
-
-                            <div class="col-12 col-md-4">
-
-                                <label
-                                    for="state"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    State
-
-                                </label>
-
-
-                                <select  id="state" name="state" class="form-select" required >
-
-							<option value="" selected disabled>Select State</option>
-							<option value="Telangana">Telangana</option>
-							<option value="Andhra Pradesh">Andhra Pradesh</option>
-							<option value="Karnataka">Karnataka</option>
-							<option value="Tamil Nadu">Tamil Nadu</option>
-
-                                </select>
-
-                            </div>
-
-
-                            {{-- Pincode --}}
-
-                            <div class="col-12 col-md-4">
-
-                                <label
-                                    for="pincode"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Pincode
-
-                                </label>
-
-
-                                <input
-                                    type="text"
-                                    id="pincode"
-                                    name="pincode"
-                                    class="form-control"
-                                    placeholder="Pincode"
-                                    inputmode="numeric"
-                                >
-
-                            </div>
-
-
-                            {{-- Special Instructions --}}
-
-                            <div class="col-12">
-
-                                <label
-                                    for="instructions"
-                                    class="form-label
-                                           small
-                                           fw-semibold
-                                           text-pn-brown"
-                                >
-
-                                    Special Instructions
-
-                                </label>
-
-
-                                <textarea
-                                    id="instructions"
-                                    name="instructions"
-                                    rows="3"
-                                    class="form-control"
-                                    placeholder="Any specific requirements or instructions..."
-                                ></textarea>
-
-
-                                <div
-                                    class="form-text"
-                                >
-
-                                    Optional. Please mention any
-                                    relevant requirements.
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {{-- =============================================
-                     ADDITIONAL OPTIONS
-                ============================================== --}}
-
-                <div
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           mb-4"
-                >
-
-                    <div class="card-body p-4 p-md-5">
-
-                        <div
-                            class="d-flex
-                                   align-items-start
-                                   gap-3
-                                   mb-4"
-                        >
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       flex-shrink-0"
-                                style="width:48px;height:48px;"
-                            >
-
-                                <i class="bi bi-plus-circle"></i>
-
-                            </div>
-
-
-                            <div>
-
-                                <h2
-                                    class="font-serif
-                                           h3
-                                           text-pn-brown
-                                           mb-1"
-                                >
-
-                                    Additional Options
-
-                                </h2>
-
-
-                                <p
-                                    class="small
-                                           text-secondary
-                                           mb-0"
-                                >
-
-                                    Select any additional options
-                                    available for this booking.
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="vstack gap-3">
-
-                            {{-- Live --}}
-
-                            <label
-                                class="border
-                                       border-warning-subtle
-                                       rounded-4
-                                       p-3"
-                            >
-
-                                <div
-                                    class="form-check"
-                                >
-
-                                    <input
-                                        class="form-check-input"
-                                        type="checkbox"
-                                        id="liveSession"
-                                        name="live_session"
-                                        value="1"
-                                    >
-
-
-                                    <span
-                                        class="form-check-label"
-                                        for="liveSession"
-                                    >
-
-                                        <strong
-                                            class="d-block
-                                                   text-pn-brown"
-                                        >
-
-                                            Live Session
-
-                                        </strong>
-
-
-                                        <small
-                                            class="text-secondary"
-                                        >
-
-                                            Join the service remotely
-                                            where supported.
-
-                                        </small>
-
-                                    </span>
-
-                                </div>
-
-                            </label>
-
-
-                            {{-- Recording --}}
-
-                            <label
-                                class="border
-                                       border-warning-subtle
-                                       rounded-4
-                                       p-3"
-                            >
-
-                                <div
-                                    class="form-check"
-                                >
-
-                                    <input
-                                        class="form-check-input"
-                                        type="checkbox"
-                                        id="recording"
-                                        name="recording"
-                                        value="1"
-                                    >
-
-
-                                    <span
-                                        class="form-check-label"
-                                        for="recording"
-                                    >
-
-                                        <strong
-                                            class="d-block
-                                                   text-pn-brown"
-                                        >
-
-                                            Recording
-
-                                        </strong>
-
-
-                                        <small
-                                            class="text-secondary"
-                                        >
-
-                                            Recording option where
-                                            supported.
-
-                                        </small>
-
-                                    </span>
-
-                                </div>
-
-                            </label>
-
-
-                            {{-- Prasadam --}}
-
-                            <label
-                                class="border
-                                       border-warning-subtle
-                                       rounded-4
-                                       p-3"
-                            >
-
-                                <div
-                                    class="form-check"
-                                >
-
-                                    <input
-                                        class="form-check-input"
-                                        type="checkbox"
-                                        id="prasadam"
-                                        name="prasadam"
-                                        value="1"
-                                    >
-
-
-                                    <span
-                                        class="form-check-label"
-                                        for="prasadam"
-                                    >
-
-                                        <strong
-                                            class="d-block
-                                                   text-pn-brown"
-                                        >
-
-                                            Prasadam
-
-                                        </strong>
-
-
-                                        <small
-                                            class="text-secondary"
-                                        >
-
-                                            Prasadam option where
-                                            available.
-
-                                        </small>
-
-                                    </span>
-
-                                </div>
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {{-- =============================================
-                     TERMS
-                ============================================== --}}
-
-                <div
-                    class="form-check
-                           mb-4"
-                >
-
-                    <input
-                        class="form-check-input"
-                        type="checkbox"
-                        id="terms"
-                        name="terms"
-                        value="1"
-                        required
-                    >
-
-
-                    <label
-                        class="form-check-label
-                               small
-                               text-secondary"
-                        for="terms"
-                    >
-
-                        I confirm that the information provided
-                        is correct and agree to the applicable
-                        booking terms and conditions.
-
-                        <span class="text-danger">*</span>
-
-                    </label>
-
-                </div>
-
-
-                {{-- Mobile Continue Button --}}
-
-                <div
-                    class="d-lg-none
-                           d-grid"
-                >
-
-                    <button
-                        type="button"
-                        data-priest-booking-review
-                        class="btn
-                               btn-pn
-                               btn-lg"
-                    >
-
-                        Proceed to Payment
-
-                        <i
-                            class="bi bi-arrow-right ms-2"
-                        ></i>
-
-                    </button>
-
-                </div>
-
+@if ($services->isNotEmpty())
+    {{-- Phone and tablet pay bar --}}
+    <div class="bk-bar fixed-bottom d-lg-none">
+        <div class="container d-flex align-items-center justify-content-between gap-3 py-2">
+            <div class="lh-sm">
+                <span class="bk-bar-label small d-block">Total payable</span>
+                <strong class="bk-bar-total" data-bk-sum="total">{{ $money(0) }}</strong>
             </div>
-
-
-            {{-- =================================================
-                 RIGHT SIDE BOOKING SUMMARY
-            ================================================== --}}
-
-            <div class="col-12 col-lg-4">
-
-                <div
-                    class="position-sticky"
-                    style="top:1.5rem;"
-                >
-
-                    <div
-                        class="card
-                               border-0
-                               rounded-5
-                               shadow-sm
-                               overflow-hidden"
-                    >
-
-                        {{-- Header --}}
-
-                        <div
-                            class="pn-digital
-                                   text-white
-                                   p-4"
-                        >
-
-                            <span
-                                class="small
-                                       text-warning
-                                       fw-semibold
-                                       text-uppercase"
-                            >
-
-                                Booking Summary
-
-                            </span>
-
-
-                            <h2
-                                class="font-serif
-                                       h3
-                                       mt-2
-                                       mb-0"
-                            >
-
-                                {{ $priest['name'] }}
-
-                            </h2>
-
-                        </div>
-
-
-                        <div class="card-body p-4">
-
-                            {{-- Service --}}
-
-                            <div
-                                class="d-flex
-                                       justify-content-between
-                                       gap-3
-                                       mb-3"
-                            >
-
-                                <span
-                                    class="small
-                                           text-secondary"
-                                >
-
-                                    Service
-
-                                </span>
-
-
-							<strong
-							class="small
-							text-pn-brown
-							text-end"
-							id="priestBookingSummaryService"
-							>
-							{{ $services->first()?->service_name ?? 'No service selected' }}
-							</strong>
-
-                            </div>
-
-
-                            {{-- Date --}}
-
-                            <div
-                                class="d-flex
-                                       justify-content-between
-                                       gap-3
-                                       mb-3"
-                            >
-
-                                <span
-                                    class="small
-                                           text-secondary"
-                                >
-
-                                    Date
-
-                                </span>
-
-
-                                <strong
-    class="small text-pn-brown text-end"
-    id="priestBookingSummaryDate"
->
-    {{ $selectedDate }}
-</strong>
-
-                            </div>
-
-
-                            {{-- Day --}}
-
-                            <div
-                                class="d-flex
-                                       justify-content-between
-                                       gap-3
-                                       mb-3"
-                            >
-
-                                <span
-                                    class="small
-                                           text-secondary"
-                                >
-
-                                    Day
-
-                                </span>
-
-
-                                <strong
-                                    class="small
-                                           text-pn-brown
-                                           text-end"
-                                 id="priestBookingSummaryDay">
-
-                                    {{ $selectedDay }}
-
-                                </strong>
-
-                            </div>
-
-
-                            {{-- Time --}}
-
-                            <div
-                                class="d-flex
-                                       justify-content-between
-                                       gap-3
-                                       mb-3"
-                            >
-
-                                <span
-                                    class="small
-                                           text-secondary"
-                                >
-
-                                    Time
-
-                                </span>
-
-
-                                <strong
-                                    class="small
-                                           text-pn-brown
-                                           text-end"
-                                 id="priestBookingSummaryTime">
-
-                                    {{ $selectedTime }}
-
-                                </strong>
-
-                            </div>
-
-
-                            {{-- Temple --}}
-
-                           {{--  <div
-                                class="d-flex
-                                       justify-content-between
-                                       gap-3
-                                       mb-4"
-                            >
-
-                                <span
-                                    class="small
-                                           text-secondary"
-                                >
-
-                                    Temple
-
-                                </span>
-
-
-                                <strong
-                                    class="small
-                                           text-pn-brown
-                                           text-end"
-                                >
-
-                                    {{ $priest['temple'] }}
-
-                                </strong>
-
-                            </div> --}}
-
-
-                            <hr>
-
-
-						{{-- Price Summary --}}
-
-						{{-- Priest Service --}}
-						<div class="d-flex justify-content-between gap-3 mt-4 mb-2">
-						<span class="small text-secondary">Priest Service</span>
-
-						<span class="small text-pn-brown" id="priestServiceAmount">
-						₹0.00
-						</span>
-						</div>
-
-						{{-- Platform Fee --}}
-						{{-- <div class="d-flex justify-content-between gap-3 mb-2">
-						<span class="small text-secondary">Platform Fee</span>
-
-						<span class="small text-pn-brown">
-						Not specified
-						</span>
-						</div> --}}
-
-						{{-- Taxes --}}
-						<div class="mb-3">
-
-						<div class="d-flex justify-content-between gap-3 mb-2">
-						<span class="small text-secondary">Taxes</span>
-
-						<span class="small text-pn-brown" id="priestTaxTotal">
-						₹0.00
-						</span>
-						</div>
-
-						<div id="priestTaxBreakdown"></div>
-
-						</div>
-
-						<hr>
-
-						{{-- Total --}}
-						<div class="d-flex justify-content-between align-items-center gap-3 mt-3 mb-4">
-
-						<strong class="text-pn-brown">
-						Total Amount
-						</strong>
-
-						<strong class="fs-4 text-pn-primary" id="priestBookingTotal">
-						₹0.00
-						</strong>
-
-						</div>
-
-
-                            {{-- Continue --}}
-
-                            <button
-                                type="button"
-                        data-priest-booking-review
-                                class="btn
-                                       btn-pn
-                                       btn-lg
-                                       w-100
-                                       d-none
-                                       d-lg-block"
-                            >
-
-                                Proceed to Payment
-
-                                <i
-                                    class="bi bi-arrow-right ms-2"
-                                ></i>
-
-                            </button>
-
-
-                            {{-- Secure --}}
-
-                            <div
-                                class="d-flex
-                                       justify-content-center
-                                       align-items-center
-                                       gap-2
-                                       small
-                                       text-secondary
-                                       mt-3"
-                            >
-
-                                <i
-                                    class="bi bi-shield-check
-                                           text-success"
-                                ></i>
-
-                                Secure Booking
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {{-- Help Card --}}
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-4
-                               mt-3"
-                    >
-
-                        <div class="card-body p-4">
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <i
-                                    class="bi bi-headset
-                                           fs-4
-                                           text-pn-primary"
-                                ></i>
-
-
-                                <div>
-
-                                    <strong
-                                        class="d-block
-                                               text-pn-brown"
-                                    >
-
-                                        Need help?
-
-                                    </strong>
-
-
-                                    <small
-                                        class="text-secondary"
-                                    >
-
-                                        Contact support if you
-                                        need assistance with
-                                        your booking.
-
-                                    </small>
-
-
-                                    <a
-                                        href="{{ route('support.contact') }}"
-                                        class="small
-                                               text-pn-primary
-                                               fw-semibold
-                                               d-block
-                                               mt-2"
-                                    >
-
-                                        Contact Support
-
-                                        <i
-                                            class="bi bi-arrow-right ms-1"
-                                        ></i>
-
-                                    </a>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
+            <button type="submit" form="priestBookingForm" class="btn pg-btn-gold rounded-pill px-4 position-relative overflow-hidden" data-bk-pay>Pay Securely</button>
         </div>
-        </form>
-
     </div>
-
-</section>
-
-
-{{-- ============================================================
-     INFORMATION SECTION
-============================================================ --}}
-
-<section class="py-5 bg-light-subtle">
-
-    <div class="container">
-
-        <div
-            class="row
-                   row-cols-1
-                   row-cols-md-3
-                   g-4"
-        >
-
-            <div class="col">
-
-                <div
-                    class="d-flex
-                           align-items-start
-                           gap-3"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-pn-cream
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               flex-shrink-0"
-                        style="width:50px;height:50px;"
-                    >
-
-                        <i class="bi bi-patch-check"></i>
-
-                    </div>
-
-
-                    <div>
-
-                        <h3
-                            class="font-serif
-                                   h5
-                                   text-pn-brown"
-                        >
-
-                            Verified Profiles
-
-                        </h3>
-
-
-                        <p
-                            class="small
-                                   text-secondary
-                                   mb-0"
-                        >
-
-                            Priest profiles go through the
-                            platform's verification process.
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="col">
-
-                <div
-                    class="d-flex
-                           align-items-start
-                           gap-3"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-pn-cream
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               flex-shrink-0"
-                        style="width:50px;height:50px;"
-                    >
-
-                        <i class="bi bi-calendar-check"></i>
-
-                    </div>
-
-
-                    <div>
-
-                        <h3
-                            class="font-serif
-                                   h5
-                                   text-pn-brown"
-                        >
-
-                            Availability Based
-
-                        </h3>
-
-
-                        <p
-                            class="small
-                                   text-secondary
-                                   mb-0"
-                        >
-
-                            Available dates and time slots depend
-                            on the priest's schedule.
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="col">
-
-                <div
-                    class="d-flex
-                           align-items-start
-                           gap-3"
-                >
-
-                    <div
-                        class="rounded-circle
-                               bg-pn-cream
-                               text-pn-primary
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               flex-shrink-0"
-                        style="width:50px;height:50px;"
-                    >
-
-                        <i class="bi bi-shield-check"></i>
-
-                    </div>
-
-
-                    <div>
-
-                        <h3
-                            class="font-serif
-                                   h5
-                                   text-pn-brown"
-                        >
-
-                            Secure Payment
-
-                        </h3>
-
-
-                        <p
-                            class="small
-                                   text-secondary
-                                   mb-0"
-                        >
-
-                            Payment is completed securely after
-                            reviewing your booking.
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     FINAL CTA
-============================================================ --}}
-
-<section class="py-5">
-
-    <div class="container">
-
-        <div
-            class="pn-digital
-                   rounded-5
-                   overflow-hidden
-                   text-white"
-        >
-
-            <div
-                class="p-4
-                       p-md-5
-                       text-center"
-            >
-
-                <i
-                    class="bi bi-flower1
-                           display-5
-                           text-warning"
-                ></i>
-
-
-                <h2
-                    class="font-serif
-                           display-6
-                           mt-3"
-                >
-
-                    Your sacred ceremony starts here.
-
-                </h2>
-
-
-                <p
-                    class="text-white-50
-                           col-lg-7
-                           mx-auto"
-                >
-
-                    Review your details carefully before
-                    continuing to the booking confirmation.
-
-                </p>
-
-
-                <button
-                    type="button"
-                        data-priest-booking-review
-                    class="btn
-                           btn-warning
-                           text-dark
-                           fw-semibold
-                           px-4"
-                >
-
-                    Proceed to Payment
-
-                    <i
-                        class="bi bi-arrow-right ms-2"
-                    ></i>
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+@endif
+@endsection
+
+@if ($services->isNotEmpty())
+@push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+    (function () {
+        var form = document.getElementById('priestBookingForm');
+        if (!form) return;
 
-    const serviceRadios = document.querySelectorAll(
-        'input[name="service_choice"]'
-    );
+        var data = {};
+        try { data = JSON.parse(form.querySelector('[data-bk-data]').textContent || '{}'); } catch (e) { data = {}; }
+        var slotsByService = data.slots || {};
+        var taxes = data.taxes || [];
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const taxDataElement = document.getElementById('priestTaxData');
+        var field = function (name) { return form.querySelector('[data-bk-field="' + name + '"]'); };
+        var sums = function (name) { return document.querySelectorAll('[data-bk-sum="' + name + '"]'); };
+        var setSum = function (name, text) { sums(name).forEach(function (el) { el.textContent = text; }); };
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var money = function (n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        var round2 = function (n) { return Math.round((n + Number.EPSILON) * 100) / 100; };
 
-    const taxes = taxDataElement
-        ? JSON.parse(taxDataElement.textContent)
-        : [];
+        var dateButtons = Array.prototype.slice.call(document.querySelectorAll('[data-bk-dates] .bk-date'));
+        var slotBox = document.querySelector('[data-bk-slots]');
+        var dateLabel = document.querySelector('[data-bk-date-label]');
+        var monthLabel = document.querySelector('[data-bk-month]');
+        var openCount = document.querySelector('[data-bk-open-count]');
+        var message = form.querySelector('[data-bk-message]');
+        var payButtons = document.querySelectorAll('[data-bk-pay]');
+        var currentSlots = {};
+        // "06:30" -> "6:30 AM"
+        var label = function (hm) { var h = parseInt(hm.slice(0, 2), 10); return ((h % 12) || 12) + ':' + hm.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); };
+        var selectedDate = '';
 
-    const serviceAmount = document.getElementById('priestServiceAmount');
-    const taxTotalElement = document.getElementById('priestTaxTotal');
-    const taxBreakdown = document.getElementById('priestTaxBreakdown');
-    const totalElement = document.getElementById('priestBookingTotal');
+        var serviceRadio = function () { return form.querySelector('[data-bk-service]:checked'); };
 
-    function formatAmount(amount) {
-        return '₹' + amount.toFixed(2);
-    }
+        // ---------- Price summary ----------
+        var updatePrice = function () {
+            var radio = serviceRadio();
+            var price = radio ? parseFloat(radio.getAttribute('data-price')) || 0 : 0;
+            var rows = document.querySelector('[data-bk-tax-rows]');
+            var taxTotal = 0;
+            rows.innerHTML = '';
+            taxes.forEach(function (tax) {
+                var amount = round2(price * (parseFloat(tax.percentage) || 0) / 100);
+                taxTotal += amount;
+                rows.insertAdjacentHTML('beforeend', '<div class="d-flex justify-content-between"><span class="bk-muted">' + esc(tax.name) + ' (' + esc(tax.percentage) + '%)</span><span>' + money(amount) + '</span></div>');
+            });
+            var total = round2(price + round2(taxTotal));
+            setSum('service', radio ? radio.getAttribute('data-name') : '—');
+            setSum('duration', radio ? radio.getAttribute('data-duration') : '—');
+            setSum('amount', money(price));
+            setSum('total', money(total));
+            document.querySelectorAll('[data-bk-total-btn]').forEach(function (el) { el.textContent = money(total); });
+        };
 
-    function updatePriestBookingPrice() {
+        // ---------- Slots ----------
+        var clearTime = function () {
+            ['availability', 'start', 'end'].forEach(function (n) { field(n).value = ''; });
+            setSum('time', 'Choose a time');
+        };
 
-        const selectedService = document.querySelector(
-            'input[name="service_choice"]:checked'
-        );
+        var renderSlots = function () {
+            var list = (currentSlots[selectedDate] || []).map(function (s) {
+                var hour = parseInt(s[1].slice(0, 2), 10);
+                return { id: s[0], start: s[1] + ':00', end: s[2] + ':00', startLabel: label(s[1]), endLabel: label(s[2]), period: hour < 12 ? 'Morning' : (hour < 17 ? 'Afternoon' : 'Evening') };
+            });
+            clearTime();
+            if (!selectedDate) {
+                slotBox.innerHTML = '<div class="bk-empty rounded-4 p-4 text-center small"><i class="bi bi-calendar3 fs-4 d-block mb-2" aria-hidden="true"></i>Choose a date to see the open times.</div>';
+                return;
+            }
+            if (!list.length) {
+                slotBox.innerHTML = '<div class="bk-empty rounded-4 p-4 text-center small"><i class="bi bi-calendar-x fs-4 d-block mb-2" aria-hidden="true"></i>No open times on this date. Please pick a date with a dot.</div>';
+                return;
+            }
+            var icons = { Morning: 'bi-sunrise', Afternoon: 'bi-sun', Evening: 'bi-sunset' };
+            var html = '';
+            ['Morning', 'Afternoon', 'Evening'].forEach(function (period) {
+                var group = list.filter(function (s) { return s.period === period; });
+                if (!group.length) return;
+                html += '<div class="mb-3"><div class="bk-period small fw-semibold mb-2"><i class="bi ' + icons[period] + ' me-1" aria-hidden="true"></i>' + period + '</div><div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2">';
+                group.forEach(function (s, i) {
+                    var id = 'slot' + selectedDate.replace(/-/g, '') + s.start.replace(/:/g, '');
+                    html += '<div class="col"><input type="radio" class="btn-check" name="bk_slot" id="' + id + '" data-bk-slot="' + esc(s.id) + '|' + esc(s.start) + '|' + esc(s.end) + '" data-label="' + esc(s.startLabel + ' - ' + s.endLabel) + '">'
+                        + '<label for="' + id + '" class="bk-slot w-100 rounded-3 text-center"><strong class="d-block">' + esc(s.startLabel) + '</strong><span class="small bk-slot-sub">to ' + esc(s.endLabel) + '</span></label></div>';
+                });
+                html += '</div></div>';
+            });
+            slotBox.innerHTML = html;
+        };
 
-        if (!selectedService) {
-            return;
-        }
-
-        const price = parseFloat(
-            selectedService.dataset.servicePrice
-        ) || 0;
-
-        let totalTax = 0;
-
-        taxBreakdown.innerHTML = '';
-
-        taxes.forEach(function (tax) {
-
-            const percentage = parseFloat(tax.percentage) || 0;
-
-            const taxAmount = Math.round(
-                (price * percentage / 100 + Number.EPSILON) * 100
-            ) / 100;
-
-            totalTax += taxAmount;
-
-            const row = document.createElement('div');
-            row.className = 'd-flex justify-content-between gap-3 mb-1';
-
-            const name = document.createElement('small');
-            name.className = 'text-secondary';
-            name.textContent = `${tax.name} (${percentage}%)`;
-
-            const amount = document.createElement('small');
-            amount.className = 'text-pn-brown';
-            amount.textContent = formatAmount(taxAmount);
-
-            row.appendChild(name);
-            row.appendChild(amount);
-
-            taxBreakdown.appendChild(row);
+        slotBox.addEventListener('change', function (e) {
+            var input = e.target.closest('[data-bk-slot]');
+            if (!input) return;
+            var parts = input.getAttribute('data-bk-slot').split('|');
+            field('availability').value = parts[0];
+            field('start').value = parts[1];
+            field('end').value = parts[2];
+            setSum('time', input.getAttribute('data-label'));
+            hideMessage();
         });
 
-        totalTax = Math.round(
-            (totalTax + Number.EPSILON) * 100
-        ) / 100;
+        var selectDate = function (date, scroll) {
+            selectedDate = date;
+            field('date').value = date;
+            dateButtons.forEach(function (b) {
+                var on = b.getAttribute('data-date') === date;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-checked', on ? 'true' : 'false');
+                if (on) {
+                    if (monthLabel) monthLabel.textContent = b.getAttribute('data-month');
+                    if (dateLabel) dateLabel.textContent = b.getAttribute('data-label');
+                    setSum('date', b.getAttribute('data-label'));
+                    if (scroll) b.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+                }
+            });
+            renderSlots();
+        };
 
-        const totalAmount = Math.round(
-            (price + totalTax + Number.EPSILON) * 100
-        ) / 100;
+        dateButtons.forEach(function (b) {
+            b.addEventListener('click', function () { selectDate(b.getAttribute('data-date'), false); hideMessage(); });
+        });
 
-        serviceAmount.textContent = formatAmount(price);
-        taxTotalElement.textContent = formatAmount(totalTax);
-        totalElement.textContent = formatAmount(totalAmount);
-    }
+        var useService = function (preferredDate) {
+            var radio = serviceRadio();
+            currentSlots = radio ? (slotsByService[radio.value] || {}) : {};
+            var open = {};
+            Object.keys(currentSlots).forEach(function (d) { if (currentSlots[d] && currentSlots[d].length) open[d] = true; });
+            var openDays = 0;
+            dateButtons.forEach(function (b) {
+                var isOpen = !!open[b.getAttribute('data-date')];
+                if (isOpen) openDays++;
+                b.classList.toggle('is-open', isOpen);
+                b.classList.toggle('is-closed', !isOpen);
+                b.setAttribute('aria-label', b.getAttribute('data-label') + (isOpen ? ', times open' : ', no open times'));
+            });
+            if (openCount) openCount.textContent = openDays ? openDays + ' open ' + (openDays === 1 ? 'day' : 'days') : 'No open days';
+            var keep = preferredDate && open[preferredDate] ? preferredDate : (selectedDate && open[selectedDate] ? selectedDate : '');
+            var first = dateButtons.filter(function (b) { return open[b.getAttribute('data-date')]; })[0];
+            selectDate(keep || (first ? first.getAttribute('data-date') : ''), true);
+            if (!keep && !first) { setSum('date', 'No open dates'); }
+            updatePrice();
+        };
 
-    serviceRadios.forEach(function (radio) {
-        radio.addEventListener('change', updatePriestBookingPrice);
-    });
+        form.querySelectorAll('[data-bk-service]').forEach(function (radio) {
+            radio.addEventListener('change', function () { if (radio.checked) { useService(null); hideMessage(); } });
+        });
 
-    // Calculate the initially selected service.
-    updatePriestBookingPrice();
+        // ---------- Progress dots follow the step in view ----------
+        var progress = document.querySelectorAll('[data-bk-progress]');
+        if (progress.length && 'IntersectionObserver' in window) {
+            var order = Array.prototype.map.call(progress, function (li) { return li.getAttribute('data-bk-progress'); });
+            var stepSpy = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    var index = order.indexOf(entry.target.id);
+                    progress.forEach(function (li, i) {
+                        li.classList.toggle('is-done', i < index);
+                        li.classList.toggle('is-current', i === index);
+                    });
+                });
+            }, { rootMargin: '-40% 0px -55% 0px' });
+            order.forEach(function (id) { var el = document.getElementById(id); if (el) stepSpy.observe(el); });
+        }
 
-});
+        // ---------- Validation + payment ----------
+        var showMessage = function (text, target) {
+            message.textContent = text;
+            message.classList.remove('d-none');
+            var scrollTo = target || message;
+            scrollTo.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        };
+        var hideMessage = function () { message.classList.add('d-none'); };
+        var fieldError = function (name, text) {
+            var box = form.querySelector('[data-bk-error="' + name + '"]');
+            var input = form.querySelector('[name="' + name + '"]');
+            if (box) { box.textContent = text || ''; box.classList.toggle('d-none', !text); }
+            if (input) input.classList.toggle('is-invalid', !!text);
+        };
+        form.addEventListener('input', function (e) { if (e.target.name) fieldError(e.target.name, ''); });
+        form.addEventListener('change', function (e) { if (e.target.name) fieldError(e.target.name, ''); });
+
+        var checks = [
+            ['first_name', function (v) { return v ? '' : 'Please enter your first name.'; }],
+            ['last_name', function (v) { return v ? '' : 'Please enter your last name.'; }],
+            ['mobile', function (v) { return /^[6-9][0-9]{9}$/.test(v) ? '' : 'Please enter a valid 10-digit mobile number.'; }],
+            ['email', function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Please enter a valid email address.'; }],
+            ['address', function (v) { return v ? '' : 'Please enter the address.'; }],
+            ['city', function (v) { return v ? '' : 'Please enter the city.'; }],
+            ['state', function (v) { return v ? '' : 'Please select the state.'; }],
+            ['pincode', function (v) { return /^[1-9][0-9]{5}$/.test(v) ? '' : 'Please enter a valid 6-digit PIN code.'; }]
+        ];
+
+        var validate = function () {
+            if (!serviceRadio()) { showMessage('Please choose a service.', document.getElementById('bkStepService')); return false; }
+            if (!field('date').value) { showMessage('Please choose a date with open times.', document.getElementById('bkStepDate')); return false; }
+            if (!field('start').value) { showMessage('Please choose a time slot.', document.getElementById('bkStepDate')); return false; }
+            var firstBad = null;
+            checks.forEach(function (c) {
+                var input = form.querySelector('[name="' + c[0] + '"]');
+                var error = c[1]((input.value || '').trim());
+                fieldError(c[0], error);
+                if (error && !firstBad) firstBad = input;
+            });
+            if (firstBad) { firstBad.focus({ preventScroll: true }); firstBad.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); return false; }
+            var terms = document.getElementById('bkTerms');
+            if (!terms.checked) { fieldError('terms_accepted', 'Please accept the terms to continue.'); terms.focus({ preventScroll: true }); terms.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); return false; }
+            return true;
+        };
+
+        var loadCashfree = function () {
+            return new Promise(function (resolve, reject) {
+                if (typeof window.Cashfree === 'function') { resolve(); return; }
+                var s = document.createElement('script');
+                s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+                s.onload = function () { resolve(); };
+                s.onerror = function () { reject(new Error('Could not load the payment window. Please check your connection and try again.')); };
+                document.head.appendChild(s);
+            });
+        };
+
+        var busy = false;
+        var setBusy = function (on) {
+            busy = on;
+            payButtons.forEach(function (b) {
+                b.disabled = on;
+                if (on) { b.setAttribute('data-label', b.innerHTML); b.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Please wait…'; }
+                else if (b.getAttribute('data-label')) { b.innerHTML = b.getAttribute('data-label'); }
+            });
+        };
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (busy) return;
+            hideMessage();
+            if (!validate()) return;
+            setBusy(true);
+
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                body: new FormData(form)
+            }).then(function (res) {
+                return res.json().catch(function () { return { message: 'Something went wrong (' + res.status + '). Please try again.' }; }).then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+            }).then(function (result) {
+                if (result.status === 419) throw new Error('Your session expired. Please refresh the page and try again.');
+                if (!result.ok || !result.body.success) {
+                    var errors = result.body.errors || {};
+                    Object.keys(errors).forEach(function (name) { fieldError(name, errors[name][0]); });
+                    var slotError = errors.start_time || errors.availability_id || errors.booking_date;
+                    if (slotError) {
+                        // The slot was just taken or has passed: refresh the times so they choose again.
+                        throw new Error(slotError[0]);
+                    }
+                    throw new Error((Object.values(errors)[0] || [])[0] || result.body.message || 'Unable to create your booking. Please try again.');
+                }
+                return loadCashfree().then(function () {
+                    var cashfree = window.Cashfree({ mode: form.getAttribute('data-cashfree-mode') || 'sandbox' });
+                    return cashfree.checkout({ paymentSessionId: result.body.payment_session_id, redirectTarget: '_self' });
+                });
+            }).catch(function (error) {
+                setBusy(false);
+                showMessage(error.message || 'Something went wrong. Please try again.');
+            });
+        });
+
+        // ---------- Start ----------
+        useService(form.getAttribute('data-requested-date'));
+    })();
 </script>
-
-@endsection
+@endpush
+@endif

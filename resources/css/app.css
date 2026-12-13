@@ -16,5 +16,6 @@
 @import "./poojas.css";     /* poojas listing page */
 @import "./pooja-detail.css"; /* pooja details page */
 @import "./pooja-booking.css"; /* pooja booking page */
+@import "./priest-profile.css"; /* priest profile, Book Priest and confirmation pages */
 @import "./footer.css";     /* site footer */
 @import "./auth.css";       /* login, register, password reset, OTP */

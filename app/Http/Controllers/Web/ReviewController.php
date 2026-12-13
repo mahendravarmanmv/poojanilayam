@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Models\Pooja;
 use App\Models\Review;
@@ -83,78 +84,78 @@ class ReviewController extends Controller
             'Thank you! Your review has been submitted and will appear once it is approved.'
         );
     }
-	public function storePriest(Request $request, string $slug): RedirectResponse
-	{
-	$validated = $request->validate([
-		'booking_id' => ['required', 'integer'],
-		'rating' => ['required', 'integer', 'min:1', 'max:5'],
-		'title' => ['nullable', 'string', 'max:150'],
-		'review_text' => ['nullable', 'string', 'max:5000'],
-	]);
 
-	$user = $request->user();
-	$customerProfile = $user->customerProfile;
+    /**
+     * Review of a priest, from any signed-in customer, once per priest. It waits for
+     * approval in admin > Reviews. "Verified booking" when the customer had a completed
+     * pooja with this priest, or a paid priest booking made with their email address.
+     */
+    public function storePriest(Request $request, string $slug): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'review_text' => ['nullable', 'string', 'max:2000'],
+        ]);
 
-	if (!$customerProfile) {
-		return back()->with('error', 'Please complete your customer profile first.');
-	}
+        $priest = PujariProfile::findBySlugOrLegacy(
+            PujariProfile::query()
+                ->where('is_active', true)
+                ->where('profile_status', '!=', 'incomplete')
+                ->where('verification_status', 'approved'),
+            $slug
+        ) ?? abort(404);
 
-	$priest = PujariProfile::findBySlugOrLegacy(
-		PujariProfile::query()
-			->where('is_active', true)
-			->where('verification_status', 'approved'),
-		$slug
-	) ?? abort(404);
+        $backToReviews = redirect()->to(route('priest.show', ['slug' => $priest->public_slug]) . '#reviews');
 
-	$booking = Booking::query()
-		->where('id', $validated['booking_id'])
-		->where('customer_profile_id', $customerProfile->id)
-		->where('status', 'completed')
-		->whereNotNull('completed_at')
-		->whereHas('assignments', function ($query) use ($priest) {
-			$query->where('pujari_profile_id', $priest->id);
-		})
-		->first();
+        $user = $request->user();
+        $customerProfile = $user->customerProfile;
 
-	if (!$booking) {
-		return back()->with(
-			'error',
-			'You can review this priest only after completing a booking with them.'
-		);
-	}
+        if (!$customerProfile) {
+            return $backToReviews->with('review_error', 'Please complete your customer profile before submitting a review.');
+        }
 
-	$alreadyReviewed = Review::query()
-		->where('customer_profile_id', $customerProfile->id)
-		->where('booking_id', $booking->id)
-		->where('reviewable_type', PujariProfile::class)
-		->where('reviewable_id', $priest->id)
-		->exists();
+        $alreadyReviewed = Review::query()
+            ->where('customer_profile_id', $customerProfile->id)
+            ->where('reviewable_type', PujariProfile::class)
+            ->where('reviewable_id', $priest->id)
+            ->exists();
 
-	if ($alreadyReviewed) {
-		return back()->with('error', 'You have already reviewed this booking.');
-	}
+        if ($alreadyReviewed) {
+            return $backToReviews->with('review_error', 'You have already submitted a review for this priest.');
+        }
 
-	Review::query()->create([
-		'review_id' => (string) Str::uuid(),
-		'customer_profile_id' => $customerProfile->id,
-		'reviewable_type' => PujariProfile::class,
-		'reviewable_id' => $priest->id,
-		'booking_id' => $booking->id,
-		'rating' => $validated['rating'],
-		'title' => $validated['title'] ?? null,
-		'review_text' => $validated['review_text'] ?? null,
-		'status' => 'pending',
-		'is_verified' => true,
-		'is_featured' => false,
-		'customer_visible' => false,
-		'submitted_at' => now(),
-		'published_at' => null,
-		'hidden_at' => null,
-	]);
+        $poojaBooking = Booking::query()
+            ->where('customer_profile_id', $customerProfile->id)
+            ->where('status', 'completed')
+            ->whereHas('assignments', fn ($query) => $query->where('pujari_profile_id', $priest->id))
+            ->latest('id')
+            ->first(['id']);
 
-	return back()->with(
-		'success',
-		'Thank you! Your review has been submitted and is awaiting approval.'
-	);
-	}
+        $priestBooked = filled($user->email) && PriestBooking::query()
+            ->where('pujari_profile_id', $priest->id)
+            ->where('email', $user->email)
+            ->where('payment_status', 'paid')
+            ->exists();
+
+        Review::create([
+            'review_id' => 'REV-' . Str::upper(Str::random(12)),
+            'customer_profile_id' => $customerProfile->id,
+            'reviewable_type' => PujariProfile::class,
+            'reviewable_id' => $priest->id,
+            'booking_id' => $poojaBooking?->id,
+            'rating' => $validated['rating'],
+            'title' => isset($validated['title']) ? trim(strip_tags($validated['title'])) : null,
+            'review_text' => isset($validated['review_text']) ? trim(strip_tags($validated['review_text'])) : null,
+            'status' => 'pending',
+            'is_verified' => $poojaBooking !== null || $priestBooked,
+            'is_featured' => false,
+            'customer_visible' => false,
+            'submitted_at' => now(),
+            'published_at' => null,
+            'hidden_at' => null,
+        ]);
+
+        return $backToReviews->with('review_success', 'Thank you! Your review has been submitted and will appear once it is approved.');
+    }
 }
