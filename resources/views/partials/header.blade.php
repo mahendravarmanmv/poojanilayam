@@ -213,5 +213,9 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
         const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
+        // Expose the header's live height so sticky page bars can sit right under it.
+        const setHeight = () => document.documentElement.style.setProperty('--pg-header-h', header.offsetHeight + 'px');
+        setHeight();
+        if ('ResizeObserver' in window) new ResizeObserver(setHeight).observe(header);
     })();
 </script>

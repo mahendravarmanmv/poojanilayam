@@ -452,7 +452,11 @@
                     if (monthLabel) monthLabel.textContent = b.getAttribute('data-month');
                     if (dateLabel) dateLabel.textContent = b.getAttribute('data-label');
                     setSum('date', b.getAttribute('data-label'));
-                    if (scroll) b.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+                    if (scroll) {
+                        // Centre the chosen day inside the date strip only; never move the page itself.
+                        var strip = b.parentElement;
+                        strip.scrollTo({ left: Math.max(0, b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2), behavior: 'auto' });
+                    }
                 }
             });
             renderSlots();

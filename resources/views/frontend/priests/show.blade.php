@@ -314,7 +314,7 @@
 
             {{-- Content --}}
             <div class="col-12 col-lg-8 order-1">
-                <nav class="pd-tabs sticky-top mb-4" aria-label="On this page">
+                <nav class="pd-tabs sticky-top mb-2" aria-label="On this page">
                     <ul class="nav flex-nowrap overflow-x-auto gap-1 p-1 rounded-pill">
                         @foreach ($sections as [$anchor, $label])
                             <li class="nav-item flex-shrink-0"><a class="nav-link rounded-pill {{ $loop->first ? 'active' : '' }}" href="#{{ $anchor }}" data-pd-tab>{{ $label }}</a></li>

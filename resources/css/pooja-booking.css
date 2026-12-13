@@ -62,7 +62,7 @@
     background: #fff;
     border: 1px solid var(--bk-line);
     box-shadow: 0 24px 50px -40px rgba(46, 7, 4, .6);
-    scroll-margin-top: 110px;
+    scroll-margin-top: calc(var(--pg-header-h, 82px) + 24px);
 }
 .bk-step-no { width: 44px; height: 44px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); font-size: 1.15rem; box-shadow: 0 0 0 4px #fff, 0 0 0 5px rgba(200, 150, 46, .4); }
 .bk-h2 { color: var(--pg-maroon-800); font-size: clamp(1.2rem, 2.2vw, 1.5rem); }
