@@ -125,9 +125,9 @@
                     <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg rounded-pill px-3 px-md-4 flex-fill flex-md-grow-0 text-nowrap position-relative overflow-hidden">
                         Book a Pooja <i class="bi bi-arrow-right ms-1"></i>
                     </a>
-                    <a href="{{ route('priest.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-3 px-md-4 flex-fill flex-md-grow-0 text-nowrap">
-                        Find a Priest
-                    </a>
+					<a href="{{ route('priest.index') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-3 px-md-4 flex-fill flex-md-grow-0 text-nowrap">
+					Find a Priest <i class="bi bi-arrow-right ms-1"></i>
+					</a>
                 </div>
 
                 {{-- Benefits --}}
