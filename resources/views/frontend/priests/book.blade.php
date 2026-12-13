@@ -91,9 +91,9 @@
     <section class="py-4 py-lg-5">
         <div class="container">
             @if ($paymentStatus === 'failed')
-                <div class="alert bk-alert-error rounded-4 d-flex gap-2 mb-4" role="alert"><i class="bi bi-x-octagon-fill flex-shrink-0" aria-hidden="true"></i><span><strong>Payment failed.</strong> No money was taken for this booking. Please choose your slot again and retry.</span></div>
+                <div class="alert bk-alert-error rounded-4 d-flex gap-2 mb-4" role="alert" data-bk-arrive><i class="bi bi-x-octagon-fill flex-shrink-0" aria-hidden="true"></i><span><strong>Payment failed.</strong> No money was taken for this booking. Please choose your slot again and retry.</span></div>
             @elseif ($paymentStatus === 'pending')
-                <div class="alert pd-note rounded-4 d-flex gap-2 mb-4" role="status"><i class="bi bi-hourglass-split flex-shrink-0" aria-hidden="true"></i><span><strong>Payment not completed.</strong> If money was debited, we confirm it automatically within a few minutes and email you. Otherwise you can book again below.</span></div>
+                <div class="alert pd-note rounded-4 d-flex gap-2 mb-4" role="status" data-bk-arrive><i class="bi bi-hourglass-split flex-shrink-0" aria-hidden="true"></i><span><strong>Payment not completed.</strong> If money was debited, we confirm it automatically within a few minutes and email you. Otherwise you can book again below.</span></div>
             @endif
 
             @if ($services->isEmpty())
@@ -121,7 +121,7 @@
                         <script type="application/json" data-bk-data>@json(['slots' => $serviceSlots, 'taxes' => $taxData], JSON_HEX_TAG)</script>
 
                         {{-- STEP 1: service --}}
-                        <section id="bkStepService" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepServiceTitle">
+                        <section id="bkStepService" data-bk-arrive class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepServiceTitle">
                             <header class="d-flex align-items-center gap-3 mb-4">
                                 <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">1</span>
                                 <div>
@@ -612,6 +612,21 @@
 
         // ---------- Start ----------
         useService(form.getAttribute('data-requested-date'));
+
+        // ---------- Arrival: glide to step 1 (or the payment message), just below the sticky header ----------
+        var arrive = function () {
+            if (location.hash || window.scrollY > 40) return;
+            var target = document.querySelector('[data-bk-arrive]');
+            var header = document.getElementById('pgHeader');
+            if (!target) return;
+            // The header shrinks once the page scrolls; let it settle first so the gap is measured right.
+            if (header) header.classList.add('is-scrolled');
+            setTimeout(function () {
+                var offset = (header ? header.offsetHeight : 0) + 24;
+                window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset), behavior: reduceMotion ? 'auto' : 'smooth' });
+            }, 350);
+        };
+        if (document.readyState === 'complete') arrive(); else window.addEventListener('load', arrive, { once: true });
     })();
 </script>
 @endpush
