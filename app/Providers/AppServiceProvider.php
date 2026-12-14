@@ -14,6 +14,9 @@ class AppServiceProvider extends ServiceProvider
         // Store services cache settings and taxes for one request.
         $this->app->scoped(\App\Services\Store\StoreSettings::class);
         $this->app->scoped(\App\Services\Store\StorePricing::class);
+
+        // The signed-in devotee's account data (account pages only; they all require auth).
+        $this->app->scoped(\App\Services\Account\CustomerAccount::class, fn ($app) => new \App\Services\Account\CustomerAccount($app['request']->user() ?? abort(403)));
     }
 
     /**
@@ -32,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
                 : []);
             }
             $view->with('wishlistIds', $cache->get('store.wishlist_ids'));
+        });
+
+        // Account pages share one shell (greeting band + side menu).
+        \Illuminate\Support\Facades\View::composer('frontend.account.*', function ($view) {
+            $account = app(\App\Services\Account\CustomerAccount::class);
+            $view->with('account', $account)->with('accountUnread', $account->unreadNotifications());
         });
     }
 }

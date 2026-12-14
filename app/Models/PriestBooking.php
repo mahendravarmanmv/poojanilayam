@@ -72,4 +72,28 @@ class PriestBooking extends Model
             'priest_booking_id'
         );
     }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * True once migration 2026_12_14_000101 (priest_bookings.user_id) has run.
+     * Lets the code go live before the migration without SQL errors.
+     */
+    public static function supportsUserLink(): bool
+    {
+        static $supported = null;
+
+        if ($supported === null) {
+            try {
+                $supported = \Illuminate\Support\Facades\Schema::hasColumn('priest_bookings', 'user_id');
+            } catch (\Throwable) {
+                $supported = false;
+            }
+        }
+
+        return $supported;
+    }
 }

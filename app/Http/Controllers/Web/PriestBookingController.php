@@ -306,6 +306,11 @@ class PriestBookingController extends Controller
             ]);
         });
 
+        // Link the booking to the signed-in devotee so it shows in their account.
+        if ($request->user() && PriestBooking::supportsUserLink()) {
+            $booking->forceFill(['user_id' => $request->user()->id])->save();
+        }
+
         // Create a unique Cashfree order for this booking.
         $gatewayOrderId = 'PRIEST_' . $booking->id . '_'
             . strtoupper(Str::random(8));

@@ -2,6 +2,7 @@ import './bootstrap';
 import './store';
 import './auth';
 import './legal';
+import './account';
 
 /* Pooja Go - Phase 4 frontend listing interactions */
 (() => {

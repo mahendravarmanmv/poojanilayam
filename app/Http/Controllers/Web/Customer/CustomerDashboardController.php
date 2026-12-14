@@ -14,6 +14,7 @@ use App\Models\Language;
 use App\Models\State;
 use App\Models\City;
 use App\Models\Timezone;
+use App\Services\Account\CustomerAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,84 +22,44 @@ use Illuminate\View\View;
 
 class CustomerDashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(CustomerAccount $account): View
     {
-        $user = $request->user()->loadMissing(['profile', 'customerProfile', 'addresses']);
-        $customerProfileId = $user->customerProfile?->id;
+        $orders = $account->ordersQuery();
+        $donations = $account->donationsQuery()->whereIn('status', ['successful', 'success', 'paid', 'completed']);
+        $upcoming = $account->upcomingBookings();
 
-        $bookingQuery = Booking::query()
-            ->where('customer_profile_id', $customerProfileId);
-
-        $digitalQuery = DigitalPooja::query()
-            ->where('customer_profile_id', $customerProfileId);
-
-        $orderQuery = Order::query()
-            ->where('customer_profile_id', $customerProfileId);
-
-        $stats = [
-            ['title' => 'Pooja Bookings', 'value' => $customerProfileId ? (clone $bookingQuery)->count() : 0, 'description' => 'Total bookings', 'icon' => 'bi-flower1', 'color' => 'primary'],
-            ['title' => 'Digital Poojas', 'value' => $customerProfileId ? (clone $digitalQuery)->count() : 0, 'description' => 'Digital bookings', 'icon' => 'bi-camera-video', 'color' => 'success'],
-            ['title' => 'Orders', 'value' => $customerProfileId ? (clone $orderQuery)->count() : 0, 'description' => 'Store orders', 'icon' => 'bi-bag', 'color' => 'warning'],
-            ['title' => 'Wishlist', 'value' => $user->wishlists()->where('active', true)->withCount('items')->get()->sum('items_count'), 'description' => 'Saved items', 'icon' => 'bi-heart', 'color' => 'danger'],
-        ];
-
-        $upcomingBookings = $customerProfileId
-            ? (clone $bookingQuery)->with(['templePooja.pooja', 'bookingSlot'])->whereIn('status', ['pending', 'confirmed', 'scheduled'])->orderBy('booking_date')->orderBy('start_time')->limit(3)->get()->map(fn ($booking) => [
-                'type' => 'Pooja Booking',
-                'name' => $booking->templePooja?->pooja?->name ?? 'Pooja Booking',
-                'date' => $booking->booking_date?->format('d F Y') ?? 'Date not scheduled',
-                'time' => $booking->start_time ? date('h:i A', strtotime($booking->start_time)) : 'Time not scheduled',
-                'status' => str($booking->status)->replace('_', ' ')->title()->toString(),
-                'icon' => 'bi-flower1',
-            ])->values()->all() : [];
-
-        $recentOrders = $customerProfileId
-            ? (clone $orderQuery)->withCount('items')->latest('id')->limit(3)->get()->map(fn ($order) => [
-                'number' => $order->order_id,
-                'date' => optional($order->placed_at ?? $order->created_at)->format('d F Y'),
-                'items' => $order->items_count,
-                'amount' => (float) $order->total_amount,
-                'status' => str($order->status ?: 'pending')->replace('_', ' ')->title()->toString(),
-            ])->values()->all() : [];
-
-        $notifications = Notification::query()
-            ->where('user_id', $user->id)
-            ->latest('created_at')
-            ->limit(3)
-            ->get()
-            ->map(fn ($notification) => [
-                'title' => $notification->title,
-                'time' => optional($notification->created_at)->diffForHumans(),
-                'icon' => $notification->is_read ? 'bi-bell' : 'bi-bell-fill',
-                'color' => $notification->is_read ? 'secondary' : 'primary',
-            ])->values()->all();
-
-        return view('frontend.dashboard.index', [
-            'user' => [
-                'name' => $user->profile?->display_name ?: $user->name,
-                'email' => $user->email,
-                'mobile' => $user->mobile,
-                'initials' => collect(preg_split('/\s+/', trim($user->profile?->display_name ?: $user->name)))->filter()->map(fn ($part) => strtoupper(substr($part, 0, 1)))->take(2)->implode(''),
+        return view('frontend.account.dashboard', [
+            'upcoming' => $upcoming->take(3)->values(),
+            'nextBooking' => $upcoming->first(),
+            'awaitingPayment' => $account->bookings()->where('bucket', 'unpaid')->values(),
+            'recentOrders' => (clone $orders)
+                ->with(['items.product.images' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])
+                ->latest('id')->limit(3)->get(),
+            'recentDonations' => $account->donationsQuery()->with('donationType:id,name')->latest('id')->limit(3)->get(),
+            'stats' => [
+                'upcoming' => $upcoming->count(),
+                'bookings' => $account->bookings()->count(),
+                'activeOrders' => (clone $orders)->whereRaw("LOWER(COALESCE(NULLIF(fulfillment_status, ''), status, 'pending')) NOT IN ('delivered', 'completed', 'cancelled', 'canceled', 'returned', 'refunded')")->count(),
+                'orders' => (clone $orders)->count(),
+                'donated' => (float) (clone $donations)->sum('amount'),
+                'donations' => (clone $donations)->count(),
+                'wishlist' => $account->wishlistCount(),
             ],
-            'profile' => $user->profile,
-            'customerProfile' => $user->customerProfile,
-            'addresses' => $user->addresses()->latest()->get(),
-            'stats' => $stats,
-            'upcomingBookings' => $upcomingBookings,
-            'recentOrders' => $recentOrders,
-            'notifications' => $notifications,
+            'completion' => $account->profileCompletion(),
         ]);
     }
 
-    public function profile(Request $request): View
+    public function profile(CustomerAccount $account): View
     {
-        $user = $request->user()->loadMissing(['profile', 'customerProfile', 'addresses']);
+        $user = $account->user()->loadMissing(['profile.preferredLanguage', 'customerProfile']);
 
-        return view('frontend.dashboard.profile', [
+        return view('frontend.account.profile.show', [
             'user' => $user,
             'profile' => $user->profile,
-            'customerProfile' => $user->customerProfile,
-            'defaultAddress' => $user->addresses()->where('is_default', true)->first(),
+            'defaultAddress' => $user->addresses()->with(['city', 'state'])->orderByDesc('is_default')->latest('id')->first(),
+            'addressCount' => $user->addresses()->count(),
+            'completion' => $account->profileCompletion(),
+            'familyCount' => $user->customerProfile ? $user->customerProfile->familyMembers()->count() : 0,
         ]);
     }
 
@@ -127,7 +88,7 @@ class CustomerDashboardController extends Controller
             })
             ->all();
 
-        return view('frontend.dashboard.edit-profile', [
+        return view('frontend.account.profile.edit', [
             'user' => $user,
             'profile' => $user->profile,
             'customerProfile' => $user->customerProfile,
@@ -194,7 +155,12 @@ class CustomerDashboardController extends Controller
                 $profile->save();
 
                 $user->name = $displayName;
-                $user->email = trim($validated['email']);
+                $newEmail = trim($validated['email']);
+                if (mb_strtolower($newEmail) !== mb_strtolower((string) $user->email)) {
+                    // A changed email is unverified until the devotee confirms it with a sign-in code.
+                    $user->email_verified_at = null;
+                }
+                $user->email = $newEmail;
                 $user->mobile = trim($validated['mobile']);
                 $user->save();
 

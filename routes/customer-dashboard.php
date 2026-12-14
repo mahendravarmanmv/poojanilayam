@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\Customer\CustomerDashboardController;
 use App\Http\Controllers\Web\Customer\CustomerDigitalBookingController;
+use App\Http\Controllers\Web\Customer\CustomerDonationController;
 use App\Http\Controllers\Web\Customer\CustomerOrderController;
 use App\Http\Controllers\Web\Customer\CustomerWishlistController;
 use Illuminate\Support\Facades\Route;
@@ -72,12 +73,13 @@ Route::prefix('dashboard')
 
 		Route::delete('/addresses/{address}', [CustomerDashboardController::class, 'destroyAddress'])
 		->name('addresses.destroy');
-			
-		Route::get('/addresses/{address}/edit', [CustomerDashboardController::class, 'editAddress'])
-		->name('addresses.edit');
 
-		Route::put('/addresses/{address}', [CustomerDashboardController::class, 'updateAddress'])
-		->name('addresses.update');
+        Route::get('/donations', [CustomerDonationController::class, 'index'])
+            ->name('donations');
+
+        Route::get('/donations/{donation}', [CustomerDonationController::class, 'show'])
+            ->where('donation', '[A-Za-z0-9\-_]{1,64}')
+            ->name('donations.show');
 
         
 

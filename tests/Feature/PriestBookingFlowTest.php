@@ -180,3 +180,16 @@ it('hides a booked time from the slots offered on the booking page', function ()
         ->and($starts)->toContain('06:00')
         ->and($starts)->toContain('09:00');
 });
+
+it('links a priest booking to the signed-in devotee when it is created', function () {
+    [$priest, $service] = bookablePriest();
+    fakePriestCashfree();
+    $user = (function () { $u = User::query()->forceCreate(['name' => 'Signed In Devotee', 'email' => 'signed-' . Str::lower(Str::random(8)) . '@example.test', 'password' => bcrypt('Secret#12345'), 'status' => 'active']); $u->forceFill(['email_verified_at' => now()])->save(); \App\Models\CustomerProfile::create(['user_id' => $u->id, 'customer_number' => 'CUST-PB-' . $u->id, 'profile_status' => 'complete', 'is_booking_eligible' => true]); return $u; })();
+
+    $payload = priestBookingPayload($priest, $service, ['email' => 'typed-' . uniqid() . '@example.test']);
+    $this->actingAs($user)->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk();
+
+    $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
+    expect($booking->user_id)->toBe($user->id);
+    $this->get(route('dashboard.bookings', ['tab' => 'all']))->assertOk()->assertSee($booking->booking_number);
+});

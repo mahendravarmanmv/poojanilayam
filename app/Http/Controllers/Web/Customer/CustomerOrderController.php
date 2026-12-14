@@ -4,78 +4,65 @@ namespace App\Http\Controllers\Web\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Account\CustomerAccount;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class CustomerOrderController extends Controller
 {
-    public function index(Request $request): View
+    public const TABS = [
+        'all' => 'All orders',
+        'active' => 'In progress',
+        'delivered' => 'Delivered',
+        'cancelled' => 'Cancelled',
+    ];
+
+    public function index(Request $request, CustomerAccount $account): View
     {
-        $customerProfileId = $request->user()->customerProfile?->id;
+        $base = $account->ordersQuery();
+        $statusSql = "LOWER(COALESCE(NULLIF(fulfillment_status, ''), status, 'pending'))";
 
-        abort_unless($customerProfileId, 403, 'Customer profile not found.');
+        $tab = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'all';
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 60);
 
-        $baseOrders = Order::query()->where('customer_profile_id', $customerProfileId);
+        $scoped = fn (string $key) => match ($key) {
+            'active' => (clone $base)->whereRaw("$statusSql NOT IN ('delivered', 'completed', 'cancelled', 'canceled', 'returned', 'refunded')"),
+            'delivered' => (clone $base)->whereRaw("$statusSql IN ('delivered', 'completed')"),
+            'cancelled' => (clone $base)->whereRaw("$statusSql IN ('cancelled', 'canceled', 'returned', 'refunded')"),
+            default => clone $base,
+        };
 
-        $totalOrdersCount = (clone $baseOrders)->count();
-        $activeOrdersCount = (clone $baseOrders)
-            ->whereRaw("LOWER(COALESCE(fulfillment_status, status, 'pending')) NOT IN (?, ?)", ['delivered', 'cancelled'])
-            ->count();
-        $deliveredOrdersCount = (clone $baseOrders)
-            ->whereRaw("LOWER(COALESCE(fulfillment_status, status, 'pending')) = ?", ['delivered'])
-            ->count();
-        $productsPurchasedCount = \App\Models\OrderItem::query()
-            ->whereHas('order', fn ($query) => $query->where('customer_profile_id', $customerProfileId))
-            ->sum('quantity');
+        $counts = collect(self::TABS)->map(fn ($label, $key) => $scoped($key)->count());
 
-        $orders = (clone $baseOrders)
-            ->with(['items.product', 'addresses', 'shipments'])
+        $query = $scoped($tab);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('order_id', 'like', '%' . addcslashes($search, '%_\\') . '%')
+                    ->orWhereHas('items', fn ($items) => $items->where('product_name', 'like', '%' . addcslashes($search, '%_\\') . '%'));
+            });
+        }
+
+        $orders = $query
+            ->with(['items.product.images' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'), 'addresses', 'shipments'])
             ->latest('id')
-            ->paginate(10)
+            ->paginate(6)
             ->withQueryString();
 
-        $mappedOrders = $orders->getCollection()->map(function (Order $order): array {
-            $address = $order->addresses->first();
-            $status = $order->fulfillment_status ?: $order->status;
-            $shipment = $order->shipments->sortByDesc('id')->first();
-
-            return [
-                'id' => $order->order_id,
-                'date' => optional($order->placed_at)->format('d F Y') ?? $order->created_at?->format('d F Y'),
-                'status' => $this->statusLabel($status),
-                'status_key' => strtolower((string) ($status ?: 'pending')),
-                'status_class' => $this->statusClass($status),
-                'items' => (int) $order->items->sum('quantity'),
-                'total' => (float) $order->total_amount,
-                'payment' => $this->paymentLabel($order->payment_status),
-                'payment_class' => $this->paymentClass($order->payment_status),
-                'delivery' => $this->deliveryLabel($order),
-                'address' => $address?->city ?? $address?->address_line_1 ?? 'Address not available',
-                'tracking' => $shipment?->tracking_number,
-                'products' => $order->items->map(fn ($item) => [
-                    'name' => $item->product_name,
-                    'qty' => (int) $item->quantity,
-                    'price' => (float) $item->unit_price,
-                ])->values()->all(),
-            ];
-        });
-
-        $orders->setCollection($mappedOrders);
-
-        return view('frontend.dashboard.orders', [
+        return view('frontend.account.orders.index', [
             'orders' => $orders,
-            'totalOrdersCount' => $totalOrdersCount,
-            'activeOrdersCount' => $activeOrdersCount,
-            'deliveredOrdersCount' => $deliveredOrdersCount,
-            'productsPurchasedCount' => (int) $productsPurchasedCount,
+            'tab' => $tab,
+            'tabs' => self::TABS,
+            'counts' => $counts,
+            'search' => $search,
+            'totalSpent' => (float) (clone $base)->where('payment_status', 'paid')->sum('total_amount'),
+            'itemsBought' => (int) \App\Models\OrderItem::query()->whereIn('order_id', (clone $base)->select('id'))->sum('quantity'),
         ]);
     }
 
-
     public function show(Request $request, string $order): View
     {
-        return view('frontend.orders.show', ['order' => $this->ownedOrder($request, $order)]);
+        return view('frontend.account.orders.show', ['order' => $this->ownedOrder($request, $order)]);
     }
 
     public function track(Request $request, string $order): View
@@ -135,50 +122,5 @@ class CustomerOrderController extends Controller
                 'shipments.trackingEvents',
             ])
             ->firstOrFail();
-    }
-
-    private function statusLabel(?string $status): string
-    {
-        return str($status ?: 'pending')->replace('_', ' ')->title()->toString();
-    }
-
-    private function statusClass(?string $status): string
-    {
-        return match ($status) {
-            'delivered', 'completed' => 'success',
-            'cancelled', 'failed' => 'danger',
-            'dispatched', 'shipped' => 'primary',
-            default => 'warning',
-        };
-    }
-
-    private function paymentLabel(?string $status): string
-    {
-        return str($status ?: 'pending')->replace('_', ' ')->title()->toString();
-    }
-
-    private function paymentClass(?string $status): string
-    {
-        return match ($status) {
-            'paid', 'captured', 'completed' => 'success',
-            'failed', 'refunded' => 'secondary',
-            default => 'warning',
-        };
-    }
-
-    private function deliveryLabel(Order $order): string
-    {
-        $status = strtolower((string) ($order->fulfillment_status ?: $order->status));
-
-        return match ($status) {
-            'delivered', 'completed' => $order->delivered_at
-                ? 'Delivered on '.$order->delivered_at->format('d F Y')
-                : 'Delivered',
-            'dispatched', 'shipped' => 'Shipped',
-            'processing' => 'Preparing for shipment',
-            'cancelled' => 'Cancelled',
-            'awaiting_payment' => 'Awaiting payment',
-            default => 'Order placed',
-        };
     }
 }

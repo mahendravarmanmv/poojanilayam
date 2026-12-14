@@ -13,7 +13,7 @@ class CustomerSecurityController extends Controller
 {
     public function changePassword(Request $request): View
     {
-        return view('frontend.dashboard.change-password', [
+        return view('frontend.account.security', [
             'user' => $request->user(),
         ]);
     }
