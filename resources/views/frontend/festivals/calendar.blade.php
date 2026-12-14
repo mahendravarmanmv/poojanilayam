@@ -2,11 +2,6 @@
 @section('title', 'Festival Calendar | Pooja Go')
 @section('meta_description', 'Browse the Pooja Go festival calendar and explore important upcoming sacred occasions throughout the year.')
 @section('content')
-<section class="bg-pn-cream border-bottom"><div class="container py-3"><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 small">
-    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-pn-primary">Home</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('festival.index') }}" class="text-pn-primary">Festivals</a></li>
-    <li class="breadcrumb-item active">Calendar</li>
-</ol></nav></div></section>
 <section class="py-5 bg-white"><div class="container"><div class="row align-items-center g-4">
     <div class="col-12 col-lg-8"><span class="pn-section-label text-uppercase text-pn-gold fw-semibold small">Sacred Calendar</span><h1 class="display-5 font-serif text-pn-brown mt-2 mb-3">Festival Calendar</h1><div class="pn-divider mb-3"></div><p class="text-secondary mb-0 col-lg-10">Keep track of important festivals and sacred occasions throughout the year. Use the calendar to plan your family poojas and devotional celebrations.</p></div>
     <div class="col-12 col-lg-4"><div class="bg-pn-cream rounded-4 p-4 text-center"><i class="bi bi-calendar3 display-4 text-pn-primary"></i><h2 class="h5 font-serif text-pn-brown mt-3">Plan Ahead</h2><p class="small text-secondary mb-0">Mark important occasions and prepare your pooja plans in advance.</p></div></div>

@@ -90,14 +90,6 @@
                 'description' => $seoDescription,
                 'mainEntity' => $person,
             ],
-            [
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Priests', 'item' => route('priest.index')],
-                    ['@type' => 'ListItem', 'position' => 3, 'name' => $priest['name'], 'item' => $profileUrl],
-                ],
-            ],
         ],
     ];
 @endphp
@@ -130,14 +122,7 @@
     {{-- ============================ HERO ============================ --}}
     <section class="pp-hero position-relative overflow-hidden">
         <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
-        <div class="container position-relative pt-3 pb-5">
-            <nav aria-label="breadcrumb" class="mb-4">
-                <ol class="breadcrumb bk-crumbs small mb-0 flex-nowrap">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                    <li class="breadcrumb-item"><a href="{{ route('priest.index') }}">Priests</a></li>
-                    <li class="breadcrumb-item active text-truncate" aria-current="page">{{ $priest['name'] }}</li>
-                </ol>
-            </nav>
+        <div class="container position-relative pt-4 pt-lg-5 pb-5">
 
             @if (session('success'))
                 <div class="alert pd-flash d-flex align-items-center gap-2 rounded-pill py-2 px-3 small mb-4" role="status">

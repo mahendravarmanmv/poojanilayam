@@ -4,17 +4,6 @@
 @section('meta_description', 'View your Pooja Go support tickets and their current status.')
 
 @section('content')
-<section class="bg-pn-cream border-bottom">
-    <div class="container py-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-pn-primary">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('support.index') }}" class="text-pn-primary">Help Center</a></li>
-                <li class="breadcrumb-item active" aria-current="page">My Tickets</li>
-            </ol>
-        </nav>
-    </div>
-</section>
 
 <section class="py-5">
     <div class="container">

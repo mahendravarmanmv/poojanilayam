@@ -95,26 +95,10 @@
         ]), array_slice($reviews, 0, 5)) : null,
     ]);
 
-    $breadcrumbs = array_values(array_filter([
-        ['name' => 'Home', 'url' => route('home')],
-        ['name' => 'Poojas', 'url' => route('pooja.index')],
-        $pooja['category_slug'] ? ['name' => $pooja['category'], 'url' => route('pooja.category', $pooja['category_slug'])] : null,
-        ['name' => $pooja['name'], 'url' => $seoUrl],
-    ]));
-
     $structured = [
         '@context' => 'https://schema.org',
         '@graph' => array_values(array_filter([
             $productLd,
-            [
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => array_map(fn ($crumb, $i) => [
-                    '@type' => 'ListItem',
-                    'position' => $i + 1,
-                    'name' => $crumb['name'],
-                    'item' => $crumb['url'],
-                ], $breadcrumbs, array_keys($breadcrumbs)),
-            ],
             $pooja['procedure'] ? [
                 '@type' => 'HowTo',
                 'name' => 'How ' . $pooja['name'] . ' is performed',
@@ -155,18 +139,7 @@
 
     {{-- ============================ HERO: gallery + summary ============================ --}}
     <section class="pd-hero position-relative pb-4 pb-lg-5">
-        <div class="container position-relative pt-3">
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb pd-crumbs small mb-0">
-                    @foreach ($breadcrumbs as $crumb)
-                        @if ($loop->last)
-                            <li class="breadcrumb-item active text-truncate" aria-current="page">{{ $crumb['name'] }}</li>
-                        @else
-                            <li class="breadcrumb-item"><a href="{{ $crumb['url'] }}">{{ $crumb['name'] }}</a></li>
-                        @endif
-                    @endforeach
-                </ol>
-            </nav>
+        <div class="container position-relative pt-4">
 
             @if (session('success'))
                 <div class="alert pd-flash d-flex align-items-center gap-2 rounded-pill py-2 px-3 small mb-3" role="status">

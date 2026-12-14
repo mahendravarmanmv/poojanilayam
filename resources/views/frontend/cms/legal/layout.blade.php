@@ -49,15 +49,6 @@
                 'dateModified' => $legalUpdated->toDateString(),
                 'isPartOf' => ['@type' => 'WebSite', 'name' => $legalConfig['brand'], 'url' => route('home')],
                 'publisher' => ['@type' => 'Organization', 'name' => $legalConfig['brand'], 'url' => route('home'), 'logo' => asset('images/favicon.png')],
-                'breadcrumb' => ['@id' => $legalUrl . '#breadcrumb'],
-            ],
-            [
-                '@type' => 'BreadcrumbList',
-                '@id' => $legalUrl . '#breadcrumb',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => $legal['title'], 'item' => $legalUrl],
-                ],
             ],
         ],
     ];
@@ -91,13 +82,7 @@
     {{-- ============================ HERO ============================ --}}
     <section class="pp-hero lg-hero position-relative overflow-hidden">
         <div class="pp-hero-glow position-absolute top-0 end-0 pe-none d-print-none" aria-hidden="true"></div>
-        <div class="container position-relative pt-3 pb-4 pb-lg-5">
-            <nav aria-label="breadcrumb" class="mb-4 d-print-none">
-                <ol class="breadcrumb bk-crumbs small mb-0">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">{{ $legal['title'] }}</li>
-                </ol>
-            </nav>
+        <div class="container position-relative pt-4 pt-lg-5 pb-4 pb-lg-5">
 
             <div class="row g-4 align-items-center">
                 <div class="col-lg-8">

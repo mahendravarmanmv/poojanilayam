@@ -15,9 +15,6 @@
         linear-gradient(180deg, #fdf3e2, #fff);
     border-bottom: 1px solid rgba(200, 150, 46, .18);
 }
-.pr-crumbs a { color: #8a6f5f; }
-.pr-crumbs a:hover { color: var(--pg-maroon-700); }
-.pr-crumbs .active { color: var(--pg-maroon-700); }
 .pr-page-title { color: var(--pg-maroon-800); font-size: clamp(1.8rem, 3.2vw, 2.5rem); line-height: 1.12; }
 .pr-saved-link {
     gap: .35rem;

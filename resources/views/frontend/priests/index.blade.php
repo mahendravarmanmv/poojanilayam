@@ -31,12 +31,6 @@
 ============================================================ --}}
 <section class="pr-top">
     <div class="{{ $edge }}">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb pr-crumbs small mb-2">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Priests</li>
-            </ol>
-        </nav>
 
         <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-3 mb-md-4">
             <div>

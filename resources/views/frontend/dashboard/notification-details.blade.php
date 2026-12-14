@@ -4,22 +4,6 @@
 @section('meta_description', 'View your Pooja Go notification details and important updates.')
 
 @section('content')
-<div class="bg-pn-cream py-3">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0 small">
-                <li class="breadcrumb-item">
-                    <a href="{{ route('home') }}" class="text-pn-primary">Home</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="{{ route('dashboard.notifications') }}" class="text-pn-primary">Notifications</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Notification Details</li>
-            </ol>
-        </nav>
-    </div>
-</div>
-
 <section class="py-5">
     <div class="container">
         <div class="row g-4">

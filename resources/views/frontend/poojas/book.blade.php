@@ -73,14 +73,6 @@
     {{-- ============================ Header band ============================ --}}
     <section class="bk-hero position-relative overflow-hidden">
         <div class="container position-relative py-4">
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb bk-crumbs small mb-0 flex-nowrap">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                    <li class="breadcrumb-item"><a href="{{ route('pooja.index') }}">Poojas</a></li>
-                    <li class="breadcrumb-item text-truncate"><a href="{{ $poojaUrl }}">{{ $pooja->name }}</a></li>
-                    <li class="breadcrumb-item active text-nowrap" aria-current="page">Book</li>
-                </ol>
-            </nav>
 
             <div class="row g-3 align-items-center">
                 <div class="col-12 col-md-8">

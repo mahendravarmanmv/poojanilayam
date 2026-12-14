@@ -28,11 +28,6 @@
         linear-gradient(100deg, var(--pg-maroon-900), var(--pg-maroon-700) 55%, var(--pg-maroon-900));
     border-bottom: 1px solid rgba(233, 196, 106, .45);
 }
-.bk-crumbs { --bs-breadcrumb-divider-color: rgba(248, 227, 173, .5); --bs-breadcrumb-item-active-color: rgba(248, 227, 173, .75); }
-.bk-crumbs a { color: var(--pg-gold-200); }
-.bk-crumbs a:hover { color: #fff; }
-.bk-crumbs .breadcrumb-item { white-space: nowrap; }
-.bk-crumbs .text-truncate { min-width: 0; }
 .bk-thumb { width: 88px; border: 2px solid var(--pg-gold-400); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .7); }
 .bk-thumb-empty { color: var(--pg-gold-400); background: rgba(255, 255, 255, .08); font-size: 2rem; }
 /* Readable category badge: deep maroon text on solid gold */

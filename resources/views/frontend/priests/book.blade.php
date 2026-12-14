@@ -45,14 +45,6 @@
     {{-- ============================ Header band ============================ --}}
     <section class="bk-hero position-relative overflow-hidden">
         <div class="container position-relative py-4">
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb bk-crumbs small mb-0 flex-nowrap">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                    <li class="breadcrumb-item"><a href="{{ route('priest.index') }}">Priests</a></li>
-                    <li class="breadcrumb-item text-truncate"><a href="{{ $profileUrl }}">{{ $priest['name'] }}</a></li>
-                    <li class="breadcrumb-item active text-nowrap" aria-current="page">Book</li>
-                </ol>
-            </nav>
 
             <div class="d-flex align-items-center gap-3">
                 <div class="bk-thumb ratio ratio-1x1 rounded-circle overflow-hidden flex-shrink-0">

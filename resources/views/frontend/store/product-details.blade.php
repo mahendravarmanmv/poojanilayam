@@ -54,16 +54,7 @@
             'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $r['rating'], 'bestRating' => 5, 'worstRating' => 1],
         ]))->values()->all() : null,
     ]);
-    $crumbs = array_values(array_filter([
-        ['Home', route('home')],
-        ['Store', route('store.index')],
-        $product['category_slug'] ? [$product['category'], route('store.category', $product['category_slug'])] : null,
-        [$product['name'], $product['url']],
-    ]));
-    $structured = ['@context' => 'https://schema.org', '@graph' => [
-        $productLd,
-        ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(fn ($c, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $c[0], 'item' => $c[1]], $crumbs, array_keys($crumbs))],
-    ]];
+    $structured = ['@context' => 'https://schema.org', '@graph' => [$productLd]];
 
     $openReviews = session()->has('review_success') || session()->has('review_error') || $errors->hasAny(['rating', 'title', 'review_text']);
 @endphp

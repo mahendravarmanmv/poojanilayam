@@ -8,23 +8,6 @@
 <section class="bg-pn-cream py-4">
     <div class="container">
 
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-4">
-                <li class="breadcrumb-item">
-                    <a href="{{ route('home') }}" class="text-pn-primary">Home</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="{{ route('temple.index') }}" class="text-pn-primary">Temples</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="{{ route('temple.show', ['slug' => $temple->slug]) }}"
-                       class="text-pn-primary">
-                        {{ $templeName }}
-                    </a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Poojas</li>
-            </ol>
-        </nav>
 
         <div class="row align-items-center py-3 py-lg-4">
             <div class="col-lg-8">

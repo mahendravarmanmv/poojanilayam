@@ -22,13 +22,6 @@
 ============================================================ --}}
 <section class="don-page-head text-center">
     <div class="container">
-        <nav class="don-crumbs" aria-label="breadcrumb">
-            <a href="{{ route('home') }}">Home</a>
-            <span class="mx-1">/</span>
-            <a href="{{ route('donation.index') }}">Donations</a>
-            <span class="mx-1">/</span>
-            <span>Donate</span>
-        </nav>
         <h1 class="don-title don-serif fw-bold">Make a Donation</h1>
         <p class="don-lead mb-0">
             @if($selectedCampaign)

@@ -5,21 +5,6 @@
 
 @section('content')
 
-<section class="bg-pn-cream border-bottom">
-    <div class="container py-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0 small">
-                <li class="breadcrumb-item">
-                    <a href="{{ route('home') }}" class="text-pn-primary">Home</a>
-                </li>
-                <li class="breadcrumb-item">
-                    <a href="{{ route('dashboard.index') }}" class="text-pn-primary">My Account</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">My Coupons</li>
-            </ol>
-        </nav>
-    </div>
-</section>
 
 <section class="py-5">
     <div class="container">

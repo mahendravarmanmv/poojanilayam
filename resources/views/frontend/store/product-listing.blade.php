@@ -33,18 +33,6 @@
 <section class="st-banner position-relative overflow-hidden d-flex align-items-center {{ $isCategory ? 'is-compact' : '' }}">
     <div class="container position-relative z-1">
         <div class="st-banner-inner">
-            @if ($isCategory)
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb small mb-2">
-                        <li class="breadcrumb-item"><a href="{{ route('home') }}" class="st-muted">Home</a></li>
-                        <li class="breadcrumb-item"><a href="{{ route('store.index') }}" class="st-muted">Store</a></li>
-                        @if ($category['parent'])
-                            <li class="breadcrumb-item"><a href="{{ $category['parent']['url'] }}" class="st-muted">{{ $category['parent']['name'] }}</a></li>
-                        @endif
-                        <li class="breadcrumb-item active" aria-current="page">{{ $category['name'] }}</li>
-                    </ol>
-                </nav>
-            @endif
             <p class="st-banner-eyebrow d-inline-flex align-items-center fw-bold text-uppercase">{{ $isCategory ? 'Collection' : 'Pooja Store' }}</p>
             <h1 class="st-banner-title fw-bold">{{ $isCategory ? $category['name'] : 'Sacred products for every occasion' }}</h1>
             <p class="st-banner-text">

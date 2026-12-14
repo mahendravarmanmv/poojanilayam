@@ -12,68 +12,6 @@
 
 
 
-{{-- ============================================================
-     BREADCRUMB
-============================================================ --}}
-
-<section class="bg-pn-cream border-bottom">
-
-    <div class="container py-3">
-
-        <nav aria-label="breadcrumb">
-
-            <ol class="breadcrumb mb-0">
-
-                <li class="breadcrumb-item">
-
-                    <a
-                        href="{{ route('home') }}"
-                        class="text-pn-primary"
-                    >
-                        Home
-                    </a>
-
-                </li>
-
-
-                <li class="breadcrumb-item">
-
-                    <a
-                        href="{{ route('support.index') }}"
-                        class="text-pn-primary"
-                    >
-                        Support
-                    </a>
-
-                </li>
-
-
-                <li class="breadcrumb-item">
-
-                    <a
-                        href="{{ route('support.tickets') }}"
-                        class="text-pn-primary"
-                    >
-                        My Tickets
-                    </a>
-
-                </li>
-
-
-                <li
-                    class="breadcrumb-item active"
-                    aria-current="page"
-                >
-                    {{ $ticket['id'] }}
-                </li>
-
-            </ol>
-
-        </nav>
-
-    </div>
-
-</section>
 
 
 {{-- ============================================================

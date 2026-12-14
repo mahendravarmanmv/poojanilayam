@@ -8,7 +8,6 @@
     $status = str($order->status ?: 'pending')->replace('_', ' ')->title()->toString();
     $addressParts = collect([$address?->address_line_1, $address?->address_line_2, $address?->landmark, $address?->city, $address?->state, $address?->postal_code, $address?->country])->filter();
 @endphp
-<section class="bg-pn-cream border-bottom"><div class="container py-3"><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li><li class="breadcrumb-item"><a href="{{ route('dashboard.orders') }}">My Orders</a></li><li class="breadcrumb-item active">{{ $order->order_id }}</li></ol></nav></div></section>
 <section class="py-5"><div class="container">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"><div><span class="small text-pn-gold fw-semibold text-uppercase">Order Details</span><h1 class="font-serif display-6 text-pn-brown mt-2 mb-1">Order {{ $order->order_id }}</h1><p class="text-secondary mb-0">Placed {{ optional($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</p></div><span class="badge rounded-pill bg-pn-cream text-pn-brown px-3 py-2">{{ $status }}</span></div>
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif

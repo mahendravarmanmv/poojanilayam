@@ -30,10 +30,6 @@
         linear-gradient(180deg, #fdf3e1 0, #fffaf2 70%, #fff);
     border-bottom: 1px solid var(--pd-line);
 }
-.pd-crumbs { --bs-breadcrumb-divider-color: #b9a294; --bs-breadcrumb-item-active-color: var(--pd-muted); flex-wrap: nowrap; }
-.pd-crumbs a { color: var(--pg-maroon-700); }
-.pd-crumbs a:hover { color: var(--pg-gold-600); }
-.pd-crumbs .breadcrumb-item { white-space: nowrap; }
 .pd-flash { color: #22744a; background: #e8f4ec; border: 1px solid #bfe2cc; width: fit-content; }
 .pd-flash i { color: #c0262d; }
 

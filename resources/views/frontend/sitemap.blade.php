@@ -4,19 +4,6 @@
 @section('meta_description', 'Explore the main pages and services available on Pooja Go.')
 
 @section('content')
-<div class="bg-pn-cream py-3">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0 small">
-                <li class="breadcrumb-item">
-                    <a href="{{ route('home') }}" class="text-pn-primary">Home</a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page">Sitemap</li>
-            </ol>
-        </nav>
-    </div>
-</div>
-
 <section class="py-5">
     <div class="container">
         <div class="text-center mb-5">

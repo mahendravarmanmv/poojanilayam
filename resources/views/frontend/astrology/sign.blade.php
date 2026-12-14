@@ -35,13 +35,6 @@
 <section class="as-sign-hero position-relative overflow-hidden">
     <div class="as-hero-wheel position-absolute rounded-circle pe-none" aria-hidden="true"></div>
     <div class="{{ $edge }} position-relative py-4 py-lg-5">
-        <nav aria-label="breadcrumb" class="mb-3 pg-fade-up">
-            <ol class="breadcrumb as-crumbs small mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-decoration-none">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('astrology.index', ['date' => $selected->toDateString()]) }}#todays-horoscope" class="text-decoration-none">Daily Horoscope</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{{ $sign->english_name }}</li>
-            </ol>
-        </nav>
 
         <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
             <span class="as-medal as-medal-xl rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 pg-fade-up" aria-hidden="true">{{ $sign->glyph() }}</span>

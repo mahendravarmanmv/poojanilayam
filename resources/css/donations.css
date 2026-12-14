@@ -731,15 +731,6 @@
     margin: 0.6rem 0 0.4rem;
 }
 
-.don-crumbs {
-    font-size: 0.85rem;
-    color: var(--don-muted);
-}
-
-.don-crumbs a {
-    color: var(--don-red);
-}
-
 .don-card {
     border: 1px solid var(--don-line);
     border-radius: 22px;

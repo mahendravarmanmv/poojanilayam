@@ -261,10 +261,6 @@
         linear-gradient(110deg, #1f0402, var(--pg-maroon-800) 55%, var(--pg-maroon-900));
 }
 .as-sign-hero .as-hero-wheel { left: auto; right: -160px; }
-.as-crumbs { --bs-breadcrumb-divider-color: rgba(233, 196, 106, .6); }
-.as-crumbs a { color: var(--pg-gold-200); }
-.as-crumbs a:hover { color: var(--pg-gold-400); }
-.as-crumbs .active { color: rgba(251, 241, 220, .7); }
 
 .as-rating-box {
     background: rgba(233, 196, 106, .08);

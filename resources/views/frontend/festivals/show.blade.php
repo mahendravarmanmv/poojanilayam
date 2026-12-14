@@ -2,9 +2,6 @@
 @section('title', ($festival->name ?? 'Festival Details') . ' | Pooja Go')
 @section('meta_description', $festival->short_description ?: 'Learn about the significance, traditions and upcoming observances associated with this sacred festival.')
 @section('content')
-<section class="bg-pn-cream border-bottom"><div class="container py-3"><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0 small">
-    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-pn-primary">Home</a></li><li class="breadcrumb-item"><a href="{{ route('festival.index') }}" class="text-pn-primary">Festivals</a></li><li class="breadcrumb-item active">{{ $festival->name }}</li>
-</ol></nav></div></section>
 <section class="py-5 bg-white"><div class="container"><div class="row align-items-center g-4">
     <div class="col-12 col-lg-7"><span class="pn-section-label text-uppercase text-pn-gold fw-semibold small">Sacred Festival</span><h1 class="display-5 font-serif text-pn-brown mt-2 mb-3">{{ $festival->name }}</h1><div class="pn-divider mb-3"></div><p class="text-secondary mb-4">{{ $festival->description ?: $festival->short_description ?: 'Festival details will be updated soon.' }}</p>
         @php $date = $festival->start_date ?: $festival->end_date; @endphp

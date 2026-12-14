@@ -3,7 +3,7 @@
    (views/frontend/cms/legal). Layout and spacing are Bootstrap classes in the
    views; this file only holds brand colours, borders, shadows and the sticky
    contents menu. Reuses .pp-hero/.pp-hero-glow/.pp-lead/.pp-soft/.pp-gold
-   (priest-profile.css), .bk-crumbs (pooja-booking.css), .pd-page/.pd-muted
+   (priest-profile.css), .pd-page/.pd-muted
    (pooja-detail.css) and .pg-btn-gold (home.css).
    ========================================================================== */
 
