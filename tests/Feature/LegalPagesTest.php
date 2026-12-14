@@ -30,3 +30,15 @@ it('links all five policies to each other', function () {
         expect($html)->toContain(route($name));
     }
 });
+
+it('renders every policy page even when the legal config is missing', function (string $route, string $title) {
+    // Live servers can lack config/legal.php or hold a config cache made before it existed.
+    config(['legal' => null]);
+
+    $html = $this->get(route($route))->assertOk()->getContent();
+
+    expect($html)->toContain($title)
+        ->and($html)->toContain('Pooja Go')
+        ->and($html)->toContain('[Legal Entity Name]')
+        ->and($html)->toContain('14 December 2026');
+})->with('legal pages');

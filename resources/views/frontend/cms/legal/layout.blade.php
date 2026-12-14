@@ -9,7 +9,7 @@
 --}}
 
 @php
-    $legalConfig = config('legal');
+    $legalConfig = \App\Support\LegalDetails::all();
     $legalUpdated = \Illuminate\Support\Carbon::parse($legalConfig['last_updated']);
     $legalUrl = route($legal['route']);
 

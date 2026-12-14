@@ -1,7 +1,7 @@
 @extends('frontend.cms.legal.layout')
 
 @php
-    $c = config('legal');
+    $c = \App\Support\LegalDetails::all();
 
     $legal = [
         'route' => 'privacy',
