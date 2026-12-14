@@ -1,1739 +1,192 @@
-@extends('layouts.app')
-
-@section('title', $cmsPage?->title ? $cmsPage->title . ' | Pooja Go' : 'Privacy Policy | Pooja Go')
-
-@section(
-    'meta_description',
-    $cmsPage?->excerpt ?: 'Read the Pooja Go Privacy Policy and learn how privacy information is presented and managed.'
-)
-
-@section('content')
+@extends('frontend.cms.legal.layout')
 
 @php
+    $c = config('legal');
 
-    /*
-    |--------------------------------------------------------------------------
-    | PRIVACY POLICY CONTENT
-    |--------------------------------------------------------------------------
-    | IMPORTANT:
-    | The project documents confirm that Privacy Policy is a required
-    | frontend CMS page, but they do NOT provide the approved legal text.
-    |
-    | Therefore this screen contains the UI structure only.
-    | The final legal content should be entered/managed through CMS.
-    |--------------------------------------------------------------------------
-    */
-
-    $lastUpdated = data_get($cmsPage?->metadata, 'last_updated', 'To be updated by Pooja Go');
-
-
-    $sections = [
-
-        [
-            'id' => 'introduction',
-            'number' => '01',
-            'title' => 'Introduction'
+    $legal = [
+        'route' => 'privacy',
+        'title' => 'Privacy Policy',
+        'seo_title' => 'Privacy Policy | Pooja Go – How We Protect Your Data',
+        'description' => 'How Pooja Go collects, uses, shares and protects your personal data, and your rights under India\'s Digital Personal Data Protection Act, 2023.',
+        'eyebrow' => 'Your privacy',
+        'summary' => 'Your devotion is personal, and so is your data. This policy explains what we collect, why we need it, who we share it with and how you stay in control, in line with Indian data protection law.',
+        'read_time' => 11,
+        'glance_intro' => 'What matters most about your data:',
+        'highlights' => [
+            ['bi-bag-x', 'We never sell your data', 'Your details are used only to provide and improve our services, never sold or rented.'],
+            ['bi-people', 'Shared only to serve you', 'Priests, couriers and our payment partner get only what they need for your booking or order.'],
+            ['bi-credit-card-2-front', 'No card details stored', 'Payments are handled by Cashfree Payments. We never see your full card number, CVV or UPI PIN.'],
+            ['bi-person-gear', 'You stay in control', 'Ask to see, correct or delete your data, or withdraw consent, at any time.'],
         ],
-
-        [
-            'id' => 'information',
-            'number' => '02',
-            'title' => 'Information We Collect'
+        'sections' => [
+            'scope' => 'Who we are and what this covers',
+            'collect' => 'Personal data we collect',
+            'use' => 'How we use your data',
+            'consent' => 'Consent and legal basis',
+            'sharing' => 'Who we share it with',
+            'payments' => 'Payments',
+            'cookies' => 'Cookies and similar technologies',
+            'retention' => 'How long we keep your data',
+            'security' => 'How we protect your data',
+            'rights' => 'Your rights and choices',
+            'children' => 'Children',
+            'transfers' => 'Where your data is processed',
+            'links' => 'Third-party links',
+            'grievance' => 'Grievance Officer',
+            'changes' => 'Changes to this policy',
         ],
-
-        [
-            'id' => 'usage',
-            'number' => '03',
-            'title' => 'How Information Is Used'
-        ],
-
-        [
-            'id' => 'services',
-            'number' => '04',
-            'title' => 'Information Related to Services'
-        ],
-
-        [
-            'id' => 'payments',
-            'number' => '05',
-            'title' => 'Payments and Transactions'
-        ],
-
-        [
-            'id' => 'communications',
-            'number' => '06',
-            'title' => 'Communications'
-        ],
-
-        [
-            'id' => 'security',
-            'number' => '07',
-            'title' => 'Data Security'
-        ],
-
-        [
-            'id' => 'retention',
-            'number' => '08',
-            'title' => 'Data Retention'
-        ],
-
-        [
-            'id' => 'rights',
-            'number' => '09',
-            'title' => 'Your Privacy Choices'
-        ],
-
-        [
-            'id' => 'cookies',
-            'number' => '10',
-            'title' => 'Cookies and Similar Technologies'
-        ],
-
-        [
-            'id' => 'third-party',
-            'number' => '11',
-            'title' => 'Third-Party Services'
-        ],
-
-        [
-            'id' => 'children',
-            'number' => '12',
-            'title' => 'Children and Privacy'
-        ],
-
-        [
-            'id' => 'changes',
-            'number' => '13',
-            'title' => 'Changes to This Policy'
-        ],
-
-        [
-            'id' => 'contact',
-            'number' => '14',
-            'title' => 'Contact Us'
-        ]
-
     ];
-
+    $s = $legal['sections'];
 @endphp
 
+@section('legal_body')
 
-{{-- ============================================================
-     BREADCRUMB
-============================================================ --}}
+<x-legal.section id="scope" :sections="$s">
+    <p>This Privacy Policy describes how <strong>{{ $c['entity_name'] }}</strong>, registered at {{ $c['registered_address'] }}, which runs {{ $c['brand'] }} ({{ $c['website'] }}) (<strong>"we"</strong>, <strong>"us"</strong>), handles your personal data when you use our website and services.</p>
+    <p>We are the <strong>Data Fiduciary</strong> for your personal data under the Digital Personal Data Protection Act, 2023 (<strong>"DPDP Act"</strong>) and the rules made under it. We also follow the Information Technology Act, 2000 and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.</p>
+    <p>By using {{ $c['brand'] }} you agree to this policy. Please also read our <a href="{{ route('terms') }}">Terms &amp; Conditions</a>.</p>
+</x-legal.section>
 
-<section class="bg-pn-cream border-bottom">
-
-    <div class="container py-3">
-
-        <nav aria-label="breadcrumb">
-
-            <ol class="breadcrumb mb-0">
-
-                <li class="breadcrumb-item">
-
-                    <a
-                        href="{{ route('home') }}"
-                        class="text-pn-primary"
-                    >
-                        Home
-                    </a>
-
-                </li>
-
-
-                <li
-                    class="breadcrumb-item active"
-                    aria-current="page"
-                >
-                    Privacy Policy
-                </li>
-
-            </ol>
-
-        </nav>
-
+<x-legal.section id="collect" :sections="$s">
+    <h3>Information you give us</h3>
+    <ul>
+        <li><strong>Account details:</strong> name, mobile number, email address and password (stored only in encrypted, hashed form).</li>
+        <li><strong>Booking and sankalpa details:</strong> names of the devotee and family members, gotra, nakshatra, rashi, occasion, preferred language, and the date, time and address of the service.</li>
+        <li><strong>Astrology details:</strong> date, time and place of birth, and the questions or concerns you share for a consultation, horoscope, kundli or match-making report.</li>
+        <li><strong>Delivery details:</strong> name, phone number and shipping address for store orders and prasadam.</li>
+        <li><strong>Donation details:</strong> name, contact details, the occasion or dedication you choose, and any message.</li>
+        <li><strong>Communications:</strong> messages, support tickets, feedback, reviews, ratings and photos you send us.</li>
+        <li><strong>Preferences:</strong> wishlist, saved addresses and how you like to be contacted (email, SMS, WhatsApp or notifications).</li>
+    </ul>
+    <h3>Information collected automatically</h3>
+    <ul>
+        <li><strong>Transaction records:</strong> booking, order and donation history, amounts, payment status and transaction references from our payment partner.</li>
+        <li><strong>Technical data:</strong> IP address, browser and device type, pages visited, date and time of access, and security logs.</li>
+        <li><strong>Cookies:</strong> small files that keep you signed in and protect your session (see <a href="#cookies">Cookies</a>).</li>
+    </ul>
+    <div class="lg-note rounded-3 p-3 d-flex gap-2">
+        <i class="bi bi-heart" aria-hidden="true"></i>
+        <span>Religious details such as gotra and nakshatra, and birth details for astrology, are personal to you. We ask for them only to perform the service you book, and treat them with extra care.</span>
     </div>
+</x-legal.section>
 
-</section>
+<x-legal.section id="use" :sections="$s">
+    <p>We use your personal data only for clear, specific purposes:</p>
+    <ul>
+        <li>to create and manage your account and verify your mobile number or email with OTPs;</li>
+        <li>to take, confirm, perform and support your bookings, including sharing sankalpa details with the priest or temple performing the ritual;</li>
+        <li>to prepare astrology consultations and reports;</li>
+        <li>to process and deliver store orders and prasadam;</li>
+        <li>to process payments, refunds and donations, and issue invoices and receipts;</li>
+        <li>to send booking confirmations, reminders, live-stream links, order updates and service messages;</li>
+        <li>to answer your questions, handle complaints and resolve disputes;</li>
+        <li>to keep the Platform secure and prevent fraud and misuse;</li>
+        <li>to understand how the Platform is used so we can improve it;</li>
+        <li>to send offers and festival updates, <strong>only if you have agreed</strong>; you can unsubscribe at any time; and</li>
+        <li>to meet our legal, tax and accounting obligations.</li>
+    </ul>
+</x-legal.section>
 
+<x-legal.section id="consent" :sections="$s">
+    <ul>
+        <li>We process your personal data on the basis of your <strong>consent</strong>, which you give when you create an account, book a service, place an order or donate, and for the "legitimate uses" the DPDP Act allows, such as complying with law or responding to a medical emergency.</li>
+        <li>When you enter details of family members or other people (for example in a sankalpa), you confirm that they know and agree, or that you are their parent or lawful guardian.</li>
+        <li>You can <strong>withdraw your consent</strong> at any time by writing to <span class="text-break">{{ $c['privacy_email'] }}</span> or through your account settings. Withdrawal does not affect processing already done, and we may be unable to provide services that need that data.</li>
+    </ul>
+</x-legal.section>
 
-{{-- ============================================================
-     HERO
-============================================================ --}}
-
-<section class="bg-pn-cream py-5">
-
-    <div class="container">
-
-        <div
-            class="row
-                   justify-content-center
-                   text-center"
-        >
-
-            <div class="col-12 col-lg-9">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    Legal & Privacy
-                </span>
-
-
-                <h1
-                    class="font-serif
-                           display-4
-                           text-pn-brown
-                           mt-2
-                           mb-3"
-                >
-                    Privacy Policy
-                </h1>
-
-
-                <p
-                    class="lead
-                           text-secondary
-                           mb-3"
-                >
-
-                    Your privacy is important to us. This page
-                    provides the Privacy Policy for Pooja Go.
-
-                </p>
-
-
-                <div
-                    class="d-flex
-                           flex-wrap
-                           justify-content-center
-                           align-items-center
-                           gap-2"
-                >
-
-                    <span
-                        class="badge
-                               bg-white
-                               text-pn-primary
-                               border
-                               border-warning-subtle
-                               rounded-pill
-                               px-3
-                               py-2"
-                    >
-
-                        <i
-                            class="bi bi-shield-check me-1"
-                        ></i>
-
-                        Privacy Policy
-
-                    </span>
-
-
-                    <span
-                        class="small
-                               text-secondary"
-                    >
-
-                        Last Updated:
-                        {{ $lastUpdated }}
-
-                    </span>
-
-                </div>
-
-            </div>
-
-        </div>
-
+<x-legal.section id="sharing" :sections="$s">
+    <p>We <strong>never sell or rent</strong> your personal data. We share it only as needed to serve you, under confidentiality obligations:</p>
+    <div class="table-responsive mb-3">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th scope="col">Who</th><th scope="col">What they receive</th><th scope="col">Why</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Priests, astrologers and temples</td><td>Name, phone, service address, date and time, sankalpa or birth details</td><td>To perform your booked service</td></tr>
+                <tr><td>Courier and delivery partners</td><td>Name, phone and delivery address</td><td>To deliver orders and prasadam</td></tr>
+                <tr><td>Cashfree Payments</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
+                <tr><td>Email, SMS and messaging providers</td><td>Name, email or phone number and message</td><td>To send OTPs, confirmations and updates</td></tr>
+                <tr><td>Hosting and IT service providers</td><td>Data stored on our systems</td><td>To run and secure the Platform</td></tr>
+            </tbody>
+        </table>
     </div>
+    <p>We may also disclose data when required by law, a court order or a government authority, to protect the rights, safety or property of our users, partners or {{ $c['brand'] }}, or in connection with a merger or transfer of our business, in which case this policy will continue to apply.</p>
+</x-legal.section>
 
-</section>
+<x-legal.section id="payments" :sections="$s">
+    <p>Online payments are processed by <strong>Cashfree Payments</strong>, a payment aggregator regulated by the Reserve Bank of India and compliant with PCI-DSS. Card numbers, CVV, UPI PIN and net-banking passwords are entered on Cashfree's secure pages and are <strong>never stored by us</strong>. We keep only the transaction reference, amount and status. Cashfree's own privacy policy applies to the data it processes.</p>
+</x-legal.section>
 
+<x-legal.section id="cookies" :sections="$s">
+    <p>We use a small number of cookies that are <strong>essential</strong> for the website to work:</p>
+    <ul>
+        <li><strong>Session cookie</strong> to keep you signed in and remember your cart while you browse;</li>
+        <li><strong>Security (XSRF) cookie</strong> to protect forms against cross-site request forgery; and</li>
+        <li><strong>"Remember me" cookie</strong>, only if you choose to stay signed in.</li>
+    </ul>
+    <p>We do not currently use advertising or third-party tracking cookies. If we add analytics or similar tools in future, we will update this policy and ask for your consent where required. You can block or delete cookies in your browser settings, but signing in and checkout will not work without essential cookies.</p>
+</x-legal.section>
 
-{{-- ============================================================
-     IMPORTANT NOTICE
-============================================================ --}}
+<x-legal.section id="retention" :sections="$s">
+    <p>We keep personal data only as long as needed for the purpose it was collected, or as the law requires:</p>
+    <ul>
+        <li><strong>Account and profile data:</strong> while your account is active. When you ask us to delete your account, we erase or anonymise it unless we must keep it by law.</li>
+        <li><strong>Booking, order, payment, invoice and donation records:</strong> for the period required by tax and accounting laws (generally up to 8 years).</li>
+        <li><strong>Astrology birth details and sankalpa details:</strong> while your account is active, so you can reuse them, or until you ask us to delete them.</li>
+        <li><strong>Security and access logs:</strong> for at least one year, as required by law.</li>
+        <li><strong>Marketing preferences:</strong> until you unsubscribe or withdraw consent.</li>
+    </ul>
+</x-legal.section>
 
-<section class="py-4">
+<x-legal.section id="security" :sections="$s">
+    <p>We use reasonable security practices and procedures to protect your data, including:</p>
+    <ul>
+        <li>encrypted connections (HTTPS) across the website;</li>
+        <li>hashed passwords and OTP verification;</li>
+        <li>access to personal data limited to staff and partners who need it, under confidentiality duties;</li>
+        <li>protection against common web attacks, limits on repeated login attempts, and regular backups.</li>
+    </ul>
+    <p>No system is completely secure. If a personal data breach occurs, we will inform the Data Protection Board of India and affected users as required by law, and take steps to limit the harm.</p>
+</x-legal.section>
 
-    <div class="container">
+<x-legal.section id="rights" :sections="$s">
+    <p>Under the DPDP Act you have the right to:</p>
+    <ul>
+        <li><strong>Access:</strong> get a summary of the personal data we hold about you and how we use it, and the identities of those we have shared it with;</li>
+        <li><strong>Correction and updating:</strong> correct inaccurate or incomplete data and update it; most details can be edited in your account;</li>
+        <li><strong>Erasure:</strong> ask us to delete data that is no longer needed, unless we must keep it by law;</li>
+        <li><strong>Withdraw consent</strong> at any time, as easily as you gave it;</li>
+        <li><strong>Grievance redressal:</strong> complain to our Grievance Officer, and if you are not satisfied, to the Data Protection Board of India; and</li>
+        <li><strong>Nominate</strong> a person to exercise your rights if you die or become unable to do so.</li>
+    </ul>
+    <p>To use any of these rights, write to <span class="text-break">{{ $c['privacy_email'] }}</span> from your registered email or contact us with your registered mobile number. We may verify your identity before acting, and we respond within the time set by law. You can also change your notification preferences in your account at any time. Please give us accurate information and do not file false or frivolous complaints, as the DPDP Act also sets out duties for users.</p>
+</x-legal.section>
 
-        <div
-            class="alert
-                   alert-warning
-                   border-warning-subtle
-                   rounded-4
-                   mb-0"
-            role="alert"
-        >
+<x-legal.section id="children" :sections="$s">
+    <p>{{ $c['brand'] }} is meant for adults. We do not knowingly create accounts for, or collect data directly from, anyone under 18. A parent or guardian may include a child's name and details in a sankalpa or booking; by doing so they consent on the child's behalf. We do not use children's data for tracking, behavioural monitoring or targeted advertising. If you believe a child has given us personal data without consent, contact us and we will delete it.</p>
+</x-legal.section>
 
-            <div
-                class="d-flex
-                       align-items-start
-                       gap-3"
-            >
+<x-legal.section id="transfers" :sections="$s">
+    <p>Your data is mainly stored and processed in India. Some service providers (for example email or cloud services) may process data outside India. Where this happens, we transfer data only to countries not restricted by the Government of India, and require the provider to protect it to the standard described in this policy.</p>
+</x-legal.section>
 
-                <i
-                    class="bi bi-info-circle-fill
-                           text-warning
-                           fs-5
-                           mt-1"
-                ></i>
+<x-legal.section id="links" :sections="$s">
+    <p>The Platform may link to other websites, payment pages, video platforms or social media. Their privacy practices are their own, and we are not responsible for them. Please read their privacy policies before sharing data with them.</p>
+</x-legal.section>
 
-
-                <div>
-
-                    <strong
-                        class="d-block
-                               text-pn-brown
-                               mb-1"
-                    >
-                        Policy Content Pending Final Approval
-                    </strong>
-
-
-                    <p
-                        class="small
-                               text-secondary
-                               mb-0"
-                    >
-
-                        The Privacy Policy legal text is intended to
-                        be maintained through the Pooja Go CMS.
-                        The project documentation defines this page
-                        as a required CMS page but does not contain
-                        the final approved legal wording.
-
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
+<x-legal.section id="grievance" :sections="$s">
+    <p>For any question, request or complaint about your personal data or this policy, please contact our Grievance Officer:</p>
+    <div class="lg-note rounded-3 p-3 mb-3">
+        <p class="mb-1"><strong>{{ $c['grievance_officer']['name'] }}</strong>, {{ $c['grievance_officer']['designation'] }}</p>
+        <p class="mb-1">{{ $c['entity_name'] }}, {{ $c['registered_address'] }}</p>
+        <p class="mb-0">Email: {{ $c['grievance_officer']['email'] }} &middot; Phone: {{ $c['grievance_officer']['phone'] }}</p>
     </div>
-
-</section>
-
-
-{{-- ============================================================
-     MAIN CONTENT
-============================================================ --}}
-
-<section class="pb-5">
-
-    <div class="container">
-
-        <div class="row g-4 g-xl-5">
-
-
-            {{-- ==================================================
-                 TABLE OF CONTENTS
-            =================================================== --}}
-
-            <div class="col-12 col-lg-3">
-
-                <div
-                    class="position-sticky"
-                    style="top:100px;"
-                >
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5"
-                    >
-
-                        <div
-                            class="card-body
-                                   p-3"
-                        >
-
-                            <div
-                                class="px-2
-                                       mb-3"
-                            >
-
-                                <span
-                                    class="small
-                                           text-pn-gold
-                                           fw-semibold
-                                           text-uppercase"
-                                >
-                                    On This Page
-                                </span>
-
-
-                                <h2
-                                    class="font-serif
-                                           h5
-                                           text-pn-brown
-                                           mt-1
-                                           mb-0"
-                                >
-                                    Privacy Policy
-                                </h2>
-
-                            </div>
-
-
-                            <nav
-                                id="privacyNavigation"
-                                class="vstack
-                                       gap-1"
-                                aria-label="Privacy Policy sections"
-                            >
-
-                                @foreach(
-                                    $sections as $index => $section
-                                )
-
-                                    <a
-                                        href="#{{ $section['id'] }}"
-                                        class="privacy-nav-link
-                                               d-flex
-                                               align-items-center
-                                               gap-2
-                                               text-decoration-none
-                                               rounded-3
-                                               px-3
-                                               py-2"
-                                    >
-
-                                        <span
-                                            class="small
-                                                   text-pn-gold
-                                                   fw-semibold"
-                                        >
-
-                                            {{ $section['number'] }}
-
-                                        </span>
-
-
-                                        <span
-                                            class="small
-                                                   text-secondary"
-                                        >
-
-                                            {{ $section['title'] }}
-
-                                        </span>
-
-                                    </a>
-
-                                @endforeach
-
-                            </nav>
-
-                        </div>
-
-                    </div>
-
-
-                    {{-- Contact Card --}}
-
-                    <div
-                        class="bg-pn-cream
-                               rounded-5
-                               p-4
-                               mt-4"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-white
-                                   text-pn-primary
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center
-                                   mb-3"
-                            style="width:52px;height:52px;"
-                        >
-
-                            <i
-                                class="bi bi-envelope
-                                       fs-5"
-                            ></i>
-
-                        </div>
-
-
-                        <h3
-                            class="font-serif
-                                   h5
-                                   text-pn-brown"
-                        >
-                            Privacy Questions?
-                        </h3>
-
-
-                        <p
-                            class="small
-                                   text-secondary"
-                        >
-
-                            Contact the Pooja Go support team
-                            for privacy-related assistance.
-
-                        </p>
-
-
-                        <a
-                            href="{{ route('support.contact') }}"
-                            class="btn
-                                   btn-pn-outline
-                                   w-100"
-                        >
-
-                            Contact Us
-
-                        </a>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            {{-- ==================================================
-                 POLICY CONTENT
-            =================================================== --}}
-
-            <div class="col-12 col-lg-9">
-
-                <article
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5"
-                >
-
-                    <div
-                        class="card-body
-                               p-4
-                               p-md-5"
-                    >
-
-                        {{-- Introduction --}}
-
-                        <section
-                            id="introduction"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    01
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Introduction
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg"
-                                    >
-
-                                        This section will contain
-                                        the approved introduction to
-                                        the Pooja Go Privacy
-                                        Policy, including the scope
-                                        of the policy and the services
-                                        to which it applies.
-
-                                    </p>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-0"
-                                    >
-
-                                        Final CMS-approved legal
-                                        content to be inserted here.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Information We Collect --}}
-
-                        <section
-                            id="information"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    02
-                                </span>
-
-
-                                <div class="flex-grow-1">
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Information We Collect
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg"
-                                    >
-
-                                        The final Privacy Policy
-                                        should specify the categories
-                                        of information collected by
-                                        Pooja Go and the
-                                        circumstances in which such
-                                        information may be provided.
-
-                                    </p>
-
-
-                                    <div
-                                        class="row
-                                               row-cols-1
-                                               row-cols-md-2
-                                               g-3
-                                               mt-1"
-                                    >
-
-                                        @foreach([
-                                            [
-                                                'icon' => 'bi-person',
-                                                'title' => 'Account Information'
-                                            ],
-                                            [
-                                                'icon' => 'bi-calendar-check',
-                                                'title' => 'Booking Information'
-                                            ],
-                                            [
-                                                'icon' => 'bi-bag',
-                                                'title' => 'Order Information'
-                                            ],
-                                            [
-                                                'icon' => 'bi-chat-dots',
-                                                'title' => 'Support Information'
-                                            ]
-                                        ] as $item)
-
-                                            <div class="col">
-
-                                                <div
-                                                    class="bg-pn-cream
-                                                           rounded-4
-                                                           p-3
-                                                           h-100"
-                                                >
-
-                                                    <i
-                                                        class="bi {{ $item['icon'] }}
-                                                               text-pn-primary
-                                                               fs-5"
-                                                    ></i>
-
-
-                                                    <span
-                                                        class="d-block
-                                                               small
-                                                               fw-semibold
-                                                               text-pn-brown
-                                                               mt-2"
-                                                    >
-
-                                                        {{ $item['title'] }}
-
-                                                    </span>
-
-                                                </div>
-
-                                            </div>
-
-                                        @endforeach
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Usage --}}
-
-                        <section
-                            id="usage"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    03
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        How Information Is Used
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The approved policy will
-                                        describe the permitted purposes
-                                        for which information may be
-                                        used in connection with the
-                                        Pooja Go platform and its
-                                        services.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Services --}}
-
-                        <section
-                            id="services"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    04
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Information Related to Services
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg"
-                                    >
-
-                                        Pooja Go includes multiple
-                                        services such as pooja booking,
-                                        digital pooja, temple services,
-                                        astrology, marketplace,
-                                        donations and customer support.
-                                        The final policy should explain
-                                        the relevant privacy practices
-                                        applicable to those services.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Payments --}}
-
-                        <section
-                            id="payments"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    05
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Payments and Transactions
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final policy should
-                                        describe the privacy aspects
-                                        associated with payments,
-                                        transactions, bookings,
-                                        orders and donations, including
-                                        any applicable third-party
-                                        payment services.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Communications --}}
-
-                        <section
-                            id="communications"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    06
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Communications
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final approved policy
-                                        should explain communications
-                                        associated with account
-                                        activity, bookings, orders,
-                                        support and other platform
-                                        services.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Security --}}
-
-                        <section
-                            id="security"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    07
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Data Security
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final legal policy should
-                                        describe the security measures,
-                                        safeguards and limitations
-                                        applicable to information
-                                        handled by the platform.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Retention --}}
-
-                        <section
-                            id="retention"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    08
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Data Retention
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final Privacy Policy
-                                        should define applicable
-                                        information-retention
-                                        practices and requirements.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Rights --}}
-
-                        <section
-                            id="rights"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    09
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Your Privacy Choices
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The approved policy should
-                                        describe the choices, rights
-                                        and available mechanisms
-                                        applicable to users regarding
-                                        their personal information.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Cookies --}}
-
-                        <section
-                            id="cookies"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    10
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Cookies and Similar Technologies
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final policy should state
-                                        whether and how cookies or
-                                        similar technologies are used,
-                                        together with the applicable
-                                        user choices.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Third Party --}}
-
-                        <section
-                            id="third-party"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    11
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Third-Party Services
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The approved policy should
-                                        identify relevant third-party
-                                        services and explain the
-                                        applicable privacy relationship
-                                        where required.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Children --}}
-
-                        <section
-                            id="children"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    12
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Children and Privacy
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final legal policy should
-                                        define the applicable provisions
-                                        concerning children and privacy.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Changes --}}
-
-                        <section
-                            id="changes"
-                            class="privacy-section
-                                   pb-4
-                                   mb-4
-                                   border-bottom
-                                   border-warning-subtle"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    13
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Changes to This Policy
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-0"
-                                    >
-
-                                        The final approved policy
-                                        should explain how changes
-                                        to the Privacy Policy are
-                                        communicated and recorded.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-
-                        {{-- Contact --}}
-
-                        <section
-                            id="contact"
-                            class="privacy-section"
-                        >
-
-                            <div
-                                class="d-flex
-                                       align-items-start
-                                       gap-3"
-                            >
-
-                                <span
-                                    class="privacy-number
-                                           text-pn-gold
-                                           fw-semibold"
-                                >
-                                    14
-                                </span>
-
-
-                                <div>
-
-                                    <h2
-                                        class="font-serif
-                                               h3
-                                               text-pn-brown
-                                               mb-3"
-                                    >
-                                        Contact Us
-                                    </h2>
-
-
-                                    <p
-                                        class="text-secondary
-                                               lh-lg
-                                               mb-4"
-                                    >
-
-                                        For privacy-related questions,
-                                        the final Privacy Policy should
-                                        provide the approved contact
-                                        details and applicable
-                                        communication process.
-
-                                    </p>
-
-
-                                    <a
-                                        href="{{ route('support.contact') }}"
-                                        class="btn btn-pn"
-                                    >
-
-                                        Contact Pooja Go
-
-                                        <i
-                                            class="bi bi-arrow-right ms-1"
-                                        ></i>
-
-                                    </a>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                    </div>
-
-                </article>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     LEGAL PAGE NAVIGATION
-============================================================ --}}
-
-<section class="bg-pn-cream py-4">
-
-    <div class="container">
-
-        <div
-            class="d-flex
-                   flex-column
-                   flex-md-row
-                   justify-content-between
-                   align-items-md-center
-                   gap-3"
-        >
-
-            <div>
-
-                <small
-                    class="text-secondary"
-                >
-                    Other Legal Pages
-                </small>
-
-            </div>
-
-
-            <div
-                class="d-flex
-                       flex-wrap
-                       gap-2"
-            >
-
-                <a
-                    href="{{ route('terms') }}"
-                    class="btn
-                           btn-sm
-                           btn-pn-outline"
-                >
-
-                    Terms & Conditions
-
-                </a>
-
-
-                <a
-                    href="{{ route('refund') }}"
-                    class="btn
-                           btn-sm
-                           btn-pn-outline"
-                >
-
-                    Refund Policy
-
-                </a>
-
-
-                <a
-                    href="{{ route('shipping') }}"
-                    class="btn
-                           btn-sm
-                           btn-pn-outline"
-                >
-
-                    Shipping Policy
-
-                </a>
-
-
-                <a
-                    href="{{ route('disclaimer') }}"
-                    class="btn
-                           btn-sm
-                           btn-pn-outline"
-                >
-
-                    Disclaimer
-
-                </a>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     PAGE-SPECIFIC STYLE
-============================================================ --}}
-
-@push('styles')
-
-<style>
-
-    .privacy-nav-link {
-        transition:
-            background-color .2s ease,
-            color .2s ease;
-    }
-
-
-    .privacy-nav-link:hover,
-    .privacy-nav-link.active {
-        background-color: #f8f1e4;
-    }
-
-
-    .privacy-nav-link:hover span:last-child,
-    .privacy-nav-link.active span:last-child {
-        color: #8b5e34 !important;
-    }
-
-
-    .privacy-section {
-        scroll-margin-top: 110px;
-    }
-
-
-    .privacy-number {
-        min-width: 32px;
-        padding-top: 3px;
-    }
-
-
-    @media (max-width: 991.98px) {
-
-        .privacy-section {
-            scroll-margin-top: 90px;
-        }
-
-    }
-
-</style>
-
-@endpush
-
-
-{{-- ============================================================
-     PAGE SCRIPT
-============================================================ --}}
-
-@push('scripts')
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const navLinks =
-        document.querySelectorAll(
-            '.privacy-nav-link'
-        );
-
-
-    const sections =
-        document.querySelectorAll(
-            '.privacy-section'
-        );
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Highlight Current Section
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-        'IntersectionObserver'
-        in window
-    ) {
-
-        const observer =
-            new IntersectionObserver(
-                function (entries) {
-
-                    entries.forEach(
-                        function (entry) {
-
-                            if (
-                                entry.isIntersecting
-                            ) {
-
-                                navLinks.forEach(
-                                    function (link) {
-
-                                        link.classList.toggle(
-                                            'active',
-                                            link.getAttribute(
-                                                'href'
-                                            ) ===
-                                            '#' +
-                                            entry.target.id
-                                        );
-
-                                    }
-                                );
-
-                            }
-
-                        }
-                    );
-
-                },
-                {
-                    rootMargin:
-                        '-100px 0px -65% 0px'
-                }
-            );
-
-
-        sections.forEach(
-            function (section) {
-
-                observer.observe(
-                    section
-                );
-
-            }
-        );
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Smooth Scroll
-    |--------------------------------------------------------------------------
-    */
-
-    navLinks.forEach(
-        function (link) {
-
-            link.addEventListener(
-                'click',
-                function (event) {
-
-                    const targetId =
-                        this.getAttribute(
-                            'href'
-                        );
-
-
-                    const target =
-                        document.querySelector(
-                            targetId
-                        );
-
-
-                    if (!target) {
-
-                        return;
-
-                    }
-
-
-                    event.preventDefault();
-
-
-                    target.scrollIntoView({
-
-                        behavior: 'smooth',
-
-                        block: 'start'
-
-                    });
-
-
-                    history.replaceState(
-                        null,
-                        '',
-                        targetId
-                    );
-
-                }
-            );
-
-        }
-    );
-
-});
-</script>
-
-@endpush
+    <p>We acknowledge complaints within 24 hours and aim to resolve them within 15 days. If you are not satisfied with our response, you may approach the Data Protection Board of India.</p>
+</x-legal.section>
+
+<x-legal.section id="changes" :sections="$s">
+    <p>We may update this policy when our services or the law change. The "Last updated" date at the top shows the latest version. If a change significantly affects how we use your data, we will notify you on the Platform or by email and, where required, ask for your consent again.</p>
+</x-legal.section>
 
 @endsection

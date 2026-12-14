@@ -1737,8 +1737,8 @@
                                 for="bookingTerms"
                             >
 
-                                I agree to the applicable consultation,
-                                payment and cancellation terms.
+                                I agree to the applicable consultation, payment and
+                                <a href="{{ route('refund') }}#astrology" target="_blank" rel="noopener">cancellation terms</a>.
 
                                 <span class="text-danger">*</span>
 

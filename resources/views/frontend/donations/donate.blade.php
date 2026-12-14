@@ -226,7 +226,7 @@
                         <div class="form-check mb-0">
                             <input class="form-check-input" type="checkbox" id="donationConsent" name="consent" value="1" required>
                             <label class="form-check-label small" for="donationConsent">
-                                I confirm that the information above is correct and I agree to proceed with this donation.
+                                I confirm that the information above is correct and I agree to proceed with this donation under the <a href="{{ route('terms') }}" target="_blank" rel="noopener">Terms</a> and <a href="{{ route('refund') }}#donations" target="_blank" rel="noopener">Refund Policy</a>.
                                 <span class="text-danger">*</span>
                             </label>
                             <div class="invalid-feedback">Please confirm to continue.</div>

@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+
+uses(DatabaseTransactions::class);
+
+dataset('legal pages', [
+    'terms' => ['terms', 'Terms &amp; Conditions'],
+    'privacy' => ['privacy', 'Privacy Policy'],
+    'refund' => ['refund', 'Cancellation &amp; Refund Policy'],
+    'shipping' => ['shipping', 'Shipping Policy'],
+    'disclaimer' => ['disclaimer', 'Disclaimer'],
+]);
+
+it('renders the policy page with SEO tags and one h1', function (string $route, string $title) {
+    $html = $this->get(route($route))->assertOk()->getContent();
+
+    expect(substr_count($html, '<h1'))->toBe(1)
+        ->and($html)->toContain($title)
+        ->and($html)->toContain('<link rel="canonical" href="' . route($route) . '">')
+        ->and($html)->toContain('"@type":"BreadcrumbList"')
+        ->and($html)->toContain('id="lgToc"')
+        ->and($html)->not->toContain('style="');
+})->with('legal pages');
+
+it('links all five policies to each other', function () {
+    $html = $this->get(route('privacy'))->assertOk()->getContent();
+
+    foreach (['terms', 'refund', 'shipping', 'disclaimer'] as $name) {
+        expect($html)->toContain(route($name));
+    }
+});

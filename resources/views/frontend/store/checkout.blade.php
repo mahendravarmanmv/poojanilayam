@@ -196,7 +196,7 @@
                     @elseif (! $selectedServiceable)
                         <p class="small text-danger text-center mt-2 mb-0">{{ $serviceability['message'] ?? 'Choose an address we deliver to.' }}</p>
                     @endif
-                    <p class="small st-muted text-center mt-3 mb-0">By placing your order you agree to our <a href="{{ route('refund') }}" class="st-text-maroon">refund policy</a>.</p>
+                    <p class="small st-muted text-center mt-3 mb-0">By placing your order you agree to our <a href="{{ route('terms') }}" class="st-text-maroon" target="_blank" rel="noopener">terms</a>, <a href="{{ route('privacy') }}" class="st-text-maroon" target="_blank" rel="noopener">privacy policy</a> and <a href="{{ route('refund') }}" class="st-text-maroon" target="_blank" rel="noopener">refund policy</a>.</p>
                 </aside>
             </div>
         </div>

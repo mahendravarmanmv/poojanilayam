@@ -83,6 +83,7 @@
             Create Account <i class="bi bi-arrow-right ms-1"></i>
         </button>
         <p class="small text-secondary text-center mt-3 mb-0">We'll send a one-time code to verify your email or mobile.</p>
+        <p class="small text-secondary text-center mt-2 mb-0">By creating an account you agree to our <a href="{{ route('terms') }}" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </form>
 @endsection
 

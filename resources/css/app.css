@@ -19,3 +19,4 @@
 @import "./priest-profile.css"; /* priest profile, Book Priest and confirmation pages */
 @import "./footer.css";     /* site footer */
 @import "./auth.css";       /* login, register, password reset, OTP */
+@import "./legal.css";      /* Terms, Privacy, Refund, Shipping and Disclaimer pages */
