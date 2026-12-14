@@ -108,6 +108,33 @@
                 </div>
             </section>
 
+            {{-- ============================ CANCELLATION ============================ --}}
+            @if ($cancellation)
+                @php [$refundLabel, $refundTone] = $cancellation->refundLabel(); @endphp
+                <section class="ac-card ac-card-cancelled rounded-4 p-3 p-md-4 mb-4" aria-labelledby="acCancelledTitle">
+                    <p class="ac-kicker text-uppercase fw-semibold mb-1">Cancellation</p>
+                    <h2 id="acCancelledTitle" class="font-serif ac-h2 mb-3">Booking cancelled</h2>
+                    <dl class="mb-0 small">
+                        <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Cancelled on</dt><dd class="mb-0 fw-semibold text-end">{{ $cancellation->cancelled_at?->timezone(\App\Services\Account\CustomerAccount::TZ)->format('j M Y, g:i A') }} IST</dd></div>
+                        <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Amount paid</dt><dd class="mb-0 ac-num">₹{{ number_format((float) $cancellation->paid_amount, 2) }}</dd></div>
+                        <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Refund ({{ $cancellation->refund_percent }}%)</dt><dd class="mb-0 ac-num fw-semibold">₹{{ number_format((float) $cancellation->refund_amount, 2) }}</dd></div>
+                        <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Refund status</dt><dd class="mb-0"><x-account.badge :tone="$refundTone" :label="$refundLabel" /></dd></div>
+                        @if ($cancellation->refund_reference)
+                            <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Refund reference</dt><dd class="mb-0 fw-semibold text-break text-end">{{ $cancellation->refund_reference }}</dd></div>
+                        @endif
+                        @if ($cancellation->refund_processed_at)
+                            <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Refunded on</dt><dd class="mb-0 fw-semibold">{{ $cancellation->refund_processed_at->timezone(\App\Services\Account\CustomerAccount::TZ)->format('j M Y') }}</dd></div>
+                        @endif
+                        @if ($cancellation->reason)
+                            <div class="mt-2"><dt class="fw-normal ac-muted">Your reason</dt><dd class="mb-0">{{ $cancellation->reason }}</dd></div>
+                        @endif
+                    </dl>
+                    @if ($cancellation->refund_status === \App\Models\CustomerBookingCancellation::REFUND_PENDING)
+                        <p class="small ac-muted mt-3 mb-0">We issue approved refunds to your original payment method within 2 working days. Your bank usually credits it 5 to 7 working days after that.</p>
+                    @endif
+                </section>
+            @endif
+
             {{-- ============================ ACTIONS ============================ --}}
             <section class="ac-card rounded-4 p-3 p-md-4 ac-no-print" aria-label="Actions">
                 <div class="d-grid gap-2">
@@ -121,10 +148,63 @@
                         <a href="{{ $priestUrl }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-person-heart me-1" aria-hidden="true"></i>View priest profile</a>
                     @endif
                     <a href="{{ $booking['again_url'] }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Book again</a>
-                    <a href="{{ route('support.contact') }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-headset me-1" aria-hidden="true"></i>Need help or want to cancel?</a>
+                    @if ($cancelQuote && $cancelQuote['allowed'])
+                        <button type="button" class="btn ac-btn-cancel rounded-pill" data-bs-toggle="modal" data-bs-target="#acCancelModal"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel booking</button>
+                    @endif
+                    <a href="{{ route('support.contact') }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-headset me-1" aria-hidden="true"></i>Need help?</a>
                 </div>
-                <p class="small ac-muted mt-3 mb-0">Cancellations and reschedules follow our <a href="{{ route('refund') }}" class="ac-link">cancellation &amp; refund policy</a>. Please quote booking ID <strong>{{ $booking['reference'] }}</strong>.</p>
+                @error('cancel')
+                    <div class="alert alert-danger small rounded-3 mt-3 mb-0" role="alert">{{ $message }}</div>
+                @enderror
+                @if ($cancelQuote && ! $cancelQuote['allowed'] && $booking['bucket'] === 'upcoming')
+                    <p class="small ac-muted mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ $cancelQuote['blocked_reason'] }}</p>
+                @endif
+                <p class="small ac-muted mt-3 mb-0">Cancellations and reschedules follow our <a href="{{ $cancelRulesUrl }}" class="ac-link">cancellation &amp; refund policy</a>. Please quote booking ID <strong>{{ $booking['reference'] }}</strong>.</p>
             </section>
         </div>
     </div>
+
+    {{-- ============================ CANCEL MODAL ============================ --}}
+    @if ($cancelQuote && $cancelQuote['allowed'])
+        <div class="modal fade" id="acCancelModal" tabindex="-1" aria-labelledby="acCancelModalTitle" aria-hidden="true" @if ($errors->hasAny(['reason', 'confirm'])) data-ac-open-modal @endif>
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <form method="POST" action="{{ route('dashboard.bookings.cancel', ['type' => $booking['type'], 'reference' => $booking['reference']]) }}" class="modal-content ac-modal rounded-4 border-0">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <div>
+                            <p class="ac-kicker text-uppercase fw-semibold mb-1">Cancel booking</p>
+                            <h2 class="modal-title font-serif ac-h2" id="acCancelModalTitle">{{ $booking['title'] }}</h2>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small ac-muted mb-3">{{ $booking['date_label'] }}{{ $booking['time_label'] ? ' · ' . $booking['time_label'] : '' }}@if ($cancelQuote['hours'] !== null) · starts in {{ $cancelQuote['hours'] >= 48 ? floor($cancelQuote['hours'] / 24) . ' days' : floor($cancelQuote['hours']) . ' hours' }}@endif</p>
+
+                        <div class="ac-card-cream rounded-3 p-3 mb-3">
+                            <dl class="mb-0 small">
+                                <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">You paid</dt><dd class="mb-0 ac-num">₹{{ number_format($cancelQuote['paid'], 2) }}</dd></div>
+                                <div class="d-flex justify-content-between gap-3 mb-2"><dt class="fw-normal ac-muted">Refund under the policy</dt><dd class="mb-0 ac-num">{{ $cancelQuote['percent'] }}%</dd></div>
+                                <div class="d-flex justify-content-between gap-3 border-top ac-sep pt-2"><dt class="ac-total font-serif fs-5">You get back</dt><dd class="mb-0 ac-total font-serif fs-5 ac-num">₹{{ number_format($cancelQuote['refund'], 2) }}</dd></div>
+                            </dl>
+                        </div>
+                        <p @class(['small mb-3', 'text-danger' => $cancelQuote['paid'] > 0 && $cancelQuote['refund'] <= 0, 'ac-muted' => ! ($cancelQuote['paid'] > 0 && $cancelQuote['refund'] <= 0)])><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ $cancelQuote['rule_text'] }} <a href="{{ $cancelRulesUrl }}" class="ac-link" target="_blank" rel="noopener">Read the policy</a></p>
+
+                        <label for="acCancelReason" class="form-label small fw-semibold">Reason <span class="ac-muted fw-normal">(optional)</span></label>
+                        <textarea id="acCancelReason" name="reason" rows="3" maxlength="500" class="form-control ac-input @error('reason') is-invalid @enderror" placeholder="Tell us why, so we can do better">{{ old('reason') }}</textarea>
+                        @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+
+                        <div class="form-check mt-3">
+                            <input class="form-check-input @error('confirm') is-invalid @enderror" type="checkbox" value="1" id="acCancelConfirm" name="confirm" required>
+                            <label class="form-check-label small" for="acCancelConfirm">I understand this booking will be cancelled{{ $cancelQuote['refund'] > 0 ? ' and ₹' . number_format($cancelQuote['refund'], 2) . ' refunded' : '' }}. This cannot be undone.</label>
+                            @error('confirm')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 flex-nowrap">
+                        <button type="button" class="btn ac-btn-outline rounded-pill flex-fill" data-bs-dismiss="modal">Keep booking</button>
+                        <button type="submit" class="btn ac-btn-cancel rounded-pill flex-fill">Cancel booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endsection

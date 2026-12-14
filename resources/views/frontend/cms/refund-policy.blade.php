@@ -40,6 +40,7 @@
 <x-legal.section id="how" :sections="$s">
     <p>You can request a cancellation, reschedule, return or refund by:</p>
     <ul>
+        <li>cancelling a pooja, priest or astrology booking yourself from <strong>My Bookings</strong> in your account: you see the refund you will get before you confirm; or</li>
         <li>writing to us through the <a href="{{ route('support.contact') }}">Contact Us</a> page, or raising a ticket from your account; or</li>
         <li>calling or emailing our support team using the details at the bottom of this page.</li>
     </ul>

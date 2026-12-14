@@ -46,6 +46,16 @@ Route::prefix('dashboard')
         Route::get('/wishlist', [CustomerWishlistController::class, 'index'])
             ->name('wishlist');
 
+        Route::delete('/wishlist/{kind}/{id}', [CustomerWishlistController::class, 'remove'])
+            ->whereIn('kind', ['products', 'poojas', 'priests'])
+            ->whereNumber('id')
+            ->name('wishlist.remove');
+
+        Route::post('/wishlist/products/{product}/cart', [CustomerWishlistController::class, 'moveToCart'])
+            ->whereNumber('product')
+            ->middleware('throttle:30,1,wishlist-cart')
+            ->name('wishlist.cart');
+
         // These dashboard pages remain UI-only until their respective data modules are implemented.
         Route::view('/reviews', 'frontend.dashboard.reviews')
             ->name('reviews');

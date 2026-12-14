@@ -141,5 +141,22 @@
             @endforeach
         </div>
     @endif
+
+    {{-- Shared "are you sure?" dialog for forms marked data-ac-confirm --}}
+    <div class="modal fade" id="acConfirmModal" tabindex="-1" aria-labelledby="acConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content ac-modal rounded-4 border-0 text-center p-2">
+                <div class="modal-body pt-4">
+                    <span class="ac-empty-icon ac-confirm-icon d-inline-flex align-items-center justify-content-center rounded-circle mb-3" aria-hidden="true"><i class="bi bi-question-lg"></i></span>
+                    <h2 class="font-serif ac-h2 mb-2" id="acConfirmTitle">Are you sure?</h2>
+                    <p class="ac-muted small mb-0" data-ac-confirm-text></p>
+                </div>
+                <div class="modal-footer border-0 pt-0 flex-nowrap">
+                    <button type="button" class="btn ac-btn-outline rounded-pill flex-fill" data-bs-dismiss="modal">No, keep it</button>
+                    <button type="button" class="btn ac-btn-cancel rounded-pill flex-fill" data-ac-confirm-ok>Yes, continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection

@@ -14,23 +14,29 @@ class FamilyMemberController extends Controller
 {
     public function index(Request $request): View
     {
-        $customerProfile = $this->customerProfile($request);
+        $customerProfile = $request->user()->customerProfile;
 
-        return view('frontend.dashboard.family-members.index', [
-            'user' => $request->user(),
-            'customerProfile' => $customerProfile,
-            'familyMembers' => $customerProfile->familyMembers()
-                ->with('relation')
-                ->where('is_active', true)
-                ->latest('id')
-                ->get(),
+        return view('frontend.account.family.index', [
+            'needsProfile' => ! $customerProfile instanceof CustomerProfile,
+            'familyMembers' => $customerProfile instanceof CustomerProfile
+                ? $customerProfile->familyMembers()
+                    ->with('relation')
+                    ->where('is_active', true)
+                    ->orderBy('first_name')
+                    ->get()
+                : collect(),
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
-        return view('frontend.dashboard.family-members.create', [
-            'user' => $request->user(),
+        if (! $request->user()->customerProfile instanceof CustomerProfile) {
+            return redirect()->route('dashboard.profile.edit')
+                ->with('error', 'Please complete your profile first, then add your family members.');
+        }
+
+        return view('frontend.account.family.form', [
+            'familyMember' => new FamilyMember(),
             'relations' => FamilyMemberRelation::where('is_active', true)
                 ->orderBy('name')
                 ->get(),
@@ -68,7 +74,7 @@ class FamilyMemberController extends Controller
     {
         $this->authorizeFamilyMember($request, $familyMember);
 
-        return view('frontend.dashboard.family-members.edit', [
+        return view('frontend.account.family.form', [
             'user' => $request->user(),
             'familyMember' => $familyMember,
             'relations' => FamilyMemberRelation::where('is_active', true)
@@ -140,11 +146,11 @@ class FamilyMemberController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
-            'gender' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', 'string', 'in:male,female,other'],
             'gotram' => ['nullable', 'string', 'max:150'],
             'nakshatra' => ['nullable', 'string', 'max:100'],
             'rashi' => ['nullable', 'string', 'max:100'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

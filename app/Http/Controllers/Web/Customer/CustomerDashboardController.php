@@ -216,407 +216,109 @@ class CustomerDashboardController extends Controller
             ->with('success', 'Profile updated successfully.');
     }
 
+    // ------------------------------------------------------------------
+    // Address book
+    // ------------------------------------------------------------------
+
+    private const ADDRESS_TYPES = ['home' => 'Home', 'office' => 'Office', 'other' => 'Other'];
+
     public function addresses(Request $request): View
     {
-        $user = $request->user();
-
-        return view('frontend.dashboard.address-book', [
-            'user' => $user,
-            'addresses' => $user->addresses()
-                ->with(['city', 'state', 'country'])
+        return view('frontend.account.addresses.index', [
+            'addresses' => $request->user()->addresses()
+                ->with(['city:id,name', 'state:id,name', 'country:id,name'])
                 ->orderByDesc('is_default')
                 ->latest('id')
                 ->get(),
+            'addressTypes' => self::ADDRESS_TYPES,
         ]);
     }
 
-	public function createAddress(Request $request): View
-	{
-	return view('frontend.dashboard.add-address', [
-		'user' => $request->user(),
-
-		'countries' => Country::query()
-			->where('is_active', true)
-			->orderBy('name')
-			->get(),
-
-		'states' => State::query()
-			->where('is_active', true)
-			->orderBy('name')
-			->get(),		
-
-		'addressTypes' => [
-			'home' => 'Home',
-			'office' => 'Office',
-			'other' => 'Other',
-		],
-	]);
-	}
-	
-	public function cities(Request $request)
-	{
-	$validated = $request->validate([
-		'state_id' => ['required', 'integer', 'exists:states,id'],
-	]);
-
-	return response()->json(
-		City::query()
-			->where('state_id', $validated['state_id'])
-			->where('is_active', true)
-			->orderBy('name')
-			->get(['id', 'name'])
-	);
-	}
-
-	public function storeAddress(Request $request): RedirectResponse
-	{
-	$validated = $request->validate([
-		'address_type' => ['required', 'string', 'max:30'],
-		'name' => ['required', 'string', 'max:150'],
-		'phone' => ['required', 'string', 'max:20'],
-
-		'address_line_1' => ['required', 'string', 'max:255'],
-		'address_line_2' => ['nullable', 'string', 'max:255'],
-		'landmark' => ['nullable', 'string', 'max:255'],
-
-		'country_id' => [
-			'required',
-			'integer',
-			'exists:countries,id',
-		],
-
-		'state_id' => [
-			'required',
-			'integer',
-			'exists:states,id',
-		],
-
-		'city_id' => [
-			'required',
-			'integer',
-			'exists:cities,id',
-		],
-
-		'postal_code' => [
-			'required',
-			'string',
-			'max:20',
-		],
-
-		'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-		'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-		'is_default' => ['nullable', 'boolean'],
-	]);
-
-	/*
-	|--------------------------------------------------------------------------
-	| Validate Country
-	|--------------------------------------------------------------------------
-	*/
-
-	$country = Country::query()
-		->whereKey($validated['country_id'])
-		->where('is_active', true)
-		->first();
-
-	if (!$country) {
-		return back()
-			->withErrors([
-				'country_id' => 'The selected country is not available.',
-			])
-			->withInput();
-	}
-
-	/*
-	|--------------------------------------------------------------------------
-	| Validate State belongs to Country
-	|--------------------------------------------------------------------------
-	*/
-
-	$state = State::query()
-		->whereKey($validated['state_id'])
-		->where('country_id', $country->id)
-		->where('is_active', true)
-		->first();
-
-	if (!$state) {
-		return back()
-			->withErrors([
-				'state_id' => 'The selected state does not belong to the selected country.',
-			])
-			->withInput();
-	}
-
-	/*
-	|--------------------------------------------------------------------------
-	| Validate City belongs to State
-	|--------------------------------------------------------------------------
-	*/
-
-	$city = City::query()
-		->whereKey($validated['city_id'])
-		->where('state_id', $state->id)
-		->where('is_active', true)
-		->first();
-
-	if (!$city) {
-		return back()
-			->withErrors([
-				'city_id' => 'The selected city does not belong to the selected state.',
-			])
-			->withInput();
-	}
-
-	/*
-	|--------------------------------------------------------------------------
-	| Create Address
-	|--------------------------------------------------------------------------
-	*/
-
-	$user = $request->user();
-
-	DB::transaction(function () use ($user, $validated): void {
-
-		$makeDefault = (bool) ($validated['is_default'] ?? false)
-			|| !$user->addresses()->exists();
-
-		if ($makeDefault) {
-			$user->addresses()->update([
-				'is_default' => false,
-			]);
-		}
-
-		$validated['is_default'] = $makeDefault;
-
-		$user->addresses()->create($validated);
-	});
-
-	return redirect()
-		->route('dashboard.addresses')
-		->with('success', 'Address added successfully.');
-	}
-	
-	public function editAddress(Request $request, Address $address): View {
-    abort_unless(
-        $address->user_id === $request->user()->id,
-        404
-    );
-
-    return view('frontend.dashboard.edit-address', [
-        'user' => $request->user(),
-        'address' => $address,
-
-        'countries' => Country::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get(),
-
-        'states' => State::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get(),
-
-        'cities' => City::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get(),
-
-        'addressTypes' => [
-            'home' => 'Home',
-            'office' => 'Office',
-            'other' => 'Other',
-        ],
-    ]);
-}
-
-	public function updateAddress(
-    Request $request,
-    Address $address
-): RedirectResponse {
-    abort_unless(
-        $address->user_id === $request->user()->id,
-        404
-    );
-
-    $validated = $request->validate([
-        'address_type' => [
-            'required',
-            'string',
-            'max:30',
-        ],
-
-        'name' => [
-            'required',
-            'string',
-            'max:150',
-        ],
-
-        'phone' => [
-            'required',
-            'string',
-            'max:20',
-        ],
-
-        'address_line_1' => [
-            'required',
-            'string',
-            'max:255',
-        ],
-
-        'address_line_2' => [
-            'nullable',
-            'string',
-            'max:255',
-        ],
-
-        'landmark' => [
-            'nullable',
-            'string',
-            'max:255',
-        ],
-
-        'country_id' => [
-            'required',
-            'integer',
-            'exists:countries,id',
-        ],
-
-        'state_id' => [
-            'required',
-            'integer',
-            'exists:states,id',
-        ],
-
-        'city_id' => [
-            'required',
-            'integer',
-            'exists:cities,id',
-        ],
-
-        'postal_code' => [
-            'required',
-            'string',
-            'max:20',
-        ],
-
-        'latitude' => [
-            'nullable',
-            'numeric',
-            'between:-90,90',
-        ],
-
-        'longitude' => [
-            'nullable',
-            'numeric',
-            'between:-180,180',
-        ],
-
-        'is_default' => [
-            'nullable',
-            'boolean',
-        ],
-    ]);
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Country
-    |--------------------------------------------------------------------------
-    */
-
-    $country = Country::query()
-        ->whereKey($validated['country_id'])
-        ->where('is_active', true)
-        ->first();
-
-    if (!$country) {
-        return back()
-            ->withErrors([
-                'country_id' =>
-                    'The selected country is not available.',
-            ])
-            ->withInput();
+    public function createAddress(Request $request): View
+    {
+        return $this->addressForm($request, new Address([
+            'address_type' => 'home',
+            'name' => $request->user()->name,
+            'phone' => $request->user()->mobile,
+            'country_id' => Country::query()->where('is_active', true)->orderBy('name')->value('id'),
+        ]));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validate State belongs to Country
-    |--------------------------------------------------------------------------
-    */
+    /** Active cities of one state, for the address form. */
+    public function cities(Request $request)
+    {
+        $validated = $request->validate([
+            'state_id' => ['required', 'integer', 'exists:states,id'],
+        ]);
 
-    $state = State::query()
-        ->whereKey($validated['state_id'])
-        ->where('country_id', $country->id)
-        ->where('is_active', true)
-        ->first();
-
-    if (!$state) {
-        return back()
-            ->withErrors([
-                'state_id' =>
-                    'The selected state does not belong to the selected country.',
-            ])
-            ->withInput();
+        return response()->json(
+            City::query()
+                ->where('state_id', $validated['state_id'])
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+        );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validate City belongs to State
-    |--------------------------------------------------------------------------
-    */
+    public function storeAddress(Request $request): RedirectResponse
+    {
+        $validated = $request->validate($this->addressRules(), $this->addressMessages());
 
-    $city = City::query()
-        ->whereKey($validated['city_id'])
-        ->where('state_id', $state->id)
-        ->where('is_active', true)
-        ->first();
-
-    if (!$city) {
-        return back()
-            ->withErrors([
-                'city_id' =>
-                    'The selected city does not belong to the selected state.',
-            ])
-            ->withInput();
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Update Address
-    |--------------------------------------------------------------------------
-    */
-
-    DB::transaction(function () use (
-        $request,
-        $address,
-        $validated
-    ): void {
-
-        /*
-        | Keep an existing default address as default unless
-        | another address is explicitly being made default.
-        */
-        $makeDefault =
-            (bool) ($validated['is_default'] ?? false)
-            || $address->is_default;
-
-        if ($makeDefault) {
-            $request->user()
-                ->addresses()
-                ->whereKey('!=', $address->id)
-                ->update([
-                    'is_default' => false,
-                ]);
+        if ($error = $this->addressPlaceError($validated)) {
+            return back()->withErrors($error)->withInput();
         }
 
-        $validated['is_default'] = $makeDefault;
+        $user = $request->user();
 
-        $address->update($validated);
-    });
+        DB::transaction(function () use ($user, $validated): void {
+            $makeDefault = (bool) ($validated['is_default'] ?? false) || ! $user->addresses()->exists();
 
-    return redirect()
-        ->route('dashboard.addresses')
-        ->with('success', 'Address updated successfully.');
-}
+            if ($makeDefault) {
+                $user->addresses()->update(['is_default' => false]);
+            }
+
+            $validated['is_default'] = $makeDefault;
+            $user->addresses()->create($validated);
+        });
+
+        return redirect()
+            ->route('dashboard.addresses')
+            ->with('success', 'Address added successfully.');
+    }
+
+    public function editAddress(Request $request, Address $address): View
+    {
+        abort_unless($address->user_id === $request->user()->id, 404);
+
+        return $this->addressForm($request, $address);
+    }
+
+    public function updateAddress(Request $request, Address $address): RedirectResponse
+    {
+        abort_unless($address->user_id === $request->user()->id, 404);
+
+        $validated = $request->validate($this->addressRules(), $this->addressMessages());
+
+        if ($error = $this->addressPlaceError($validated)) {
+            return back()->withErrors($error)->withInput();
+        }
+
+        DB::transaction(function () use ($request, $address, $validated): void {
+            // The default stays the default unless another address is made default.
+            $makeDefault = (bool) ($validated['is_default'] ?? false) || $address->is_default;
+
+            if ($makeDefault) {
+                $request->user()->addresses()->where('id', '!=', $address->id)->update(['is_default' => false]);
+            }
+
+            $validated['is_default'] = $makeDefault;
+            $address->update($validated);
+        });
+
+        return redirect()
+            ->route('dashboard.addresses')
+            ->with('success', 'Address updated successfully.');
+    }
 
     public function destroyAddress(Request $request, Address $address): RedirectResponse
     {
@@ -647,5 +349,74 @@ class CustomerDashboardController extends Controller
             ->route('dashboard.addresses')
             ->with('success', 'Default address updated successfully.');
     }
-	
+
+    private function addressForm(Request $request, Address $address): View
+    {
+        $stateId = (int) old('state_id', $address->state_id);
+
+        return view('frontend.account.addresses.form', [
+            'address' => $address,
+            'addressTypes' => self::ADDRESS_TYPES,
+            'countries' => Country::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'states' => State::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'country_id']),
+            'cities' => $stateId
+                ? City::query()->where('state_id', $stateId)->where('is_active', true)->orderBy('name')->get(['id', 'name'])
+                : collect(),
+            'isDefaultOnly' => ! $request->user()->addresses()->where('id', '!=', $address->id ?? 0)->exists(),
+        ]);
+    }
+
+    private function addressRules(): array
+    {
+        return [
+            'address_type' => ['required', 'string', 'in:' . implode(',', array_keys(self::ADDRESS_TYPES))],
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+            'address_line_1' => ['required', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'landmark' => ['nullable', 'string', 'max:255'],
+            'country_id' => ['required', 'integer', 'exists:countries,id'],
+            'state_id' => ['required', 'integer', 'exists:states,id'],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
+            'postal_code' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9\- ]{3,10}$/'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'is_default' => ['nullable', 'boolean'],
+        ];
+    }
+
+    private function addressMessages(): array
+    {
+        return [
+            'name.required' => 'Please enter the name of the person at this address.',
+            'phone.required' => 'Please enter a contact number.',
+            'phone.regex' => 'Please enter a valid phone number.',
+            'address_line_1.required' => 'Please enter the house number and street.',
+            'state_id.required' => 'Please choose a state.',
+            'city_id.required' => 'Please choose a city.',
+            'postal_code.required' => 'Please enter the pincode.',
+            'postal_code.regex' => 'Please enter a valid pincode.',
+        ];
+    }
+
+    /** The state must be in the country and the city in the state, all active. */
+    private function addressPlaceError(array $validated): ?array
+    {
+        $country = Country::query()->whereKey($validated['country_id'])->where('is_active', true)->first();
+        if (! $country) {
+            return ['country_id' => 'The selected country is not available.'];
+        }
+
+        $state = State::query()->whereKey($validated['state_id'])->where('country_id', $country->id)->where('is_active', true)->first();
+        if (! $state) {
+            return ['state_id' => 'The selected state does not belong to the selected country.'];
+        }
+
+        $city = City::query()->whereKey($validated['city_id'])->where('state_id', $state->id)->where('is_active', true)->exists();
+        if (! $city) {
+            return ['city_id' => 'The selected city does not belong to the selected state.'];
+        }
+
+        return null;
+    }
 }

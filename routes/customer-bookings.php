@@ -14,4 +14,10 @@ Route::middleware('auth')
             ->whereIn('type', ['pooja', 'priest', 'astrology'])
             ->where('reference', '[A-Za-z0-9\-_]{1,64}')
             ->name('bookings.show');
+
+        Route::post('/bookings/{type}/{reference}/cancel', [CustomerBookingController::class, 'cancel'])
+            ->whereIn('type', ['pooja', 'priest', 'astrology'])
+            ->where('reference', '[A-Za-z0-9\-_]{1,64}')
+            ->middleware('throttle:10,1,booking-cancel')
+            ->name('bookings.cancel');
     });

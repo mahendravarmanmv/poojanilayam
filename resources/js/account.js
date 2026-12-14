@@ -110,4 +110,127 @@ if (page) {
             if (note) note.textContent = 'Photo will be removed when you save.';
         });
     }
+
+    // ------------------------------------------------------------------
+    // "Are you sure?" dialog for forms marked data-ac-confirm (remove address,
+    // family member, wishlist item). Without Bootstrap it falls back to confirm().
+    // ------------------------------------------------------------------
+    const confirmModalEl = document.getElementById('acConfirmModal');
+    let pendingForm = null;
+
+    page.querySelectorAll('form[data-ac-confirm]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.acConfirmed === '1') {
+                return;
+            }
+            event.preventDefault();
+            const message = form.dataset.acConfirm || 'Are you sure?';
+            const Modal = window.bootstrap?.Modal;
+
+            if (!confirmModalEl || !Modal) {
+                if (window.confirm(message)) {
+                    form.dataset.acConfirmed = '1';
+                    form.submit();
+                }
+                return;
+            }
+
+            pendingForm = form;
+            confirmModalEl.querySelector('[data-ac-confirm-text]').textContent = message;
+            Modal.getOrCreateInstance(confirmModalEl).show();
+        });
+    });
+
+    confirmModalEl?.querySelector('[data-ac-confirm-ok]')?.addEventListener('click', (event) => {
+        if (!pendingForm) {
+            return;
+        }
+        event.currentTarget.disabled = true;
+        pendingForm.dataset.acConfirmed = '1';
+        pendingForm.submit();
+    });
+
+    confirmModalEl?.addEventListener('hidden.bs.modal', () => {
+        pendingForm = null;
+        confirmModalEl.querySelector('[data-ac-confirm-ok]').disabled = false;
+    });
+
+    // A dialog with form errors opens again after the page reloads.
+    page.querySelectorAll('.modal[data-ac-open-modal]').forEach((modal) => {
+        window.bootstrap?.Modal.getOrCreateInstance(modal).show();
+    });
+
+    // Disable a submit button once pressed, so a booking is not cancelled twice.
+    page.querySelectorAll('.modal form').forEach((form) => {
+        form.addEventListener('submit', () => {
+            form.querySelectorAll('[type="submit"]').forEach((button) => {
+                button.disabled = true;
+            });
+        });
+    });
+
+    // ------------------------------------------------------------------
+    // Address form: states follow the country, cities load for the state.
+    // ------------------------------------------------------------------
+    const addressForm = page.querySelector('[data-ac-address-form]');
+    if (addressForm) {
+        const country = addressForm.querySelector('[data-ac-country]');
+        const state = addressForm.querySelector('[data-ac-state]');
+        const city = addressForm.querySelector('[data-ac-city]');
+        const note = addressForm.querySelector('[data-ac-city-note]');
+
+        const filterStates = () => {
+            const countryId = country?.value;
+            state.querySelectorAll('option[data-country]').forEach((option) => {
+                const match = !countryId || option.dataset.country === countryId;
+                option.hidden = !match;
+                option.disabled = !match;
+            });
+            if (state.selectedOptions[0]?.disabled) {
+                state.value = '';
+            }
+        };
+
+        const setCities = (cities, placeholder) => {
+            city.replaceChildren(new Option(placeholder, ''));
+            cities.forEach((item) => city.add(new Option(item.name, item.id)));
+            city.disabled = cities.length === 0;
+        };
+
+        const loadCities = async () => {
+            note?.classList.add('d-none');
+            if (!state.value) {
+                setCities([], 'Choose a state first');
+                return;
+            }
+            setCities([], 'Loading cities…');
+            try {
+                const url = new URL(addressForm.dataset.citiesUrl, window.location.origin);
+                url.searchParams.set('state_id', state.value);
+                const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+                const cities = await response.json();
+                setCities(cities, cities.length ? 'Choose a city' : 'No cities listed for this state');
+                if (!cities.length && note) {
+                    note.textContent = 'We do not serve this state yet. Please contact support if you need help.';
+                    note.classList.remove('d-none');
+                }
+            } catch {
+                setCities([], 'Could not load cities');
+                if (note) {
+                    note.textContent = 'Could not load cities. Please check your connection and choose the state again.';
+                    note.classList.remove('d-none');
+                }
+            }
+        };
+
+        country?.addEventListener('change', () => {
+            filterStates();
+            loadCities();
+        });
+        state.addEventListener('change', loadCities);
+        filterStates();
+    }
 }

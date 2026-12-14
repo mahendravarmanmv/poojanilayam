@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AstrologyBooking;
 use App\Models\Booking;
 use App\Models\PriestBooking;
+use App\Services\Account\BookingCancellation;
 use App\Services\Account\CustomerAccount;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
@@ -75,16 +77,60 @@ class CustomerBookingController extends Controller
         ]);
     }
 
-    public function show(CustomerAccount $account, string $type, string $reference): View
+    public function show(CustomerAccount $account, BookingCancellation $cancellations, string $type, string $reference): View
     {
         $model = $account->findBooking($type, $reference);
         abort_unless($model, 404);
 
-        return match (true) {
+        $view = match (true) {
             $model instanceof Booking => $this->poojaDetail($account, $model),
             $model instanceof PriestBooking => $this->priestDetail($account, $model),
             $model instanceof AstrologyBooking => $this->astrologyDetail($account, $model),
         };
+
+        $cancellation = BookingCancellation::forBooking($type, $model->id);
+
+        if ($cancellation) {
+            $timeline = $view->getData()['timeline'] ?? [];
+            // Pooja and astrology history already has the "Cancelled" step; priest bookings have no history table.
+            if ($type === 'priest') {
+                $timeline[] = ['label' => 'Cancelled by you', 'at' => $cancellation->cancelled_at, 'note' => $cancellation->refund_amount > 0 ? 'Refund due: ₹' . number_format((float) $cancellation->refund_amount, 2) : null];
+            }
+            if ($cancellation->refund_processed_at) {
+                $timeline[] = ['label' => 'Refund issued', 'at' => $cancellation->refund_processed_at, 'note' => '₹' . number_format((float) $cancellation->refund_amount, 2) . ' to your original payment method'];
+            }
+            $view->with('timeline', $timeline);
+        }
+
+        return $view->with([
+            'cancellation' => $cancellation,
+            'cancelQuote' => $cancellation ? null : $cancellations->quote($type, $model),
+            'cancelRulesUrl' => route('refund'),
+        ]);
+    }
+
+    /** The devotee cancels their own booking; the refund follows the cancellation policy. */
+    public function cancel(Request $request, CustomerAccount $account, BookingCancellation $cancellations, string $type, string $reference): RedirectResponse
+    {
+        $model = $account->findBooking($type, $reference);
+        abort_unless($model, 404);
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+            'confirm' => ['accepted'],
+        ], [
+            'confirm.accepted' => 'Please tick the box to confirm you want to cancel this booking.',
+        ]);
+
+        $record = $cancellations->cancel($request->user(), $type, $model, $validated['reason'] ?? null);
+
+        $message = $record->refund_amount > 0
+            ? 'Your booking is cancelled. A refund of ₹' . number_format((float) $record->refund_amount, 2) . ' will be sent to your original payment method.'
+            : 'Your booking is cancelled.';
+
+        return redirect()
+            ->route('dashboard.bookings.show', ['type' => $type, 'reference' => $reference])
+            ->with('success', $message);
     }
 
     private function poojaDetail(CustomerAccount $account, Booking $booking): View

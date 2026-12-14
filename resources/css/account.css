@@ -256,6 +256,44 @@
 /* ---------- Photo picker ---------- */
 .ac-photo-btn { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); width: 36px; height: 36px; border: 2px solid #fff; }
 
+/* ==================================================================
+   Addresses, family, wishlist, notifications, cancellation
+   ================================================================== */
+.ac-badge-gold { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); font-weight: 600; }
+.ac-btn-cancel { color: #fff; background: #a3261b; border: 0; font-weight: 600; }
+.ac-btn-cancel:hover, .ac-btn-cancel:focus-visible { color: #fff; background: #7c1a12; }
+.ac-btn-danger-soft { color: #a3261b; background: #fff; border: 1px solid #f1c9c4; font-weight: 600; }
+.ac-btn-danger-soft:hover, .ac-btn-danger-soft:focus-visible { color: #fff; background: #a3261b; border-color: #a3261b; }
+.ac-card-cancelled { border-color: #f1c9c4; background: linear-gradient(160deg, #fff6f4 0%, #fff 60%); }
+.ac-modal { box-shadow: 0 30px 60px -30px rgba(46, 7, 4, .7); }
+.ac-confirm-icon { width: 64px; height: 64px; font-size: 1.6rem; }
+
+.ac-address.is-default { border-color: var(--pg-gold-400); box-shadow: 0 0 0 1px var(--pg-gold-400), var(--ac-shadow); }
+.ac-add-tile { min-height: 200px; border: 2px dashed rgba(200, 150, 46, .55); background: rgba(253, 243, 225, .45); transition: background-color .2s ease, border-color .2s ease; }
+.ac-add-tile:hover, .ac-add-tile:focus-visible { border-color: var(--pg-gold-600); background: var(--ac-cream); }
+.ac-choice { color: var(--pg-maroon-800); background: #fff; border: 1px solid var(--ac-line); font-weight: 600; }
+.ac-choice:hover { border-color: var(--pg-gold-400); color: var(--pg-maroon-800); }
+.btn-check:checked + .ac-choice { color: var(--pg-gold-200); background: linear-gradient(120deg, var(--pg-maroon-800), var(--pg-maroon-700)); border-color: transparent; }
+.btn-check:focus-visible + .ac-choice { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .45); }
+
+.ac-member-avatar { width: 54px; height: 54px; font-size: 1.2rem; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pg-gold-400); }
+
+.ac-wish-media { aspect-ratio: 4 / 3; background: var(--ac-cream); overflow: hidden; }
+.ac-wish-media img { transition: transform .5s ease; }
+.ac-wish:hover .ac-wish-media img { transform: scale(1.05); }
+.ac-wish-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.ac-notice { transition: background-color .2s ease; }
+.ac-notice:hover { background: #fffaf2; }
+.ac-notice.is-unread { background: linear-gradient(90deg, rgba(253, 243, 225, .9), #fff 70%); box-shadow: inset 3px 0 0 var(--pg-gold-600); }
+.ac-notice-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+.ac-notice-icon-lg { width: 56px; height: 56px; font-size: 1.4rem; }
+.ac-tone-success { color: #2e7d4f; background: #e6f4ec; }
+.ac-tone-danger { color: #a3261b; background: #fdecea; }
+.ac-tone-info { color: #1f6f8b; background: #e5f3f8; }
+.ac-tone-warning { color: #9a6a12; background: #fdf3e1; }
+.ac-tone-secondary { color: var(--pg-maroon-800); background: var(--ac-cream); }
+
 @media (max-width: 575.98px) {
     .ac-avatar { width: 58px; height: 58px; }
     .ac-avatar-inner { font-size: 1.25rem; }

@@ -11,67 +11,9 @@ use Illuminate\Support\Facades\Hash;
 
 uses(DatabaseTransactions::class);
 
-function accountDonationType(): int
-{
-    return DB::table('donation_types')->insertGetId(['type_code' => 'T' . random_int(1000, 9999), 'name' => 'Annadanam Seva', 'slug' => 'annadanam-seva-' . uniqid(), 'status' => 'active', 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()]);
-}
-
-function accountUser(array $attributes = [], bool $verified = true): User
-{
-    $user = User::create(array_merge([
-        'name' => 'Account Tester',
-        'email' => 'account-' . uniqid() . '@example.test',
-        'mobile' => (string) random_int(6000000000, 9999999999),
-        'password' => 'Secret#12345',
-        'status' => 'active',
-    ], $attributes));
-    $user->forceFill(['email_verified_at' => $verified ? now() : null])->save();
-    CustomerProfile::create(['user_id' => $user->id, 'customer_number' => 'CUST-T-' . $user->id, 'profile_status' => 'complete', 'is_booking_eligible' => true]);
-
-    return $user->fresh();
-}
-
-function accountPriestBooking(array $attributes = []): PriestBooking
-{
-    $service = DB::table('pujari_services')->first();
-
-    $userId = $attributes['user_id'] ?? null;
-    unset($attributes['user_id']);
-
-    $booking = PriestBooking::create(array_merge([
-        'booking_number' => 'PRB-T-' . strtoupper(uniqid()),
-        'pujari_profile_id' => $service->pujari_profile_id,
-        'pujari_service_id' => $service->id,
-        'booking_date' => now('Asia/Kolkata')->addDays(3)->toDateString(),
-        'start_time' => '07:30:00',
-        'end_time' => '08:30:00',
-        'duration_minutes' => 60,
-        'first_name' => 'Ravi',
-        'last_name' => 'Kumar',
-        'email' => 'someone@example.test',
-        'mobile' => '9876543210',
-        'address' => '1 Temple Street',
-        'city' => 'Hyderabad',
-        'state' => 'Telangana',
-        'pincode' => '500001',
-        'service_name' => 'Griha Pravesam',
-        'service_amount' => 2000,
-        'tax_amount' => 0,
-        'total_amount' => 2000,
-        'booking_status' => 'confirmed',
-        'payment_status' => 'paid',
-    ], $attributes));
-
-    if ($userId) {
-        $booking->forceFill(['user_id' => $userId])->save();
-    }
-
-    return $booking;
-}
-
 it('keeps guests out of every account page', function (string $route) {
     $this->get(route($route))->assertRedirect();
-})->with(['dashboard.index', 'dashboard.bookings', 'dashboard.orders', 'dashboard.donations', 'dashboard.profile', 'dashboard.profile.edit', 'dashboard.change-password']);
+})->with(['dashboard.index', 'dashboard.bookings', 'dashboard.orders', 'dashboard.donations', 'dashboard.profile', 'dashboard.profile.edit', 'dashboard.change-password', 'dashboard.addresses', 'dashboard.addresses.add', 'dashboard.wishlist', 'dashboard.notifications', 'dashboard.family-members', 'dashboard.family-members.add']);
 
 it('renders every account page with noindex, no inline styles and no breadcrumbs, empty or not', function (string $route) {
     $user = accountUser();
@@ -83,7 +25,7 @@ it('renders every account page with noindex, no inline styles and no breadcrumbs
         ->toContain('data-ac-page')
         ->not->toContain('style="')
         ->not->toContain('breadcrumb');
-})->with(['dashboard.index', 'dashboard.bookings', 'dashboard.orders', 'dashboard.donations', 'dashboard.profile', 'dashboard.profile.edit', 'dashboard.change-password']);
+})->with(['dashboard.index', 'dashboard.bookings', 'dashboard.orders', 'dashboard.donations', 'dashboard.profile', 'dashboard.profile.edit', 'dashboard.change-password', 'dashboard.addresses', 'dashboard.addresses.add', 'dashboard.wishlist', 'dashboard.notifications', 'dashboard.family-members', 'dashboard.family-members.add']);
 
 it('shows a priest booking made while signed in, and a guest booking made with the verified email', function () {
     $user = accountUser();
@@ -179,4 +121,132 @@ it('changes the password only with the right current password', function () {
         ->assertSessionHas('success');
 
     expect(Hash::check('NewSecret#2026', $user->fresh()->password))->toBeTrue();
+});
+
+/** An active country / state / city for the address tests. */
+function accountPlace(): array
+{
+    $country = DB::table('countries')->insertGetId(['name' => 'Testland', 'iso_code' => 'Q' . chr(random_int(65, 90)), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $state = DB::table('states')->insertGetId(['country_id' => $country, 'name' => 'Test State', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $city = DB::table('cities')->insertGetId(['state_id' => $state, 'name' => 'Test City', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+    return ['country_id' => $country, 'state_id' => $state, 'city_id' => $city];
+}
+
+function accountAddressInput(array $place, array $overrides = []): array
+{
+    return array_merge([
+        'address_type' => 'home',
+        'name' => 'Account Tester',
+        'phone' => '9876543210',
+        'address_line_1' => '12 Temple Street',
+        'postal_code' => '500001',
+    ], $place, $overrides);
+}
+
+it('adds addresses, keeps exactly one default, and protects other devotees\' addresses', function () {
+    $user = accountUser();
+    $place = accountPlace();
+
+    $this->actingAs($user)->post(route('dashboard.addresses.store'), accountAddressInput($place))
+        ->assertRedirect(route('dashboard.addresses'))->assertSessionHas('success');
+    $this->post(route('dashboard.addresses.store'), accountAddressInput($place, ['address_type' => 'office', 'address_line_1' => '5 Office Road']))
+        ->assertRedirect(route('dashboard.addresses'));
+
+    $first = $user->addresses()->where('address_line_1', '12 Temple Street')->firstOrFail();
+    $second = $user->addresses()->where('address_line_1', '5 Office Road')->firstOrFail();
+    expect($first->is_default)->toBeTrue()->and($second->is_default)->toBeFalse();
+
+    // Editing the second address and ticking "default" moves the default to it.
+    $this->put(route('dashboard.addresses.update', $second), accountAddressInput($place, ['address_type' => 'office', 'address_line_1' => '5 Office Road', 'is_default' => '1']))
+        ->assertRedirect(route('dashboard.addresses'));
+    expect($user->addresses()->where('is_default', true)->pluck('id')->all())->toBe([$second->id]);
+
+    $this->get(route('dashboard.addresses'))->assertOk()->assertSee('12 Temple Street')->assertSee('5 Office Road')->assertSee('Default');
+    $this->get(route('dashboard.addresses.edit', $second))->assertOk()->assertSee('Test City');
+
+    $stranger = accountUser();
+    $this->actingAs($stranger)->get(route('dashboard.addresses.edit', $second))->assertNotFound();
+    $this->delete(route('dashboard.addresses.destroy', $second))->assertNotFound();
+});
+
+it('shows inline errors on the address form', function () {
+    $user = accountUser();
+    $place = accountPlace();
+
+    $this->actingAs($user)->followingRedirects()
+        ->from(route('dashboard.addresses.add'))
+        ->post(route('dashboard.addresses.store'), accountAddressInput($place, ['phone' => 'abc', 'postal_code' => '']))
+        ->assertOk()
+        ->assertSee('Please enter a valid phone number.')
+        ->assertSee('Please enter the pincode.')
+        ->assertSee('is-invalid', false);
+});
+
+it('adds, edits and removes family members with relations to choose from', function () {
+    $user = accountUser();
+    $relation = DB::table('family_member_relations')->where('slug', 'mother')->value('id');
+    expect($relation)->not->toBeNull();
+
+    $this->actingAs($user)->get(route('dashboard.family-members.add'))->assertOk()->assertSee('Mother')->assertSee('Nakshatra');
+
+    $this->post(route('dashboard.family-members.store'), ['first_name' => 'Lakshmi', 'last_name' => 'Devi', 'relation_id' => $relation, 'gotram' => 'Bharadwaja', 'nakshatra' => 'Rohini', 'gender' => 'female'])
+        ->assertRedirect(route('dashboard.family-members'));
+
+    $member = $user->customerProfile->familyMembers()->firstOrFail();
+    $this->get(route('dashboard.family-members'))->assertOk()->assertSee('Lakshmi Devi')->assertSee('Bharadwaja')->assertSee('Mother');
+
+    $this->put(route('dashboard.family-members.update', $member), ['first_name' => 'Lakshmi', 'last_name' => 'Devi', 'gotram' => 'Kashyapa'])
+        ->assertRedirect(route('dashboard.family-members'));
+    expect($member->fresh()->gotram)->toBe('Kashyapa');
+
+    $this->actingAs(accountUser())->delete(route('dashboard.family-members.destroy', $member))->assertNotFound();
+    $this->actingAs($user)->delete(route('dashboard.family-members.destroy', $member))->assertRedirect(route('dashboard.family-members'));
+    expect($user->customerProfile->familyMembers()->count())->toBe(0);
+});
+
+it('lists notifications, marks them read, and only links inside the site', function () {
+    $user = accountUser();
+    $make = fn (array $data) => \App\Models\Notification::query()->create(array_merge([
+        'notification_id' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $user->id,
+        'event_type' => 'booking.confirmed',
+        'title' => 'Your pooja is confirmed',
+        'body' => 'See you at the temple.',
+        'status' => 'sent',
+        'is_read' => false,
+    ], $data));
+
+    $inside = $make(['data' => ['url' => '/dashboard/bookings']]);
+    $outside = $make(['title' => 'Suspicious link', 'data' => ['url' => 'https://evil.example/steal']]);
+    $other = $make(['user_id' => accountUser()->id, 'title' => 'Not yours']);
+
+    $this->actingAs($user)->get(route('dashboard.notifications'))->assertOk()->assertSee('Your pooja is confirmed')->assertDontSee('Not yours')->assertSee('Mark all as read');
+    $this->get(route('dashboard.notifications', ['filter' => 'unread']))->assertOk()->assertSee('Suspicious link');
+
+    $this->get(route('dashboard.notifications.show', $inside))->assertOk()->assertSee('href="/dashboard/bookings"', false);
+    expect($inside->fresh()->is_read)->toBeTrue();
+    $this->get(route('dashboard.notifications.show', $outside))->assertOk()->assertDontSee('evil.example');
+    $this->get(route('dashboard.notifications.show', $other))->assertNotFound();
+
+    $this->post(route('dashboard.notifications.read-all'))->assertRedirect(route('dashboard.notifications'));
+    expect(\App\Models\Notification::query()->where('user_id', $user->id)->where('is_read', false)->count())->toBe(0);
+});
+
+it('shows saved poojas and priests in the wishlist and removes them', function () {
+    $user = accountUser();
+    $priest = DB::table('pujari_profiles')->where('is_active', true)->where('verification_status', 'approved')->where('profile_status', '!=', 'incomplete')->first();
+
+    $this->actingAs($user)->get(route('dashboard.wishlist'))->assertOk()->assertSee('Your wishlist is waiting');
+
+    if (! $priest) {
+        return;
+    }
+
+    \App\Models\PriestWishlistItem::query()->create(['user_id' => $user->id, 'pujari_profile_id' => $priest->id]);
+    $this->get(route('dashboard.wishlist'))->assertOk()->assertSee($priest->display_name)->assertSee('Saved priests');
+
+    $this->delete(route('dashboard.wishlist.remove', ['kind' => 'priests', 'id' => $priest->id]))
+        ->assertRedirect(route('dashboard.wishlist'))->assertSessionHas('success');
+    expect(\App\Models\PriestWishlistItem::query()->where('user_id', $user->id)->count())->toBe(0);
 });
