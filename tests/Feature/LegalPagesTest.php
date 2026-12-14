@@ -18,7 +18,8 @@ it('renders the policy page with SEO tags and one h1', function (string $route, 
     expect(substr_count($html, '<h1'))->toBe(1)
         ->and($html)->toContain($title)
         ->and($html)->toContain('<link rel="canonical" href="' . route($route) . '">')
-        ->and($html)->toContain('"@type":"BreadcrumbList"')
+        ->and($html)->not->toContain('BreadcrumbList')
+        ->and($html)->not->toContain('breadcrumb')
         ->and($html)->toContain('id="lgToc"')
         ->and($html)->not->toContain('style="');
 })->with('legal pages');

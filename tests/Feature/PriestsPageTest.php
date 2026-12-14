@@ -268,7 +268,8 @@ it('gives each priest profile its own title, description, canonical, social tags
         ->toContain('<meta property="og:type" content="profile">')
         ->toContain('<meta property="og:url" content="' . $url . '">')
         ->toContain('"@type":"ProfilePage"')
-        ->toContain('"@type":"BreadcrumbList"')
+        ->not->toContain('BreadcrumbList')
+        ->not->toContain('breadcrumb')
         ->not->toContain('Priest Details | Pooja Go');
 
     preg_match('#<script type="application/ld\+json">(.+?)</script>#s', $html, $json);

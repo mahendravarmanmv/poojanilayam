@@ -29,7 +29,8 @@ it('shows the new product page layout with SEO and no share button', function ()
         ->assertSee('Check delivery availability')
         ->assertSeeInOrder(['Product Description', 'Product Information', 'Delivery Information', 'Customer Reviews'])
         ->assertSee('rel="canonical" href="' . route('store.product', $product->slug) . '"', false)
-        ->assertSee('"@type":"BreadcrumbList"', false)
+        ->assertDontSee('breadcrumb', false)
+        ->assertDontSee('BreadcrumbList', false)
         ->assertDontSee('bi-share', false)
         ->assertDontSee('style="', false);
 });
