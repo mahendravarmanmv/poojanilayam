@@ -80,3 +80,18 @@ document.querySelectorAll('form[data-pg-auth-form]').forEach((form) => {
         button.innerHTML = `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>${button.dataset.pgBusyText}`;
     });
 });
+
+// An error shown after the last submit goes away as soon as that field is filled in (typing or browser autofill),
+// so a corrected form never shows "Enter your password." next to a password that is already there.
+document.querySelectorAll('form[data-pg-auth-form]').forEach((form) => {
+    const clear = (field) => {
+        if (field.classList?.contains('is-invalid') && field.value.trim() !== '') {
+            field.classList.remove('is-invalid');
+            field.removeAttribute('aria-describedby');
+        }
+    };
+    form.addEventListener('input', (event) => clear(event.target));
+    form.addEventListener('change', (event) => clear(event.target));
+    // Autofill can fill fields without an input event, so check again on submit.
+    form.addEventListener('submit', () => form.querySelectorAll('.is-invalid').forEach(clear));
+});

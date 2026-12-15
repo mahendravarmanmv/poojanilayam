@@ -458,3 +458,34 @@ iframe {
 .pg-fs-7px { font-size: 7px; }
 .pg-cursor-pointer { cursor: pointer; }
 .pg-shade-bottom { background: linear-gradient(transparent, rgba(35, 20, 12, .9)); }
+
+/* ===== Buttons while loading or disabled (one place for the whole site) =====
+   Bootstrap fades a disabled button to 65% and swaps its text colour, which turns the maroon
+   gradient a muddy pink with grey text. Keep the brand colours instead, with readable text and a gold spinner. */
+.btn.btn-pn:disabled, .btn.btn-pn.disabled,
+.btn.pg-btn-maroon:disabled, .btn.pg-btn-maroon.disabled,
+.btn.st-btn-primary:disabled, .btn.st-btn-primary.disabled,
+.btn.ac-btn:disabled, .btn.ac-btn.disabled {
+    color: #fff;
+    background-color: #4a0d08;
+    background-image: linear-gradient(135deg, #6a160e, #2e0704);
+    border-color: rgba(200, 150, 46, .45);
+    opacity: 1;
+    filter: saturate(.85) brightness(.95);
+    transform: none;
+    box-shadow: none;
+}
+.btn.pg-btn-gold:disabled, .btn.pg-btn-gold.disabled {
+    color: #2e0704;
+    background: linear-gradient(135deg, #f8e3ad, #e9c46a 55%, #c8962e);
+    opacity: 1;
+    filter: saturate(.85);
+    transform: none;
+}
+/* A button showing a spinner is busy, not broken: full strength and a "working" cursor */
+.btn:disabled:has(.spinner-border),
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; pointer-events: auto; }
+.btn-pn .spinner-border,
+.pg-btn-maroon .spinner-border,
+.st-btn-primary .spinner-border,
+.ac-btn .spinner-border { color: #e9c46a; }
