@@ -466,7 +466,7 @@ iframe {
 .btn.pg-btn-maroon:disabled, .btn.pg-btn-maroon.disabled,
 .btn.st-btn-primary:disabled, .btn.st-btn-primary.disabled,
 .btn.ac-btn:disabled, .btn.ac-btn.disabled {
-    color: #fff;
+    color: #f8e3ad; /* light gold text while loading, matches the gold spinner */
     background-color: #4a0d08;
     background-image: linear-gradient(135deg, #6a160e, #2e0704);
     border-color: rgba(200, 150, 46, .45);
