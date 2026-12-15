@@ -99,21 +99,53 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                             <span class="pg-avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold">{{ $headerUserInitial }}</span>
                             <span class="pg-account-name text-truncate">{{ \Illuminate\Support\Str::words($headerUserName, 1, '') }}</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-2 mt-2 pg-dropdown">
-                            <li class="px-3 py-2 small text-secondary">Namaste, <span class="fw-semibold text-dark">{{ $headerUserName }}</span></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.index') }}"><i class="bi bi-grid me-2"></i>Dashboard</a></li>
-                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.bookings') }}"><i class="bi bi-calendar2-check me-2"></i>My Bookings</a></li>
-                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.orders') }}"><i class="bi bi-box-seam me-2"></i>My Orders</a></li>
-                            <li><a class="dropdown-item rounded-3 py-2" href="{{ route('dashboard.profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
+                        <div class="dropdown-menu dropdown-menu-end border-0 rounded-4 p-0 mt-3 overflow-hidden pg-dropdown">
+                            {{-- Greeting card --}}
+                            <div class="pg-dd-head position-relative overflow-hidden d-flex align-items-center gap-3 px-3 py-3">
+                                <i class="bi bi-flower3 pg-dd-mandala position-absolute" aria-hidden="true"></i>
+                                <span class="pg-avatar pg-dd-avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0">{{ $headerUserInitial }}</span>
+                                <span class="min-w-0 position-relative">
+                                    <span class="d-block text-uppercase fw-bold pg-dd-eyebrow">Namaste <span aria-hidden="true">🙏</span></span>
+                                    <span class="d-block fw-semibold text-white text-truncate">{{ $headerUserName }}</span>
+                                    @if(auth()->user()->email)
+                                    <span class="d-block small pg-dd-email text-truncate">{{ auth()->user()->email }}</span>
+                                    @endif
+                                </span>
+                            </div>
+
+                            {{-- Links --}}
+                            <ul class="list-unstyled mb-0 p-2">
+                                @foreach([
+                                    ['route' => 'dashboard.index', 'match' => 'dashboard.index', 'icon' => 'bi-grid-1x2', 'tone' => 'maroon', 'name' => 'Dashboard', 'hint' => 'Your sacred space'],
+                                    ['route' => 'dashboard.bookings', 'match' => 'dashboard.bookings*', 'icon' => 'bi-calendar2-check', 'tone' => 'saffron', 'name' => 'My Bookings', 'hint' => 'Poojas and priest visits'],
+                                    ['route' => 'dashboard.orders', 'match' => 'dashboard.orders*', 'icon' => 'bi-box-seam', 'tone' => 'copper', 'name' => 'My Orders', 'hint' => 'Track store orders'],
+                                    ['route' => 'dashboard.profile', 'match' => 'dashboard.profile*', 'icon' => 'bi-person', 'tone' => 'gold', 'name' => 'Profile', 'hint' => 'Details and preferences'],
+                                ] as $link)
+                                @php $isHere = request()->routeIs($link['match']); @endphp
+                                <li>
+                                    <a class="dropdown-item pg-dd-item pg-tone-{{ $link['tone'] }} d-flex align-items-center gap-3 rounded-3 px-2 py-2 {{ $isHere ? 'active' : '' }}"
+                                        href="{{ route($link['route']) }}" @if($isHere) aria-current="page" @endif>
+                                        <span class="pg-dd-gem rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $link['icon'] }}"></i></span>
+                                        <span class="flex-grow-1 lh-sm">
+                                            <span class="d-block fw-semibold">{{ $link['name'] }}</span>
+                                            <span class="d-block small pg-dd-hint">{{ $link['hint'] }}</span>
+                                        </span>
+                                        <i class="bi bi-chevron-right pg-dd-chevron"></i>
+                                    </a>
+                                </li>
+                                @endforeach
+                            </ul>
+
+                            {{-- Logout --}}
+                            <div class="px-3 pb-3">
                                 <form method="POST" action="{{ route('auth.logout') }}">
                                     @csrf
-                                    <button type="submit" class="dropdown-item rounded-3 py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                    <button type="submit" class="btn pg-dd-logout w-100 rounded-pill d-flex align-items-center justify-content-center gap-2 py-2">
+                                        <i class="bi bi-box-arrow-right"></i> Logout
+                                    </button>
                                 </form>
-                            </li>
-                        </ul>
+                            </div>
+                        </div>
                     </div>
                     @else
                     <a href="{{ route('auth.login') }}" class="btn pg-login-btn border-0 rounded-pill fw-semibold px-4 py-2 position-relative overflow-hidden">
