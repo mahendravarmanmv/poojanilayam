@@ -157,27 +157,127 @@
     background: linear-gradient(120deg, var(--pg-maroon-900), var(--pg-maroon-700));
     border-bottom: 1px solid rgba(233, 196, 106, .45);
 }
-.pg-m-link { background: #fff; transition: transform .2s ease, box-shadow .2s ease; }
-.pg-m-link:hover { transform: translateX(4px); box-shadow: 0 6px 16px -10px rgba(74, 13, 8, .5); }
-.pg-m-icon {
-    width: 42px; height: 42px;
-    color: var(--pg-maroon-700);
-    background: var(--pg-cream);
-    border: 1px solid rgba(200, 150, 46, .35);
-    font-size: 1.1rem;
-}
-.pg-m-chevron { transition: transform .2s ease; }
-.pg-m-link:hover .pg-m-chevron { transform: translateX(3px); }
-.pg-m-link.active {
-    color: #fff;
-    background: linear-gradient(120deg, var(--pg-maroon-800), var(--pg-maroon-700));
-}
-.pg-m-link.active .text-secondary { color: rgba(248, 227, 173, .8) !important; }
-.pg-m-link.active .pg-m-icon { color: var(--pg-maroon-900); background: var(--pg-gold-400); border-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
     .pg-header *, .pg-header *::before, .pg-header *::after { transition: none !important; animation: none !important; }
 }
 
-.pg-offcanvas .offcanvas-body { background: #fdf8ee; }
 .pg-badge { top: -3px; right: -6px; }
+
+/* Mobile menu: Explore tiles */
+.pg-m-rule { height: 1px; background: linear-gradient(90deg, rgba(200, 150, 46, .55), transparent); }
+.pg-offcanvas .offcanvas-body {
+    background:
+        radial-gradient(circle at 100% 0, rgba(233, 196, 106, .18), transparent 45%),
+        radial-gradient(circle at 0 100%, rgba(106, 22, 14, .07), transparent 50%),
+        #fdf8ee;
+}
+
+.pg-tone-maroon  { --tone-a: #8a1f14; --tone-b: #4a0d08; }
+.pg-tone-saffron { --tone-a: #f59e2b; --tone-b: #c2410c; }
+.pg-tone-gold    { --tone-a: #e9c46a; --tone-b: #a8741c; }
+.pg-tone-plum    { --tone-a: #9d3f72; --tone-b: #521638; }
+.pg-tone-copper  { --tone-a: #d0743c; --tone-b: #7c2d12; }
+.pg-tone-rose    { --tone-a: #e2566f; --tone-b: #9b1c36; }
+
+.pg-m-tile {
+    color: var(--pg-maroon-900);
+    min-height: 150px;
+    /* gold gradient border drawn with two backgrounds */
+    border: 1px solid transparent;
+    background:
+        linear-gradient(160deg, #fff 0%, #fffaf0 100%) padding-box,
+        linear-gradient(140deg, rgba(233, 196, 106, .9), rgba(200, 150, 46, .15) 45%, rgba(233, 196, 106, .7)) border-box;
+    box-shadow: 0 8px 22px -16px rgba(74, 13, 8, .55);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+}
+.pg-m-tile::after { /* light sweep */
+    content: "";
+    position: absolute;
+    top: 0; left: -80%;
+    width: 50%; height: 100%;
+    background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .75), transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+}
+.pg-m-tile:hover,
+.pg-m-tile:focus-visible {
+    color: var(--pg-maroon-900);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 30px -16px rgba(74, 13, 8, .6);
+}
+.pg-m-tile:hover::after { left: 140%; transition: left .8s ease; }
+.pg-m-tile:active { transform: scale(.97); }
+
+.pg-m-gem {
+    width: 48px; height: 48px;
+    color: #fff;
+    font-size: 1.35rem;
+    background: linear-gradient(145deg, var(--tone-a), var(--tone-b));
+    box-shadow: 0 8px 16px -8px var(--tone-b), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.pg-m-tile:hover .pg-m-gem { transform: rotate(-8deg) scale(1.08); }
+
+.pg-m-watermark {
+    right: -10px; bottom: -18px;
+    font-size: 5.5rem;
+    line-height: 1;
+    color: var(--tone-b);
+    opacity: .06;
+    transition: transform .5s ease, opacity .3s ease;
+}
+.pg-m-tile:hover .pg-m-watermark { transform: rotate(-12deg) scale(1.1); opacity: .1; }
+
+.pg-m-arrow {
+    width: 28px; height: 28px;
+    font-size: .8rem;
+    color: var(--pg-gold-600);
+    border: 1px solid rgba(200, 150, 46, .35);
+    transition: all .3s ease;
+}
+.pg-m-tile:hover .pg-m-arrow { color: var(--pg-maroon-900); background: var(--pg-gold-400); border-color: var(--pg-gold-400); transform: rotate(45deg); }
+
+.pg-m-name { font-size: 1.02rem; letter-spacing: .01em; }
+.pg-m-hint { color: #7a6a5e; }
+
+/* Current page */
+.pg-m-tile.active {
+    color: #fff;
+    background:
+        radial-gradient(circle at 100% 0, rgba(233, 196, 106, .35), transparent 55%) padding-box,
+        linear-gradient(150deg, var(--pg-maroon-700), var(--pg-maroon-900)) padding-box,
+        linear-gradient(140deg, var(--pg-gold-200), var(--pg-gold-600)) border-box;
+    box-shadow: 0 14px 28px -14px rgba(46, 7, 4, .85);
+}
+.pg-m-tile.active .pg-m-hint { color: var(--pg-gold-200); }
+.pg-m-tile.active .pg-m-watermark { color: var(--pg-gold-400); opacity: .14; }
+.pg-m-tile.active .pg-m-gem { color: var(--pg-maroon-900); background: linear-gradient(145deg, var(--pg-gold-200), var(--pg-gold-600)); box-shadow: 0 0 0 4px rgba(233, 196, 106, .18); }
+.pg-m-here { color: var(--pg-maroon-900); background: var(--pg-gold-400); font-size: .62rem; }
+
+/* Tiles rise in one after another when the menu opens */
+.pg-offcanvas.showing .pg-m-grid .col,
+.pg-offcanvas.show .pg-m-grid .col { animation: pg-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.pg-m-grid .col:nth-child(2) { animation-delay: .05s; }
+.pg-m-grid .col:nth-child(3) { animation-delay: .1s; }
+.pg-m-grid .col:nth-child(4) { animation-delay: .15s; }
+.pg-m-grid .col:nth-child(5) { animation-delay: .2s; }
+.pg-m-grid .col:nth-child(6) { animation-delay: .25s; }
+@keyframes pg-rise {
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    to { opacity: 1; transform: none; }
+}
+
+/* My Account quick links */
+.pg-m-quick {
+    color: var(--pg-maroon-900);
+    background: #fff;
+    border: 1px solid rgba(200, 150, 46, .3);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+.pg-m-quick:hover { color: var(--pg-maroon-900); transform: translateY(-2px); box-shadow: 0 10px 20px -14px rgba(74, 13, 8, .6); }
+.pg-m-quick-icon { width: 36px; height: 36px; color: var(--pg-maroon-700); background: var(--pg-cream); }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-offcanvas *, .pg-offcanvas *::after { transition: none !important; animation: none !important; }
+}

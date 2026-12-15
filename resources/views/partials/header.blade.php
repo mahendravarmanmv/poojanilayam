@@ -12,12 +12,12 @@ if (auth()->check()) {
 }
 
 $headerMenu = [
-    ['icon' => 'bi-house-door', 'name' => 'Home', 'route' => 'home', 'active' => 'home', 'hint' => 'Welcome to PoojaGo'],
-    ['icon' => 'bi-flower1', 'name' => 'Poojas', 'route' => 'pooja.index', 'active' => 'pooja.*', 'hint' => 'Book sacred rituals'],
-    ['icon' => 'bi-person-badge', 'name' => 'Priests', 'route' => 'priest.index', 'active' => 'priest.*', 'hint' => 'Verified pandits near you'],
-    ['icon' => 'bi-stars', 'name' => 'Astrology', 'route' => 'astrology.index', 'active' => 'astrology.*', 'hint' => 'Talk to expert astrologers'],
-    ['icon' => 'bi-bag-heart', 'name' => 'Store', 'route' => 'store.index', 'active' => 'store.*', 'hint' => 'Pooja samagri & more'],
-    ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions'],
+    ['icon' => 'bi-house-door', 'name' => 'Home', 'route' => 'home', 'active' => 'home', 'hint' => 'Welcome to PoojaGo', 'tone' => 'maroon'],
+    ['icon' => 'bi-flower1', 'name' => 'Poojas', 'route' => 'pooja.index', 'active' => 'pooja.*', 'hint' => 'Book sacred rituals', 'tone' => 'saffron'],
+    ['icon' => 'bi-person-badge', 'name' => 'Priests', 'route' => 'priest.index', 'active' => 'priest.*', 'hint' => 'Verified pandits near you', 'tone' => 'gold'],
+    ['icon' => 'bi-stars', 'name' => 'Astrology', 'route' => 'astrology.index', 'active' => 'astrology.*', 'hint' => 'Talk to expert astrologers', 'tone' => 'plum'],
+    ['icon' => 'bi-bag-heart', 'name' => 'Store', 'route' => 'store.index', 'active' => 'store.*', 'hint' => 'Pooja samagri & more', 'tone' => 'copper'],
+    ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions', 'tone' => 'rose'],
 ];
 
 // Pages with full-width sections set header_container so the logo lines up with their content.
@@ -158,30 +158,45 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
 
             {{-- Menu --}}
             <nav class="px-3 flex-grow-1" aria-label="Mobile navigation">
-                <div class="small text-uppercase fw-semibold text-pn-gold pg-m-heading px-2 mb-2">Explore</div>
-                <div class="list-group gap-2">
+                <div class="d-flex align-items-center gap-2 px-1 mb-3">
+                    <i class="bi bi-flower3 text-pn-gold"></i>
+                    <span class="small text-uppercase fw-bold text-pn-gold pg-m-heading">Explore</span>
+                    <span class="flex-grow-1 pg-m-rule"></span>
+                </div>
+                <div class="row row-cols-2 g-2 g-sm-3 pg-m-grid">
                     @foreach($headerMenu as $item)
                     @php $isActive = request()->routeIs($item['active']); @endphp
-                    <a href="{{ route($item['route']) }}"
-                        class="list-group-item list-group-item-action pg-m-link border-0 rounded-4 d-flex align-items-center gap-3 py-2 px-2 {{ $isActive ? 'active' : '' }}"
-                        @if($isActive) aria-current="page" @endif>
-                        <span class="pg-m-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0">
-                            <i class="bi {{ $item['icon'] }}"></i>
-                        </span>
-                        <span class="flex-grow-1 lh-sm">
-                            <span class="d-block fw-semibold">{{ $item['name'] }}</span>
-                            <span class="d-block small text-secondary">{{ $item['hint'] }}</span>
-                        </span>
-                        <i class="bi bi-chevron-right pg-m-chevron text-secondary"></i>
-                    </a>
+                    <div class="col">
+                        <a href="{{ route($item['route']) }}"
+                            class="pg-m-tile pg-tone-{{ $item['tone'] }} d-flex flex-column h-100 rounded-4 p-3 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
+                            @if($isActive) aria-current="page" @endif>
+                            <i class="bi {{ $item['icon'] }} pg-m-watermark position-absolute" aria-hidden="true"></i>
+                            <span class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="pg-m-gem rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0">
+                                    <i class="bi {{ $item['icon'] }}"></i>
+                                </span>
+                                @if($isActive)
+                                <span class="badge rounded-pill pg-m-here">You're here</span>
+                                @else
+                                <span class="pg-m-arrow rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-right"></i></span>
+                                @endif
+                            </span>
+                            <span class="fw-bold pg-m-name lh-sm">{{ $item['name'] }}</span>
+                            <span class="small pg-m-hint lh-sm mt-1">{{ $item['hint'] }}</span>
+                        </a>
+                    </div>
                     @endforeach
                 </div>
 
                 @auth
-                <div class="small text-uppercase fw-semibold text-pn-gold pg-m-heading px-2 mt-4 mb-2">My Account</div>
+                <div class="d-flex align-items-center gap-2 px-1 mt-4 mb-3">
+                    <i class="bi bi-person-heart text-pn-gold"></i>
+                    <span class="small text-uppercase fw-bold text-pn-gold pg-m-heading">My Account</span>
+                    <span class="flex-grow-1 pg-m-rule"></span>
+                </div>
                 <div class="row g-2">
-                    <div class="col-6"><a href="{{ route('dashboard.bookings') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-calendar2-check d-block fs-5 text-pn-primary"></i>Bookings</a></div>
-                    <div class="col-6"><a href="{{ route('dashboard.orders') }}" class="btn btn-light bg-white border-0 shadow-sm rounded-4 w-100 py-2 small"><i class="bi bi-box-seam d-block fs-5 text-pn-primary"></i>Orders</a></div>
+                    <div class="col-6"><a href="{{ route('dashboard.bookings') }}" class="pg-m-quick d-flex align-items-center gap-2 rounded-4 p-2 text-decoration-none"><span class="pg-m-quick-icon rounded-3 d-inline-flex align-items-center justify-content-center"><i class="bi bi-calendar2-check"></i></span><span class="small fw-semibold">Bookings</span></a></div>
+                    <div class="col-6"><a href="{{ route('dashboard.orders') }}" class="pg-m-quick d-flex align-items-center gap-2 rounded-4 p-2 text-decoration-none"><span class="pg-m-quick-icon rounded-3 d-inline-flex align-items-center justify-content-center"><i class="bi bi-box-seam"></i></span><span class="small fw-semibold">Orders</span></a></div>
                 </div>
                 @endauth
             </nav>
