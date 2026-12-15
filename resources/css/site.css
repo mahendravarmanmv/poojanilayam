@@ -78,17 +78,29 @@ iframe {
     border-color: #880C0A !important;;
 }
 /*  Buttons */
+/* Same maroon-and-gold look as the login page button (.pg-btn-maroon), so primary buttons match everywhere */
 .btn-pn {
     --bs-btn-color: #fff;
-    --bs-btn-bg: #880C0A;
-    --bs-btn-border-color: var(--pn-primary);
+    --bs-btn-bg: #4a0d08;
+    --bs-btn-border-color: rgba(200, 150, 46, .45);
 
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--pn-primary-dark);
-    --bs-btn-hover-border-color: var(--pn-primary-dark);
+    --bs-btn-hover-color: #f8e3ad;
+    --bs-btn-hover-bg: #4a0d08;
+    --bs-btn-hover-border-color: #e9c46a;
+    --bs-btn-active-color: #f8e3ad;
+    --bs-btn-active-bg: #2e0704;
+    --bs-btn-active-border-color: #e9c46a;
 
+    background-image: linear-gradient(135deg, #6a160e, #2e0704);
+    box-shadow: 0 8px 20px -12px rgba(46, 7, 4, .9);
     border-radius: 0.625rem;
     font-weight: 600;
+    transition: all .25s ease;
+}
+.btn-pn:hover,
+.btn-pn:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -12px rgba(46, 7, 4, .95);
 }
 .btn-pn-outline {
     --bs-btn-color: var(--pn-primary);

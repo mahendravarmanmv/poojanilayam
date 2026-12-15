@@ -145,13 +145,13 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                         <div class="small text-secondary">Namaste</div>
                         <div class="fw-semibold text-truncate">{{ $headerUserName }}</div>
                     </div>
-                    <a href="{{ route('dashboard.index') }}" class="btn btn-sm btn-pn rounded-pill px-3">Dashboard</a>
+                    <a href="{{ route('dashboard.index') }}" class="btn btn-sm pg-btn-maroon rounded-pill px-3">Dashboard</a>
                 </div>
                 @else
                 <div class="bg-white rounded-4 shadow-sm p-3 text-center">
                     <div class="fw-semibold mb-1">Namaste <span aria-hidden="true">🙏</span></div>
                     <div class="small text-secondary mb-3">Sign in to book poojas and track your orders</div>
-                    <a href="{{ route('auth.login') }}" class="btn btn-pn w-100 rounded-pill py-2">Login / Register</a>
+                    <a href="{{ route('auth.login') }}" class="btn pg-btn-maroon w-100 rounded-pill py-2">Login / Register</a>
                 </div>
                 @endauth
             </div>
