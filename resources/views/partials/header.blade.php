@@ -195,26 +195,30 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     <span class="small text-uppercase fw-bold text-pn-gold pg-m-heading">Explore</span>
                     <span class="flex-grow-1 pg-m-rule"></span>
                 </div>
+                @php
+                    // Phone menu cards (illustrated, like the approved sample). Home is the logo, so it isn't repeated here.
+                    $mobileCards = [
+                        ['name' => 'Poojas', 'hint' => 'Book sacred rituals online', 'route' => 'pooja.index', 'active' => 'pooja.*', 'img' => 'images/icons/temple.webp', 'tint' => 'rose'],
+                        ['name' => 'Priests', 'hint' => 'Verified pandits near you', 'route' => 'priest.index', 'active' => 'priest.*', 'img' => 'images/icons/priest.webp', 'tint' => 'peach'],
+                        ['name' => 'Astrology', 'hint' => 'Consult expert astrologers', 'route' => 'astrology.index', 'active' => 'astrology.*', 'img' => 'images/icons/astrology.webp', 'tint' => 'lilac'],
+                        ['name' => 'Store', 'hint' => 'Pooja samagri, idols & more', 'route' => 'store.index', 'active' => 'store.*', 'img' => 'images/icons/store.webp', 'tint' => 'cream'],
+                        ['name' => 'Donations', 'hint' => 'Support temples & divine causes', 'route' => 'donation.index', 'active' => 'donation.*', 'img' => 'images/icons/donation-hand.svg', 'tint' => 'blush'],
+                        ['name' => 'My Orders', 'hint' => 'Track bookings & orders', 'route' => 'dashboard.orders', 'active' => 'dashboard.orders*', 'img' => 'images/icons/orders-calendar.svg', 'tint' => 'sand'],
+                    ];
+                @endphp
                 <div class="row row-cols-2 g-2 g-sm-3 pg-m-grid">
-                    @foreach($headerMenu as $item)
-                    @php $isActive = request()->routeIs($item['active']); @endphp
+                    @foreach($mobileCards as $card)
+                    @php $isActive = request()->routeIs($card['active']); @endphp
                     <div class="col">
-                        <a href="{{ route($item['route']) }}"
-                            class="pg-m-tile pg-tone-{{ $item['tone'] }} d-flex flex-column h-100 rounded-4 p-3 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
+                        <a href="{{ route($card['route']) }}"
+                            class="pg-m-card pg-tint-{{ $card['tint'] }} d-flex align-items-start gap-2 h-100 rounded-4 ps-2 pe-2 pt-3 pb-5 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
                             @if($isActive) aria-current="page" @endif>
-                            <i class="bi {{ $item['icon'] }} pg-m-watermark position-absolute" aria-hidden="true"></i>
-                            <span class="d-flex justify-content-between align-items-start mb-3">
-                                <span class="pg-m-gem rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0">
-                                    <i class="bi {{ $item['icon'] }}"></i>
-                                </span>
-                                @if($isActive)
-                                <span class="badge rounded-pill pg-m-here">You're here</span>
-                                @else
-                                <span class="pg-m-arrow rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-right"></i></span>
-                                @endif
+                            <img src="{{ asset($card['img']) }}" alt="" class="pg-m-art flex-shrink-0" width="128" height="128" loading="lazy">
+                            <span class="d-flex flex-column min-w-0 lh-sm">
+                                <span class="fw-bold pg-m-name">{{ $card['name'] }}</span>
+                                <span class="small pg-m-hint mt-1">{{ $card['hint'] }}</span>
                             </span>
-                            <span class="fw-bold pg-m-name lh-sm">{{ $item['name'] }}</span>
-                            <span class="small pg-m-hint lh-sm mt-1">{{ $item['hint'] }}</span>
+                            <span class="pg-m-go position-absolute rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-arrow-right"></i></span>
                         </a>
                     </div>
                     @endforeach
@@ -228,7 +232,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                 </div>
                 <div class="row g-2">
                     <div class="col-6"><a href="{{ route('dashboard.bookings') }}" class="pg-m-quick d-flex align-items-center gap-2 rounded-4 p-2 text-decoration-none"><span class="pg-m-quick-icon rounded-3 d-inline-flex align-items-center justify-content-center"><i class="bi bi-calendar2-check"></i></span><span class="small fw-semibold">Bookings</span></a></div>
-                    <div class="col-6"><a href="{{ route('dashboard.orders') }}" class="pg-m-quick d-flex align-items-center gap-2 rounded-4 p-2 text-decoration-none"><span class="pg-m-quick-icon rounded-3 d-inline-flex align-items-center justify-content-center"><i class="bi bi-box-seam"></i></span><span class="small fw-semibold">Orders</span></a></div>
+                    <div class="col-6"><a href="{{ route('dashboard.profile') }}" class="pg-m-quick d-flex align-items-center gap-2 rounded-4 p-2 text-decoration-none"><span class="pg-m-quick-icon rounded-3 d-inline-flex align-items-center justify-content-center"><i class="bi bi-person"></i></span><span class="small fw-semibold">Profile</span></a></div>
                 </div>
                 @endauth
             </nav>
