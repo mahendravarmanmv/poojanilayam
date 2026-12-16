@@ -188,7 +188,7 @@
 
 .pg-m-card {
     color: var(--pg-maroon-900);
-    min-height: 118px;
+    min-height: 132px;
     background: linear-gradient(120deg, var(--tint-a) 0%, var(--tint-b) 62%);
     border: 1.5px solid rgba(255, 255, 255, .95);
     box-shadow: 0 10px 24px -14px rgba(120, 40, 30, .45), inset 0 0 0 1px rgba(233, 196, 106, .18);
@@ -202,15 +202,24 @@
 }
 .pg-m-card:active { transform: scale(.97); }
 
+/* Big art filling the left half of the card and bleeding off its bottom-left edge, like the sample */
 .pg-m-art {
-    width: 38%; max-width: 92px; height: auto;
+    left: -.35rem; bottom: -.25rem;
+    width: 54%; height: 96%;
     object-fit: contain;
-    filter: drop-shadow(0 6px 10px rgba(120, 40, 30, .25));
+    object-position: left bottom;
+    filter: drop-shadow(0 8px 12px rgba(120, 40, 30, .28));
+    transform-origin: left bottom;
     transition: transform .35s cubic-bezier(.2, .8, .2, 1);
 }
+.pg-tint-rose .pg-m-art,
+.pg-tint-lilac .pg-m-art { left: .1rem; bottom: .35rem; width: 46%; height: 88%; object-position: center; }
+.pg-tint-blush .pg-m-art { left: -.5rem; bottom: -.3rem; width: 60%; }
+.pg-m-card:hover .pg-m-art { transform: scale(1.05); }
+.pg-m-text { width: 52%; padding-left: .2rem; }
 .pg-m-card:hover .pg-m-art { transform: scale(1.06); }
 
-.pg-m-name { font-size: clamp(.95rem, 3.9vw, 1.1rem); color: #6b1420; }
+.pg-m-name { font-size: clamp(.92rem, 3.8vw, 1.02rem); color: #6b1420; }
 .pg-m-card .pg-m-hint { color: #3f2a22; font-size: .74rem; }
 
 .pg-m-go {

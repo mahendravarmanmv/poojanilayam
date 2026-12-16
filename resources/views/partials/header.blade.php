@@ -211,10 +211,10 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     @php $isActive = request()->routeIs($card['active']); @endphp
                     <div class="col">
                         <a href="{{ route($card['route']) }}"
-                            class="pg-m-card pg-tint-{{ $card['tint'] }} d-flex align-items-center gap-2 h-100 rounded-4 ps-1 pe-2 py-3 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
+                            class="pg-m-card pg-tint-{{ $card['tint'] }} d-flex align-items-center h-100 rounded-4 pe-2 py-3 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
                             @if($isActive) aria-current="page" @endif>
-                            <img src="{{ asset($card['img']) }}" alt="" class="pg-m-art flex-shrink-0" width="300" height="300" loading="lazy">
-                            <span class="d-flex flex-column min-w-0 lh-sm pb-4">
+                            <img src="{{ asset($card['img']) }}" alt="" class="pg-m-art position-absolute" width="300" height="300" loading="lazy">
+                            <span class="pg-m-text d-flex flex-column min-w-0 lh-sm pb-4 ms-auto position-relative">
                                 <span class="fw-bold font-serif pg-m-name">{{ $card['name'] }}</span>
                                 <span class="small pg-m-hint mt-1">{{ $card['hint'] }}</span>
                             </span>
