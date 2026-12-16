@@ -448,8 +448,6 @@ class SupportController extends Controller
     {
         return [
             'pooja_booking' => 'Pooja Booking',
-            'digital_pooja' => 'Digital Pooja',
-            'temple_services' => 'Temple Services',
             'priest_services' => 'Priest Services',
             'astrology_services' => 'Astrology Services',
             'online_store' => 'Online Store',

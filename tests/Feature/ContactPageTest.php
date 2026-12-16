@@ -30,6 +30,8 @@ it('renders the contact page with SEO tags, ContactPage data and one h1', functi
         ->and($html)->toContain('href="mailto:')
         ->and($html)->toContain('href="tel:')
         ->and($html)->not->toContain('not configured')
+        ->and($html)->not->toContain('reason-digital_pooja')
+        ->and($html)->not->toContain('reason-temple_services')
         ->and($html)->not->toContain('style="');
 });
 

@@ -10,14 +10,12 @@
 
 @php
     $ctUrl = route('support.contact');
-    $ctTitle = 'Contact Pooja Go | Pooja, Priest, Temple & Store Support';
-    $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings, digital poojas, temple services, astrology, donations and store orders. Call, email or send an enquiry and we reply within 24 hours.';
+    $ctTitle = 'Contact Pooja Go | Pooja, Priest, Astrology & Store Support';
+    $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings, astrology, donations and store orders. Call, email or send an enquiry and we reply within 24 hours.';
     $ctPhoneLink = preg_replace('/[^0-9+]/', '', $contactInfo['phone']);
 
     $ctReasonIcons = [
         'pooja_booking' => 'bi-flower1',
-        'digital_pooja' => 'bi-camera-video',
-        'temple_services' => 'bi-bank2',
         'priest_services' => 'bi-person-badge',
         'astrology_services' => 'bi-stars',
         'online_store' => 'bi-bag-heart',
@@ -97,7 +95,7 @@
                     </span>
                     <h1 class="font-serif ct-title mb-3">Contact <span class="ct-title-accent">Pooja Go</span></h1>
                     <p class="pp-lead mb-4">
-                        Questions about a pooja, a priest booking, a temple service or a store order?
+                        Questions about a pooja, a priest booking, astrology or a store order?
                         Call us, write to us, or send an enquiry below. A real person from our team will help you.
                     </p>
                     <ul class="list-unstyled d-flex flex-wrap gap-2 small mb-0">
@@ -190,7 +188,7 @@
                                     <span class="ct-step-num rounded-circle d-inline-flex align-items-center justify-content-center">1</span>
                                     What is it about? <span class="text-danger" aria-hidden="true">*</span>
                                 </legend>
-                                <div class="row row-cols-2 row-cols-sm-4 g-2 ct-reasons">
+                                <div class="row row-cols-2 row-cols-sm-3 g-2 ct-reasons">
                                     @foreach ($contactReasons as $value => $label)
                                         <div class="col">
                                             <input type="radio" class="btn-check ct-chip-input" name="reason" id="reason-{{ $value }}" value="{{ $value }}" autocomplete="off" required @checked(old('reason') === $value)>
