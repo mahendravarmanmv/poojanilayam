@@ -198,12 +198,12 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                 @php
                     // Phone menu cards (illustrated, like the approved sample). Home is the logo, so it isn't repeated here.
                     $mobileCards = [
-                        ['name' => 'Poojas', 'hint' => 'Book sacred rituals online', 'route' => 'pooja.index', 'active' => 'pooja.*', 'img' => 'images/icons/temple.webp', 'tint' => 'rose'],
-                        ['name' => 'Priests', 'hint' => 'Verified pandits near you', 'route' => 'priest.index', 'active' => 'priest.*', 'img' => 'images/icons/priest.webp', 'tint' => 'peach'],
-                        ['name' => 'Astrology', 'hint' => 'Consult expert astrologers', 'route' => 'astrology.index', 'active' => 'astrology.*', 'img' => 'images/icons/astrology.webp', 'tint' => 'lilac'],
-                        ['name' => 'Store', 'hint' => 'Pooja samagri, idols & more', 'route' => 'store.index', 'active' => 'store.*', 'img' => 'images/icons/store.webp', 'tint' => 'cream'],
-                        ['name' => 'Donations', 'hint' => 'Support temples & divine causes', 'route' => 'donation.index', 'active' => 'donation.*', 'img' => 'images/icons/donation-hand.svg', 'tint' => 'blush'],
-                        ['name' => 'My Orders', 'hint' => 'Track bookings & orders', 'route' => 'dashboard.orders', 'active' => 'dashboard.orders*', 'img' => 'images/icons/orders-calendar.svg', 'tint' => 'sand'],
+                        ['name' => 'Poojas', 'hint' => 'Book sacred rituals online', 'route' => 'pooja.index', 'active' => 'pooja.*', 'img' => 'images/menu/poojas-temple.webp', 'tint' => 'rose'],
+                        ['name' => 'Priests', 'hint' => 'Verified pandits near you', 'route' => 'priest.index', 'active' => 'priest.*', 'img' => 'images/menu/priests-havan.webp', 'tint' => 'peach'],
+                        ['name' => 'Astrology', 'hint' => 'Consult expert astrologers', 'route' => 'astrology.index', 'active' => 'astrology.*', 'img' => 'images/menu/astrology-zodiac.webp', 'tint' => 'lilac'],
+                        ['name' => 'Store', 'hint' => 'Pooja samagri, Idols & more', 'route' => 'store.index', 'active' => 'store.*', 'img' => 'images/menu/store-gift-bag.webp', 'tint' => 'cream'],
+                        ['name' => 'Donations', 'hint' => 'Support temples & divine causes', 'route' => 'donation.index', 'active' => 'donation.*', 'img' => 'images/menu/donations-hand.webp', 'tint' => 'blush'],
+                        ['name' => 'My Orders', 'hint' => 'Track bookings & orders', 'route' => 'dashboard.orders', 'active' => 'dashboard.orders*', 'img' => 'images/menu/orders-calendar.webp', 'tint' => 'sand'],
                     ];
                 @endphp
                 <div class="row row-cols-2 g-2 g-sm-3 pg-m-grid">
@@ -211,11 +211,11 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     @php $isActive = request()->routeIs($card['active']); @endphp
                     <div class="col">
                         <a href="{{ route($card['route']) }}"
-                            class="pg-m-card pg-tint-{{ $card['tint'] }} d-flex align-items-start gap-2 h-100 rounded-4 ps-2 pe-2 pt-3 pb-5 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
+                            class="pg-m-card pg-tint-{{ $card['tint'] }} d-flex align-items-center gap-2 h-100 rounded-4 ps-1 pe-2 py-3 position-relative overflow-hidden text-decoration-none {{ $isActive ? 'active' : '' }}"
                             @if($isActive) aria-current="page" @endif>
-                            <img src="{{ asset($card['img']) }}" alt="" class="pg-m-art flex-shrink-0" width="128" height="128" loading="lazy">
-                            <span class="d-flex flex-column min-w-0 lh-sm">
-                                <span class="fw-bold pg-m-name">{{ $card['name'] }}</span>
+                            <img src="{{ asset($card['img']) }}" alt="" class="pg-m-art flex-shrink-0" width="300" height="300" loading="lazy">
+                            <span class="d-flex flex-column min-w-0 lh-sm pb-4">
+                                <span class="fw-bold font-serif pg-m-name">{{ $card['name'] }}</span>
                                 <span class="small pg-m-hint mt-1">{{ $card['hint'] }}</span>
                             </span>
                             <span class="pg-m-go position-absolute rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-arrow-right"></i></span>

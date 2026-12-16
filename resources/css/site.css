@@ -389,7 +389,7 @@ iframe {
     }
 }
 .pn-mobile-menu {
-    --bs-offcanvas-width: min(400px, 92vw);
+    --bs-offcanvas-width: min(420px, 96vw);
 }
 .pn-newsletter-form {
     min-width: 0;
