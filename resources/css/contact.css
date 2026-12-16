@@ -47,13 +47,62 @@
 .was-validated .ct-input:invalid + div > .invalid-feedback,
 .ct-input.is-invalid + div > .invalid-feedback { display: block; }
 
-/* Enquiry-type tiles (radio buttons) */
-.ct-chip { color: var(--pg-maroon-800); background: #fff; border: 1px solid var(--ct-line); cursor: pointer; line-height: 1.25; transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-.ct-chip-icon { color: var(--pg-gold-600); font-size: 1.3rem; }
-.ct-chip:hover { border-color: var(--pg-gold-400); background: var(--pd-cream); transform: translateY(-2px); }
-.ct-chip-input:focus-visible + .ct-chip { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .45); }
-.ct-chip-input:checked + .ct-chip { color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); border-color: var(--pg-gold-400); box-shadow: 0 12px 24px -16px rgba(46, 7, 4, .9); }
-.ct-chip-input:checked + .ct-chip .ct-chip-icon { color: var(--pg-gold-400); }
+/* Enquiry-type tiles (radio buttons): a soft tint per topic, a glossy gold medallion,
+   a lift on hover and a maroon card with a gold tick when chosen */
+.ct-tint-rose  { --tint-a: #fff4f3; --tint-b: #fbdcdc; }
+.ct-tint-peach { --tint-a: #fff8ee; --tint-b: #fde3c6; }
+.ct-tint-lilac { --tint-a: #faf3fc; --tint-b: #ecdaf2; }
+.ct-tint-sand  { --tint-a: #fffaf2; --tint-b: #f5e4c8; }
+.ct-tint-blush { --tint-a: #fff5f4; --tint-b: #f8d9d5; }
+.ct-tint-cream { --tint-a: #fffbf3; --tint-b: #f9e8c8; }
+.ct-chip {
+    color: var(--pg-maroon-800);
+    background:
+        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .85), transparent 45%),
+        linear-gradient(150deg, var(--tint-a, #fffaf2) 0%, var(--tint-b, #f6e6cc) 100%);
+    border: 1px solid rgba(200, 150, 46, .28);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 10px 22px -20px rgba(46, 7, 4, .7);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.ct-chip::after { /* faint mandala rings in the corner */
+    content: "";
+    position: absolute;
+    right: -38px; bottom: -38px;
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle, rgba(200, 150, 46, .16) 0 1px, transparent 1px 9px);
+    pointer-events: none;
+}
+.ct-chip-icon {
+    width: 46px; height: 46px;
+    color: var(--pg-maroon-800);
+    font-size: 1.25rem;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .85), transparent 42%),
+        linear-gradient(145deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .7), 0 8px 16px -8px rgba(138, 90, 10, .8);
+    transition: transform .25s ease;
+}
+.ct-chip-title { font-size: .95rem; line-height: 1.25; }
+.ct-chip-hint { color: #8a6f62; line-height: 1.4; }
+.ct-chip-check { color: var(--pg-gold-400); font-size: 1.15rem; opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .2s ease; }
+.ct-chip:hover { border-color: var(--pg-gold-400); transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 18px 30px -20px rgba(46, 7, 4, .75); }
+.ct-chip:hover .ct-chip-icon { transform: scale(1.06) rotate(-4deg); }
+.ct-chip-input:focus-visible + .ct-chip { box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .55); }
+.ct-chip-input:checked + .ct-chip {
+    color: #fff;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(233, 196, 106, .25), transparent 50%),
+        linear-gradient(140deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border-color: var(--pg-gold-400);
+    box-shadow: 0 0 0 1px var(--pg-gold-400), 0 18px 32px -18px rgba(46, 7, 4, .95);
+}
+.ct-chip-input:checked + .ct-chip::after { background: repeating-radial-gradient(circle, rgba(233, 196, 106, .2) 0 1px, transparent 1px 9px); }
+.ct-chip-input:checked + .ct-chip .ct-chip-icon { color: var(--pg-maroon-900); box-shadow: 0 0 0 4px rgba(233, 196, 106, .25), 0 8px 18px -6px rgba(0, 0, 0, .6); }
+.ct-chip-input:checked + .ct-chip .ct-chip-hint { color: rgba(248, 227, 173, .85); }
+.ct-chip-input:checked + .ct-chip .ct-chip-check { opacity: 1; transform: none; }
 .was-validated .ct-chip-input:invalid + .ct-chip { border-color: var(--bs-form-invalid-border-color); }
 .was-validated .ct-reasons:has(:invalid) + .invalid-feedback { display: block; }
 
@@ -73,12 +122,13 @@
 @media (max-width: 575.98px) {
     .ct-channel-icon { width: 40px; height: 40px; }
     .ct-channel-value { font-size: 1rem; }
-    .ct-chip-icon { font-size: 1.15rem; }
+    .ct-chip-icon { width: 42px; height: 42px; font-size: 1.1rem; }
+    .ct-chip-title { font-size: .88rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ct-channel, .ct-chip, .ct-policy { transition: none; }
-    .ct-channel:hover, .ct-chip:hover { transform: none; }
+    .ct-channel, .ct-chip, .ct-chip-icon, .ct-chip-check, .ct-policy { transition: none; }
+    .ct-channel:hover, .ct-chip:hover, .ct-chip:hover .ct-chip-icon { transform: none; }
 }
 
 /* Tablet: call and email sit side by side, so keep the email on one line */

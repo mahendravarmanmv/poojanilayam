@@ -14,13 +14,14 @@
     $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings, astrology, donations and store orders. Call, email or send an enquiry and we reply within 24 hours.';
     $ctPhoneLink = preg_replace('/[^0-9+]/', '', $contactInfo['phone']);
 
-    $ctReasonIcons = [
-        'pooja_booking' => 'bi-flower1',
-        'priest_services' => 'bi-person-badge',
-        'astrology_services' => 'bi-stars',
-        'online_store' => 'bi-bag-heart',
-        'donation' => 'bi-heart',
-        'general_enquiry' => 'bi-chat-dots',
+    // Enquiry-type tiles: icon, tint and a short hint for each topic.
+    $ctReasonTiles = [
+        'pooja_booking' => ['bi-flower1', 'rose', 'Book, reschedule or ask about a pooja'],
+        'priest_services' => ['bi-person-badge', 'peach', 'Find or book a priest for your home'],
+        'astrology_services' => ['bi-stars', 'lilac', 'Horoscopes, matching and consultations'],
+        'online_store' => ['bi-bag-heart', 'sand', 'Orders, delivery and returns'],
+        'donation' => ['bi-heart', 'blush', 'Donations, receipts and seva'],
+        'general_enquiry' => ['bi-chat-heart', 'cream', 'Anything else, we are listening'],
     ];
 
     $ctContactPoint = array_filter([
@@ -188,13 +189,18 @@
                                     <span class="ct-step-num rounded-circle d-inline-flex align-items-center justify-content-center">1</span>
                                     What is it about? <span class="text-danger" aria-hidden="true">*</span>
                                 </legend>
-                                <div class="row row-cols-2 row-cols-sm-3 g-2 ct-reasons">
+                                <div class="row row-cols-2 row-cols-md-3 g-2 g-sm-3 ct-reasons">
                                     @foreach ($contactReasons as $value => $label)
+                                        @php [$ctIcon, $ctTint, $ctHint] = $ctReasonTiles[$value] ?? ['bi-chat-dots', 'cream', '']; @endphp
                                         <div class="col">
                                             <input type="radio" class="btn-check ct-chip-input" name="reason" id="reason-{{ $value }}" value="{{ $value }}" autocomplete="off" required @checked(old('reason') === $value)>
-                                            <label class="ct-chip d-flex flex-column align-items-center justify-content-center gap-1 h-100 rounded-3 text-center small fw-semibold p-2 p-sm-3" for="reason-{{ $value }}">
-                                                <i class="bi {{ $ctReasonIcons[$value] ?? 'bi-chat-dots' }} ct-chip-icon" aria-hidden="true"></i>
-                                                {{ $label }}
+                                            <label class="ct-chip ct-tint-{{ $ctTint }} position-relative d-flex flex-column align-items-center align-items-sm-start gap-2 gap-sm-3 h-100 rounded-4 text-center text-sm-start p-3" for="reason-{{ $value }}">
+                                                <span class="ct-chip-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $ctIcon }}" aria-hidden="true"></i></span>
+                                                <span class="d-block">
+                                                    <span class="ct-chip-title d-block fw-semibold">{{ $label }}</span>
+                                                    <span class="ct-chip-hint d-none d-sm-block small mt-1">{{ $ctHint }}</span>
+                                                </span>
+                                                <i class="bi bi-check-circle-fill ct-chip-check position-absolute top-0 end-0 m-2" aria-hidden="true"></i>
                                             </label>
                                         </div>
                                     @endforeach
