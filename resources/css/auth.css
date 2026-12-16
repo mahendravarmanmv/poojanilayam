@@ -109,3 +109,39 @@
 
 /* Bootstrap's .has-validation keeps the input's right corners round when no error message follows; square them next to the eye button. */
 .pg-auth-form .input-group > .form-control:has(+ .pg-auth-eye) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+/* ---------- Continue with Google (frontend/auth/_google.blade.php) ----------
+   Colours, outline, logo and font follow Google's sign-in branding guidelines (light theme);
+   only the pill shape, size, shadow and gold focus ring are ours. */
+.pg-google-btn {
+    min-height: 3rem;
+    color: #1f1f1f;
+    background: #fff;
+    border: 1px solid #747775;
+    font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    font-weight: 500;
+    font-size: 1rem;
+    letter-spacing: .25px;
+    box-shadow: 0 6px 16px -12px rgba(46, 7, 4, .45);
+    transition: background-color .2s ease, box-shadow .2s ease;
+}
+.pg-google-btn:hover,
+.pg-google-btn:active {
+    color: #1f1f1f;
+    background: #f2f2f2;
+    border-color: #747775;
+    box-shadow: 0 10px 22px -14px rgba(46, 7, 4, .55);
+}
+.pg-google-btn:focus-visible {
+    color: #1f1f1f;
+    background: #fff;
+    border-color: #747775;
+    box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .45);
+}
+.pg-google-logo { width: 20px; height: 20px; }
+
+.pg-google-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200, 150, 46, .55));
+}
+.pg-google-rule--end { transform: scaleX(-1); }

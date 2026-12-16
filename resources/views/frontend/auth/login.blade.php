@@ -10,6 +10,7 @@
 
 @section('auth_form')
     @include('frontend.auth._messages', ['fields' => ['identifier', 'password']])
+    @include('frontend.auth._google', ['from' => 'login'])
 
     <form method="POST" action="{{ route('auth.login.store') }}" class="pg-auth-form" data-pg-auth-form novalidate>
         @csrf

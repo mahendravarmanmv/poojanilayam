@@ -41,4 +41,12 @@ return [
     'environment' => env('CASHFREE_ENV', 'sandbox'),
 	],
 
+    // "Continue with Google" (Laravel Socialite). The button only shows when both keys are set.
+    // A redirect starting with "/" is joined to APP_URL, so local and live need no separate value.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
 ];

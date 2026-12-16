@@ -11,6 +11,7 @@
 
 @section('auth_form')
     @include('frontend.auth._messages', ['fields' => ['name', 'email', 'mobile', 'password']])
+    @include('frontend.auth._google', ['from' => 'register'])
 
     <form method="POST" action="{{ route('auth.register.store') }}" class="pg-auth-form" data-pg-auth-form novalidate>
         @csrf

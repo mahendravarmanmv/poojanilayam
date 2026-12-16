@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Web\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\CustomerProfile;
 use App\Models\OtpVerification;
-use App\Models\Role;
 use App\Models\User;
-use App\Models\UserProfile;
 use App\Notifications\EmailOneTimeCode;
 use App\Notifications\PasswordResetLink;
+use App\Services\Auth\CustomerRegistrar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,6 +21,10 @@ use Illuminate\View\View;
 class AuthenticationController extends Controller
 {
     private const MAX_OTP_ATTEMPTS = 5;
+
+    public function __construct(private readonly CustomerRegistrar $registrar)
+    {
+    }
 
     public function showLogin(): View
     {
@@ -151,42 +153,7 @@ public function login(Request $request): RedirectResponse
         }
 
         [$user, $destination, $channel, $otp] = DB::transaction(function () use ($data) {
-            $user = User::create([
-                'name' => $data['name'],
-                'email' => $data['email'] ?? null,
-                'mobile' => $data['mobile'] ?? null,
-                'password' => $data['password'],
-                'status' => 'active',
-            ]);
-
-            UserProfile::create([
-                'user_id' => $user->id,
-                'display_name' => $user->name,
-            ]);
-
-            CustomerProfile::create([
-                'user_id' => $user->id,
-                'customer_number' => $this->customerNumber(),
-                'profile_status' => 'incomplete',
-                'is_booking_eligible' => false,
-            ]);
-
-            $customerRole = Role::firstOrCreate(
-    ['slug' => 'customer'],
-    [
-        'name' => 'Customer (Devotee)',
-        'is_active' => true,
-    ]
-);
-
-if (!$customerRole->is_active) {
-    throw new \RuntimeException(
-        'The customer role exists but is inactive. '
-        . 'Please check the role configuration.'
-    );
-}
-
-            $user->roles()->syncWithoutDetaching([$customerRole->id]);
+            $user = $this->registrar->create($data);
 
             $channel = !empty($user->mobile) ? 'mobile' : 'email';
             $destination = !empty($user->mobile) ? $user->mobile : $user->email;
@@ -411,14 +378,5 @@ public function forgotPassword(Request $request): RedirectResponse
         } catch (\Throwable $e) {
             Log::error('Email OTP could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
         }
-    }
-
-    private function customerNumber(): string
-    {
-        do {
-            $number = 'CUS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(6));
-        } while (CustomerProfile::where('customer_number', $number)->exists());
-
-        return $number;
     }
 }

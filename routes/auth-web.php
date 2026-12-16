@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\Auth\AuthenticationController;
+use App\Http\Controllers\Web\Auth\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,6 +36,10 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('/otp-verification', [AuthenticationController::class, 'verifyOtp'])->middleware('throttle:10,1,auth-otp')->name('otp-verification.store');
 
         Route::get('/verify-email', [AuthenticationController::class, 'showVerifyEmail'])->name('verify-email');
+
+        // Continue with Google. Redirect URI to register in Google Cloud: {APP_URL}/auth/google/callback
+        Route::get('/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1,auth-google')->name('google.redirect');
+        Route::get('/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:10,1,auth-google-callback')->name('google.callback');
     });
 
     Route::post('/logout', [AuthenticationController::class, 'logout'])
