@@ -6,7 +6,7 @@
 @section('account_lead', 'Where we send prasadam and store orders, and where priests come for home poojas.')
 
 @section('account_actions')
-    <a href="{{ route('dashboard.addresses.add') }}" class="btn pg-btn-gold rounded-pill px-4"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add address</a>
+    <a href="{{ route('dashboard.addresses.add') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add address</a>
 @endsection
 
 @php

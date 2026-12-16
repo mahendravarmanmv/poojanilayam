@@ -15,11 +15,17 @@ use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SupportController extends Controller
 {
+    /** Shown when the admin has not set a support phone / email in the "contact" settings. */
+    private const SUPPORT_PHONE = '83175422553';
+
+    private const SUPPORT_EMAIL = 'poojago.info@gmail.com';
+
     public function index(): View
     {
         return $this->helpCenter();
@@ -84,18 +90,29 @@ class SupportController extends Controller
 
     public function submitContact(Request $request): RedirectResponse
     {
+        // Hidden "website" field: people never see it, spam bots fill it in. Pretend it worked.
+        if (filled($request->input('website'))) {
+            return redirect()
+                ->to(route('support.contact') . '#contact-form')
+                ->with('success', 'Thank you. Your enquiry has been submitted successfully.');
+        }
+
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:191'],
-            'mobile' => ['required', 'string', 'max:30'],
-            'reason' => ['required', 'string', 'max:100'],
+            'mobile' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s\-()]{6,18}$/'],
+            'reason' => ['required', 'string', Rule::in(array_keys($this->contactReasons()))],
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:1000'],
             'consent' => ['accepted'],
+        ], [
+            'mobile.regex' => 'Enter a valid mobile number.',
+            'reason.in' => 'Choose what your enquiry is about.',
+            'consent.accepted' => 'Please confirm that we may contact you.',
         ]);
 
-        $reason = ucwords(str_replace('_', ' ', $validated['reason']));
+        $reason = $this->contactReasons()[$validated['reason']];
 
         ContactEnquiry::create([
             'name' => trim($validated['first_name'] . ' ' . $validated['last_name']),
@@ -107,7 +124,7 @@ class SupportController extends Controller
         ]);
 
         return redirect()
-            ->route('support.contact')
+            ->to(route('support.contact') . '#contact-form')
             ->with('success', 'Thank you. Your enquiry has been submitted successfully.');
     }
 
@@ -414,25 +431,30 @@ class SupportController extends Controller
             ->where('is_active', true)
             ->pluck('value', 'key');
 
+        // Phone and email fall back to the Pooja Go support line and inbox, so the Contact page
+        // never says "not configured"; hours and address show only when the admin has set them.
         return [
-            'phone' => $settings['phone'] ?? 'Contact number not configured',
-            'email' => $settings['email'] ?? 'Support email not configured',
-            'hours' => $settings['hours'] ?? 'Support hours not configured',
-            'address' => $settings['address'] ?? 'Address not configured',
+            'phone' => $settings['phone'] ?? self::SUPPORT_PHONE,
+            'email' => $settings['email'] ?? self::SUPPORT_EMAIL,
+            'hours' => $settings['hours'] ?? null,
+            'address' => $settings['address'] ?? null,
         ];
     }
 
+    /**
+     * Enquiry types on the Contact form: submitted value => label saved with the enquiry.
+     */
     private function contactReasons(): array
     {
         return [
-            'Pooja Booking',
-            'Digital Pooja',
-            'Temple Services',
-            'Priest Services',
-            'Astrology Services',
-            'Online Store',
-            'Donation',
-            'General Enquiry',
+            'pooja_booking' => 'Pooja Booking',
+            'digital_pooja' => 'Digital Pooja',
+            'temple_services' => 'Temple Services',
+            'priest_services' => 'Priest Services',
+            'astrology_services' => 'Astrology Services',
+            'online_store' => 'Online Store',
+            'donation' => 'Donation',
+            'general_enquiry' => 'General Enquiry',
         ];
     }
 

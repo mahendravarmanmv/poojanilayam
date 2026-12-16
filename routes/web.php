@@ -430,6 +430,7 @@ Route::prefix('support')
             ->name('contact');
 
         Route::post('/contact', [SupportController::class, 'submitContact'])
+            ->middleware('throttle:5,1,contact-form')
             ->name('contact.submit');
 
         Route::middleware('auth')->group(function () {

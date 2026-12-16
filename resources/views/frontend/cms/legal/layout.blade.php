@@ -229,7 +229,7 @@
                                         @endisset
                                         <li><i class="bi bi-reply pp-gold me-2" aria-hidden="true"></i>We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</li>
                                     </ul>
-                                    <a href="{{ route('support.contact') }}" class="btn pg-btn-gold rounded-pill px-4 d-inline-flex align-items-center gap-2 d-print-none">
+                                    <a href="{{ route('support.contact') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4 d-inline-flex align-items-center gap-2 d-print-none">
                                         Contact us <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                     </a>
                                 </div>

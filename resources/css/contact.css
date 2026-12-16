@@ -1,0 +1,87 @@
+/* ==========================================================================
+   Contact Us page (/support/contact, views/frontend/support/contact).
+   Layout and spacing are Bootstrap classes in the view; this file only holds
+   brand colours, borders, shadows and the enquiry-type tiles. Reuses
+   .pp-hero/.pp-hero-glow/.pp-lead/.pp-soft/.pp-gold (priest-profile.css),
+   .pd-page/.pd-muted/.pd-link (pooja-detail.css), .lg-eyebrow/.lg-meta/
+   .lg-glass/.lg-kicker/.lg-contact/.lg-glance-badge (legal.css) and
+   .pg-kicker/.pg-btn-gold/.pg-btn-outline (home.css).
+   ========================================================================== */
+
+.ct-page { --ct-line: rgba(200, 150, 46, .3); background: #fffaf2; }
+.ct-ink, .ct-h2 { color: var(--pg-maroon-800); }
+.ct-h2 { font-size: clamp(1.6rem, 3vw, 2.15rem); }
+.ct-minw-0 { min-width: 0; }
+
+/* ---------- Hero ---------- */
+.ct-title { color: #fff; font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.06; letter-spacing: -.01em; }
+.ct-title-accent {
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.ct-quick { box-shadow: 0 30px 60px -40px rgba(0, 0, 0, .8); }
+.ct-channel { color: #fff; background: rgba(255, 255, 255, .05); border: 1px solid rgba(233, 196, 106, .25); transition: background-color .2s ease, border-color .2s ease, transform .2s ease; }
+.ct-channel:hover, .ct-channel:focus-visible { color: #fff; background: rgba(255, 255, 255, .1); border-color: var(--pg-gold-400); transform: translateY(-2px); }
+.ct-channel-icon { width: 46px; height: 46px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); box-shadow: 0 0 0 4px rgba(233, 196, 106, .15); }
+.ct-channel-label { color: rgba(248, 227, 173, .8); letter-spacing: .04em; }
+.ct-channel-value { font-size: 1.05rem; }
+.ct-channel-arrow { color: var(--pg-gold-400); }
+
+/* ---------- Cards ---------- */
+.ct-card { border: 1px solid var(--ct-line); box-shadow: 0 24px 48px -40px rgba(46, 7, 4, .6); }
+#contact-form { scroll-margin-top: calc(var(--pg-header-h, 82px) + 1rem); }
+
+/* ---------- Form ---------- */
+.ct-step { color: var(--pg-maroon-800); font-size: 1rem; }
+.ct-step-num { width: 28px; height: 28px; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); font-size: .8rem; }
+.ct-page .form-label { color: var(--pg-maroon-800); font-weight: 600; font-size: .9rem; }
+.ct-input { background-color: #fffdf8; border-color: rgba(200, 150, 46, .35); font-size: 1rem; }
+.ct-input::placeholder { color: #b3a39a; }
+.ct-page .form-control:focus, .ct-page .form-check-input:focus { border-color: var(--pg-gold-400); box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .3); }
+.ct-page .form-check-input:checked { background-color: var(--pg-maroon-700); border-color: var(--pg-maroon-700); }
+.ct-consent { background: var(--pd-cream); border: 1px solid var(--ct-line); }
+
+/* Message feedback sits in a row under the textarea, so show it the way Bootstrap shows sibling feedback */
+.was-validated .ct-input:invalid + div > .invalid-feedback,
+.ct-input.is-invalid + div > .invalid-feedback { display: block; }
+
+/* Enquiry-type tiles (radio buttons) */
+.ct-chip { color: var(--pg-maroon-800); background: #fff; border: 1px solid var(--ct-line); cursor: pointer; line-height: 1.25; transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.ct-chip-icon { color: var(--pg-gold-600); font-size: 1.3rem; }
+.ct-chip:hover { border-color: var(--pg-gold-400); background: var(--pd-cream); transform: translateY(-2px); }
+.ct-chip-input:focus-visible + .ct-chip { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .45); }
+.ct-chip-input:checked + .ct-chip { color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); border-color: var(--pg-gold-400); box-shadow: 0 12px 24px -16px rgba(46, 7, 4, .9); }
+.ct-chip-input:checked + .ct-chip .ct-chip-icon { color: var(--pg-gold-400); }
+.was-validated .ct-chip-input:invalid + .ct-chip { border-color: var(--bs-form-invalid-border-color); }
+.was-validated .ct-reasons:has(:invalid) + .invalid-feedback { display: block; }
+
+/* Success message */
+.ct-success { background: linear-gradient(135deg, #fdf3e1, #fffaf2); border: 1px solid rgba(200, 150, 46, .5); }
+.ct-success-icon { width: 44px; height: 44px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); font-size: 1.4rem; }
+
+/* ---------- Help panel ---------- */
+@media (min-width: 992px) {
+    .ct-aside { position: sticky; top: calc(var(--pg-header-h, 82px) + 1.5rem); }
+}
+.ct-tip-icon { width: 40px; height: 40px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); }
+.ct-policy { color: var(--pg-maroon-800); transition: background-color .2s ease, color .2s ease; }
+.ct-policy:hover, .ct-policy:focus-visible { color: var(--pg-maroon-900); background: var(--pd-cream); }
+.ct-policy .bi-chevron-right { color: var(--pg-gold-600); }
+
+@media (max-width: 575.98px) {
+    .ct-channel-icon { width: 40px; height: 40px; }
+    .ct-channel-value { font-size: 1rem; }
+    .ct-chip-icon { font-size: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ct-channel, .ct-chip, .ct-policy { transition: none; }
+    .ct-channel:hover, .ct-chip:hover { transform: none; }
+}
+
+/* Tablet: call and email sit side by side, so keep the email on one line */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .ct-channel-value { font-size: .98rem; }
+}

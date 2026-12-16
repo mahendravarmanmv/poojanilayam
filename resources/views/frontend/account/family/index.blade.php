@@ -7,7 +7,7 @@
 
 @section('account_actions')
     @unless ($needsProfile)
-        <a href="{{ route('dashboard.family-members.add') }}" class="btn pg-btn-gold rounded-pill px-4"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member</a>
+        <a href="{{ route('dashboard.family-members.add') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add member</a>
     @endunless
 @endsection
 
