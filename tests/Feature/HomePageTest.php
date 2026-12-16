@@ -19,7 +19,7 @@ it('renders the home page with its sections and working links', function () {
         ->assertSee('id="homeFaq"', false)
         ->assertSee('href="' . route('pooja.index') . '"', false)
         ->assertSee('href="' . route('priest.index') . '"', false)
-        ->assertSee('href="' . route('temple.index') . '"', false)
+        ->assertDontSee('href="' . route('temple.index') . '"', false) // Temples is not offered (owner, 2026-12-16)
         ->assertSee('href="' . route('astrology.index') . '"', false)
         ->assertSee('href="' . route('store.index') . '"', false)
         ->assertSee('href="' . route('donation.index') . '"', false)

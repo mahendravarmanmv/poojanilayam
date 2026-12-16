@@ -20,17 +20,12 @@
         'Services' => [
             ['Poojas', route('pooja.index')],
             ['Priests', route('priest.index')],
-            ['Temples', route('temple.index')],
             ['Astrology', route('astrology.index')],
-            ['Digital Pooja', route('digital-pooja.index')],
             ['Store', route('store.index')],
         ],
         'Company' => [
             ['About Us', route('about')],
             ['Donations', route('donation.index')],
-            ['Festivals', route('festival.index')],
-            ['Blog', route('blog.index')],
-            ['Careers', route('careers')],
         ],
         'Support' => [
             ['Contact Us', route('support.contact')],
