@@ -1,0 +1,101 @@
+/* ==========================================================================
+   About Us page (/pages/about-us, views/frontend/cms/about-us).
+   Layout and spacing are Bootstrap classes in the view; this file only holds
+   brand colours, borders, shadows and the illustrated service cards. Reuses
+   .pp-hero/.pp-hero-glow/.pp-lead/.pp-soft/.pp-gold (priest-profile.css),
+   .pd-page/.pd-muted (pooja-detail.css), .lg-* (legal.css), .pg-kicker/.pg-title/
+   .pg-btn-* (home.css) and the .pg-tint-* colours (header.css).
+   ========================================================================== */
+
+.ab-page { --ab-line: rgba(200, 150, 46, .3); background: #fffaf2; }
+.ab-ink { color: var(--pg-maroon-800); }
+.ab-intro { max-width: 46rem; }
+
+/* ---------- Hero ---------- */
+.ab-crumbs { --bs-breadcrumb-divider-color: rgba(248, 227, 173, .6); --bs-breadcrumb-item-active-color: rgba(248, 227, 173, .8); }
+.ab-crumbs a { color: var(--pg-gold-200); text-decoration: none; }
+.ab-crumbs a:hover, .ab-crumbs a:focus-visible { color: #fff; text-decoration: underline; }
+.ab-title { color: #fff; font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1.06; letter-spacing: -.01em; }
+.ab-title-accent {
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.ab-purpose { box-shadow: 0 30px 60px -40px rgba(0, 0, 0, .8); }
+.ab-medal { width: 46px; height: 46px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); box-shadow: 0 0 0 4px rgba(233, 196, 106, .15); font-size: 1.15rem; }
+
+/* ---------- Story quote ---------- */
+.ab-quote {
+    background:
+        radial-gradient(ellipse 60% 80% at 100% 0%, rgba(233, 196, 106, .18), transparent 70%),
+        linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900));
+    border: 1px solid rgba(233, 196, 106, .45);
+    box-shadow: 0 30px 60px -40px rgba(46, 7, 4, .9);
+}
+.ab-quote-mark { color: rgba(233, 196, 106, .22); font-size: 6rem; line-height: 1; }
+.ab-quote-text { color: #fff; font-size: clamp(1.25rem, 2.4vw, 1.6rem); line-height: 1.45; }
+.ab-quote-icon { color: var(--pg-gold-400); font-size: 1.5rem; }
+
+/* ---------- Service cards (same art and tints as the header menu) ---------- */
+.ab-offer { background: linear-gradient(180deg, #fdf7eb, #fbf1dc); }
+.ab-service {
+    min-height: 260px;
+    color: var(--pg-maroon-900);
+    background: linear-gradient(135deg, var(--tint-a, #f9e3c6) 0%, var(--tint-b, #fff9f1) 65%);
+    border: 1.5px solid rgba(255, 255, 255, .95);
+    box-shadow: 0 14px 30px -20px rgba(120, 40, 30, .5), inset 0 0 0 1px rgba(233, 196, 106, .2);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+}
+.ab-service:hover, .ab-service:focus-visible {
+    color: var(--pg-maroon-900);
+    transform: translateY(-4px);
+    box-shadow: 0 22px 36px -20px rgba(120, 40, 30, .6), inset 0 0 0 1px rgba(233, 196, 106, .45);
+}
+.ab-service > :not(.ab-service-art) { position: relative; max-width: 68%; }
+.ab-service-art {
+    width: 42%;
+    height: auto;
+    max-height: 70%;
+    object-fit: contain;
+    object-position: right bottom;
+    margin: 0 -.5rem -.5rem 0;
+    opacity: .95;
+    filter: drop-shadow(0 8px 12px rgba(120, 40, 30, .25));
+    transform-origin: right bottom;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.ab-service:hover .ab-service-art { transform: scale(1.06); }
+.ab-service-title { color: #6b1420; }
+.ab-service-text { color: #3f2a22; line-height: 1.6; }
+.ab-service-cta { color: #a33a1a; }
+.ab-service-cta i { transition: transform .25s ease; }
+.ab-service:hover .ab-service-cta i { transform: translateX(4px); }
+
+/* ---------- Steps ---------- */
+.ab-step { border: 1px solid var(--ab-line); box-shadow: 0 24px 48px -40px rgba(46, 7, 4, .6); }
+.ab-step-num { color: rgba(200, 150, 46, .35); font-size: 2rem; line-height: 1; }
+.ab-step-icon { width: 52px; height: 52px; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); box-shadow: 0 0 0 4px rgba(233, 196, 106, .2); font-size: 1.3rem; }
+
+/* ---------- Values ---------- */
+.ab-values { background: linear-gradient(180deg, #fffaf2, #fbf1dc); }
+@media (min-width: 992px) {
+    .ab-values-intro { position: sticky; top: calc(var(--pg-header-h, 82px) + 1.5rem); }
+}
+.ab-value { border: 1px solid var(--ab-line); transition: border-color .25s ease, transform .25s ease; }
+.ab-value:hover { border-color: var(--pg-gold-400); transform: translateY(-2px); }
+.ab-value-icon { width: 44px; height: 44px; color: var(--pg-maroon-800); background: linear-gradient(135deg, #fdf3e1, #f6e2bd); border: 1px solid rgba(200, 150, 46, .4); font-size: 1.2rem; }
+
+/* ---------- Call to action ---------- */
+.ab-cta-title { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+
+@media (max-width: 575.98px) {
+    .ab-service { min-height: 230px; }
+    .ab-service-art { width: 38%; }
+    .ab-medal { width: 40px; height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ab-service, .ab-service-art, .ab-service-cta i, .ab-value { transition: none; }
+    .ab-service:hover, .ab-service:hover .ab-service-art, .ab-value:hover { transform: none; }
+}

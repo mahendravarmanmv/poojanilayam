@@ -1,1465 +1,365 @@
 @extends('layouts.app')
 
-@section('title', $cmsPage?->title ? $cmsPage->title . ' | Pooja Go' : 'About Us | Pooja Go')
-
-@section(
-    'meta_description',
-    $cmsPage?->excerpt ?: 'Learn about Pooja Go, our vision and mission to make authentic Hindu rituals, temples and spiritual services accessible to every devotee.'
-)
-
-@section('content')
+{{--
+    About Us (/pages/about-us). Static, honest copy: no invented history, numbers, people or awards.
+    Styles: resources/css/about.css (ab-*), reusing .pp-hero/.pp-hero-glow/.pp-lead/.pp-soft/.pp-gold
+    (priest-profile.css), .pd-page/.pd-muted (pooja-detail.css), .lg-eyebrow/.lg-meta/.lg-glass/.lg-kicker/
+    .lg-contact (legal.css), .pg-kicker/.pg-title/.pg-btn-* (home.css) and the .pg-tint-* colours (header.css).
+--}}
 
 @php
+    $abUrl = route('about');
+    $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests, Astrology & Pooja Store';
+    $abDescription = 'Pooja Go helps devotees book poojas, find verified priests, consult astrology, buy pooja samagri and make donations online, with clear prices and real support.';
 
-    /*
-    |--------------------------------------------------------------------------
-    | ABOUT US CONTENT
-    |--------------------------------------------------------------------------
-    | Content below is based on the finalized Pooja Go
-    | project planning documents.
-    |
-    | No unsupported company history, founder names, statistics
-    | or claims are added at this UI stage.
-    |--------------------------------------------------------------------------
-    */
-
-
-    $vision =
-        "To become the world's largest digital spiritual ecosystem " .
-        "where devotees can perform personalized online poojas, " .
-        "book authentic temple poojas, purchase pooja materials, " .
-        "make donations, learn mantras, and receive AI-powered " .
-        "spiritual guidance.";
-
-
-    $mission =
-        "Digitize temples, priests, and spiritual services worldwide " .
-        "while making authentic Hindu rituals accessible to every devotee.";
-
-
-    $audiences = [
-
+    // What we offer: one card per service, with the same art and tint as the header menu.
+    $abServices = [
         [
-            'title' => 'Devotees in India',
-            'icon' => 'bi-geo-alt'
+            'title' => 'Pooja booking',
+            'text' => 'Choose from poojas, homams and other rituals, see what each one includes and its price up front, then pick a date that suits your family.',
+            'route' => 'pooja.index',
+            'cta' => 'Explore poojas',
+            'img' => 'images/menu/poojas-temple.webp',
+            'size' => [269, 300],
+            'tint' => 'rose',
         ],
-
         [
-            'title' => 'NRIs',
-            'icon' => 'bi-globe2'
+            'title' => 'Verified priests',
+            'text' => 'Browse priest profiles with their languages, services and reviews, and book one for a ceremony at your home. Only approved profiles are listed.',
+            'route' => 'priest.index',
+            'cta' => 'Find a priest',
+            'img' => 'images/menu/priests-havan.webp',
+            'size' => [300, 261],
+            'tint' => 'peach',
         ],
-
         [
-            'title' => 'Elderly People',
-            'icon' => 'bi-person-heart'
+            'title' => 'Astrology',
+            'text' => 'Read your daily horoscope and ask for guidance on kundli, match-making, numerology, palm reading and vastu.',
+            'route' => 'astrology.index',
+            'cta' => 'Visit astrology',
+            'img' => 'images/menu/astrology-zodiac.webp',
+            'size' => [299, 300],
+            'tint' => 'lilac',
         ],
-
         [
-            'title' => 'Busy Professionals',
-            'icon' => 'bi-briefcase'
+            'title' => 'Pooja store',
+            'text' => 'Order pooja samagri, idols and essentials for your rituals and festivals at home, with online payment or cash on delivery.',
+            'route' => 'store.index',
+            'cta' => 'Shop the store',
+            'img' => 'images/menu/store-gift-bag.webp',
+            'size' => [295, 300],
+            'tint' => 'cream',
         ],
-
-        [
-            'title' => 'Daily Devotees',
-            'icon' => 'bi-sunrise'
-        ]
-
-    ];
-
-
-    $services = [
-
-        [
-            'title' => 'Temple Pooja Booking',
-            'description' =>
-                'Book authentic temple poojas with temple-wise '
-                . 'services and available slots.',
-            'icon' => 'bi-building'
-        ],
-
-        [
-            'title' => 'Online Live Pooja',
-            'description' =>
-                'Participate in live spiritual experiences and '
-                . 'receive recordings and completion updates.',
-            'icon' => 'bi-camera-video'
-        ],
-
-        [
-            'title' => 'AI Personalized Digital Pooja',
-            'description' =>
-                'Experience personalized digital devotion with '
-                . 'AI Sankalpam, mantras, flowers and deepams.',
-            'icon' => 'bi-stars'
-        ],
-
-        [
-            'title' => 'Pooja Marketplace',
-            'description' =>
-                'Purchase pooja samagri and pooja kits through '
-                . 'the online marketplace.',
-            'icon' => 'bi-bag'
-        ],
-
         [
             'title' => 'Donations',
-            'description' =>
-                'Support temples, NGOs, Annadanam and Goshala '
-                . 'initiatives through donations.',
-            'icon' => 'bi-heart'
+            'text' => 'Offer a donation for a birthday, an anniversary, in someone\'s memory or for annadanam, and get a receipt in your account.',
+            'route' => 'donation.index',
+            'cta' => 'Make a donation',
+            'img' => 'images/menu/donations-hand.webp',
+            'size' => [300, 209],
+            'tint' => 'blush',
         ],
-
-        [
-            'title' => 'Spiritual Learning',
-            'description' =>
-                'Explore mantras with audio, lyrics, meanings '
-                . 'and language selection.',
-            'icon' => 'bi-book'
-        ]
-
     ];
 
-
-    $digitalFeatures = [
-
-        [
-            'title' => 'AI Sankalpam',
-            'icon' => 'bi-stars'
-        ],
-
-        [
-            'title' => 'Personalized Name Pronunciation',
-            'icon' => 'bi-person-check'
-        ],
-
-        [
-            'title' => 'Flower Selection',
-            'icon' => 'bi-flower1'
-        ],
-
-        [
-            'title' => 'Deepam Selection',
-            'icon' => 'bi-brightness-high'
-        ],
-
-        [
-            'title' => 'Temple Animations',
-            'icon' => 'bi-building'
-        ],
-
-        [
-            'title' => 'Personalized Mantras',
-            'icon' => 'bi-music-note-beamed'
-        ],
-
-        [
-            'title' => 'Blessings',
-            'icon' => 'bi-heart'
-        ],
-
-        [
-            'title' => 'Certificate Generation',
-            'icon' => 'bi-award'
-        ]
-
+    // How it works: four plain steps that hold for every service.
+    $abSteps = [
+        ['bi-search-heart', 'Choose', 'Pick a pooja, a priest, an astrology service, a store item or a donation.'],
+        ['bi-calendar2-check', 'Plan', 'Select the date, time, package or quantity, and add your family details for the sankalpam.'],
+        ['bi-shield-lock', 'Pay securely', 'Pay online through a secure payment gateway. Store orders can also be paid on delivery.'],
+        ['bi-bell', 'Stay updated', 'Find every booking, order and donation in your account, with help a message away.'],
     ];
 
+    // Our promises: only what the site actually does.
+    $abValues = [
+        ['bi-flower1', 'Rooted in tradition', 'We respect the vidhi of every ritual and the customs of each family, and we keep the experience simple without cutting corners.'],
+        ['bi-patch-check', 'Verified priests', 'Every priest profile is reviewed and approved by our team before it can be booked on Pooja Go.'],
+        ['bi-tag', 'Clear prices', 'You see what a pooja or product costs, and what it includes, before you pay. No surprises at the end.'],
+        ['bi-shield-check', 'Safe and private', 'Payments go through a secure gateway, and your details are used only to serve you, as our Privacy Policy explains.'],
+        ['bi-arrow-counterclockwise', 'Fair policies', 'Cancellation, refund and shipping rules are written down plainly, so you know where you stand.'],
+        ['bi-headset', 'Real people to help', 'Call, email or raise a ticket, and a member of our team will reply and stay with you until it is sorted.'],
+    ];
+
+    $abStructured = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'AboutPage',
+                '@id' => $abUrl . '#webpage',
+                'url' => $abUrl,
+                'name' => 'About Pooja Go',
+                'description' => $abDescription,
+                'inLanguage' => 'en-IN',
+                'isPartOf' => ['@type' => 'WebSite', 'name' => 'Pooja Go', 'url' => route('home')],
+                'about' => ['@id' => route('home') . '#organization'],
+                'mainEntity' => ['@id' => route('home') . '#organization'],
+            ],
+            [
+                '@type' => 'Organization',
+                '@id' => route('home') . '#organization',
+                'name' => 'Pooja Go',
+                'url' => route('home'),
+                'logo' => asset('images/favicon.png'),
+                'description' => $abDescription,
+                'areaServed' => 'IN',
+                'knowsAbout' => ['Pooja booking', 'Hindu priests', 'Astrology', 'Pooja samagri', 'Donations'],
+                'contactPoint' => [
+                    '@type' => 'ContactPoint',
+                    'contactType' => 'customer support',
+                    'url' => route('support.contact'),
+                    'areaServed' => 'IN',
+                    'availableLanguage' => ['English'],
+                ],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'About Us', 'item' => $abUrl],
+                ],
+            ],
+        ],
+    ];
 @endphp
 
+@section('title', $abTitle)
 
+@section('meta_description', $abDescription)
 
+@push('head')
+    <link rel="canonical" href="{{ $abUrl }}">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pooja Go">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="{{ $abTitle }}">
+    <meta property="og:description" content="{{ $abDescription }}">
+    <meta property="og:url" content="{{ $abUrl }}">
+    <meta property="og:image" content="{{ asset('images/favicon.png') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $abTitle }}">
+    <meta name="twitter:description" content="{{ $abDescription }}">
+    <script type="application/ld+json">{!! json_encode($abStructured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
-{{-- ============================================================
-     HERO
-============================================================ --}}
+@section('content')
+<div class="pd-page ab-page">
 
-<section class="bg-pn-cream py-5">
+    {{-- ============================ HERO ============================ --}}
+    <section class="pp-hero position-relative overflow-hidden">
+        <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
+        <div class="container position-relative py-4 py-md-5">
+            <nav aria-label="breadcrumb" class="mb-3 mb-md-4">
+                <ol class="breadcrumb ab-crumbs small mb-0">
+                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">About Us</li>
+                </ol>
+            </nav>
+            <div class="row g-4 g-xl-5 align-items-center">
 
-    <div class="container">
-
-        <div
-            class="row
-                   align-items-center
-                   g-4
-                   g-lg-5"
-        >
-
-            <div class="col-12 col-lg-7">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    About Pooja Go
-                </span>
-
-
-                <h1
-                    class="font-serif
-                           display-3
-                           text-pn-brown
-                           mt-2
-                           mb-4"
-                >
-
-                    Bringing Spirituality
-                    <span
-                        class="text-pn-primary"
-                    >
-                        Closer
+                <div class="col-lg-7">
+                    <span class="lg-eyebrow d-inline-flex align-items-center gap-2 rounded-pill small fw-semibold text-uppercase mb-3">
+                        <i class="bi bi-flower2" aria-hidden="true"></i> About Pooja Go
                     </span>
-                    to Every Devotee
-
-                </h1>
-
-
-                <p
-                    class="lead
-                           text-secondary
-                           col-lg-10
-                           mb-4"
-                >
-
-                    Pooja Go is envisioned as a digital spiritual
-                    ecosystem connecting devotees with authentic
-                    Hindu rituals, temples, priests, digital pooja
-                    experiences, spiritual learning and devotional
-                    services.
-
-                </p>
-
-
-                <div
-                    class="d-flex
-                           flex-wrap
-                           gap-2"
-                >
-
-                    <a
-                        href="{{ route('pooja.index') }}"
-                        class="btn btn-pn"
-                    >
-
-                        Explore Poojas
-
-                        <i
-                            class="bi bi-arrow-right ms-1"
-                        ></i>
-
-                    </a>
-
-
-                    <a
-                        href="{{ route('support.contact') }}"
-                        class="btn btn-pn-outline"
-                    >
-
-                        Contact Us
-
-                    </a>
-
-                </div>
-
-            </div>
-
-
-            {{-- Spiritual Visual --}}
-
-            <div class="col-12 col-lg-5">
-
-                <div
-                    class="rounded-5
-                           bg-white
-                           border
-                           border-warning-subtle
-                           shadow-sm
-                           p-3"
-                >
-
-                    <div
-                        class="rounded-4
-                               bg-pn-beige
-                               d-flex
-                               align-items-center
-                               justify-content-center
-                               text-center
-                               p-5"
-                        style="min-height:360px;"
-                    >
-
-                        <div>
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       mx-auto
-                                       mb-4"
-                                style="width:90px;height:90px;"
-                            >
-
-                                <i
-                                    class="bi bi-flower1
-                                           display-5"
-                                ></i>
-
-                            </div>
-
-
-                            <h2
-                                class="font-serif
-                                       h2
-                                       text-pn-brown
-                                       mb-2"
-                            >
-                                A Digital Spiritual Ecosystem
-                            </h2>
-
-
-                            <p
-                                class="small
-                                       text-secondary
-                                       mb-0"
-                            >
-
-                                Connecting devotion, authentic
-                                rituals and technology in one place.
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     INTRODUCTION
-============================================================ --}}
-
-<section class="py-5">
-
-    <div class="container">
-
-        <div
-            class="row
-                   justify-content-center"
-        >
-
-            <div class="col-12 col-lg-9 text-center">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    Our Purpose
-                </span>
-
-
-                <h2
-                    class="font-serif
-                           display-6
-                           text-pn-brown
-                           mt-2
-                           mb-3"
-                >
-                    Making Authentic Rituals More Accessible
-                </h2>
-
-
-                <div
-                    class="pn-divider
-                           mx-auto
-                           mb-4"
-                ></div>
-
-
-                <p
-                    class="text-secondary
-                           lh-lg
-                           mb-3"
-                >
-
-                    Pooja Go is designed to bring together
-                    devotees, temples, priests and spiritual
-                    services through a single digital platform.
-
-                </p>
-
-
-                <p
-                    class="text-secondary
-                           lh-lg
-                           mb-0"
-                >
-
-                    The platform combines traditional Hindu rituals
-                    with digital experiences so devotees can
-                    participate in spiritual services from wherever
-                    they are.
-
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     VISION & MISSION
-============================================================ --}}
-
-<section class="bg-pn-beige py-5">
-
-    <div class="container">
-
-        <div
-            class="text-center
-                   mb-5"
-        >
-
-            <span
-                class="small
-                       text-pn-gold
-                       fw-semibold
-                       text-uppercase"
-            >
-                Our Direction
-            </span>
-
-
-            <h2
-                class="font-serif
-                       display-6
-                       text-pn-brown
-                       mt-2"
-            >
-                Vision & Mission
-            </h2>
-
-        </div>
-
-
-        <div
-            class="row
-                   g-4"
-        >
-
-            {{-- Vision --}}
-
-            <div class="col-12 col-lg-6">
-
-                <article
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           h-100"
-                >
-
-                    <div
-                        class="card-body
-                               p-4
-                               p-md-5"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-pn-cream
-                                   text-pn-primary
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center
-                                   mb-4"
-                            style="width:62px;height:62px;"
-                        >
-
-                            <i
-                                class="bi bi-eye
-                                       fs-4"
-                            ></i>
-
-                        </div>
-
-
-                        <span
-                            class="small
-                                   text-pn-gold
-                                   fw-semibold
-                                   text-uppercase"
-                        >
-                            Vision
-                        </span>
-
-
-                        <h3
-                            class="font-serif
-                                   h3
-                                   text-pn-brown
-                                   mt-2
-                                   mb-3"
-                        >
-                            A Global Digital Spiritual Ecosystem
-                        </h3>
-
-
-                        <p
-                            class="text-secondary
-                                   lh-lg
-                                   mb-0"
-                        >
-
-                            {{ $vision }}
-
-                        </p>
-
-                    </div>
-
-                </article>
-
-            </div>
-
-
-            {{-- Mission --}}
-
-            <div class="col-12 col-lg-6">
-
-                <article
-                    class="card
-                           border
-                           border-warning-subtle
-                           rounded-5
-                           h-100"
-                >
-
-                    <div
-                        class="card-body
-                               p-4
-                               p-md-5"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-pn-cream
-                                   text-pn-primary
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center
-                                   mb-4"
-                            style="width:62px;height:62px;"
-                        >
-
-                            <i
-                                class="bi bi-bullseye
-                                       fs-4"
-                            ></i>
-
-                        </div>
-
-
-                        <span
-                            class="small
-                                   text-pn-gold
-                                   fw-semibold
-                                   text-uppercase"
-                        >
-                            Mission
-                        </span>
-
-
-                        <h3
-                            class="font-serif
-                                   h3
-                                   text-pn-brown
-                                   mt-2
-                                   mb-3"
-                        >
-                            Authentic Rituals Within Reach
-                        </h3>
-
-
-                        <p
-                            class="text-secondary
-                                   lh-lg
-                                   mb-0"
-                        >
-
-                            {{ $mission }}
-
-                        </p>
-
-                    </div>
-
-                </article>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     WHAT WE BRING TOGETHER
-============================================================ --}}
-
-<section class="py-5">
-
-    <div class="container">
-
-        <div
-            class="row
-                   align-items-center
-                   g-4
-                   g-lg-5"
-        >
-
-            <div class="col-12 col-lg-5">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    One Platform
-                </span>
-
-
-                <h2
-                    class="font-serif
-                           display-6
-                           text-pn-brown
-                           mt-2
-                           mb-3"
-                >
-
-                    Many Ways to
-                    <span
-                        class="text-pn-primary"
-                    >
-                        Experience Devotion
-                    </span>
-
-                </h2>
-
-
-                <p
-                    class="text-secondary
-                           lh-lg
-                           mb-4"
-                >
-
-                    Pooja Go brings multiple spiritual services
-                    together so devotees can discover, participate,
-                    learn and stay connected with their spiritual
-                    journey.
-
-                </p>
-
-
-                <a
-                    href="{{ route('home') }}"
-                    class="btn btn-pn-outline"
-                >
-
-                    Explore Our Services
-
-                    <i
-                        class="bi bi-arrow-right ms-1"
-                    ></i>
-
-                </a>
-
-            </div>
-
-
-            <div class="col-12 col-lg-7">
-
-                <div
-                    class="row
-                           row-cols-1
-                           row-cols-sm-2
-                           g-3"
-                >
-
-                    @foreach(
-                        $services as $service
-                    )
-
-                        <div class="col">
-
-                            <article
-                                class="card
-                                       border
-                                       border-warning-subtle
-                                       rounded-5
-                                       h-100"
-                            >
-
-                                <div
-                                    class="card-body
-                                           p-4"
-                                >
-
-                                    <div
-                                        class="rounded-circle
-                                               bg-pn-cream
-                                               text-pn-primary
-                                               d-flex
-                                               align-items-center
-                                               justify-content-center
-                                               mb-3"
-                                        style="width:52px;height:52px;"
-                                    >
-
-                                        <i
-                                            class="bi {{ $service['icon'] }}
-                                                   fs-5"
-                                        ></i>
-
-                                    </div>
-
-
-                                    <h3
-                                        class="font-serif
-                                               h5
-                                               text-pn-brown
-                                               mb-2"
-                                    >
-
-                                        {{ $service['title'] }}
-
-                                    </h3>
-
-
-                                    <p
-                                        class="small
-                                               text-secondary
-                                               mb-0"
-                                    >
-
-                                        {{ $service['description'] }}
-
-                                    </p>
-
-                                </div>
-
-                            </article>
-
-                        </div>
-
-                    @endforeach
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     MAIN USP
-============================================================ --}}
-
-<section class="bg-pn-beige py-5">
-
-    <div class="container">
-
-        <div
-            class="pn-digital
-                   rounded-5
-                   overflow-hidden
-                   text-white"
-        >
-
-            <div class="p-4 p-md-5">
-
-                <div
-                    class="row
-                           align-items-center
-                           g-4"
-                >
-
-                    <div class="col-12 col-lg-6">
-
-                        <span
-                            class="small
-                                   text-warning
-                                   fw-semibold
-                                   text-uppercase"
-                        >
-                            Our Main USP
-                        </span>
-
-
-                        <h2
-                            class="font-serif
-                                   display-6
-                                   mt-2
-                                   mb-3"
-                        >
-
-                            AI Personalized
-                            Digital Pooja
-
-                        </h2>
-
-
-                        <p
-                            class="text-white-50
-                                   lh-lg
-                                   mb-4"
-                        >
-
-                            Pooja Go's AI Personalized Digital
-                            Pooja is designed to create a more
-                            personalized spiritual experience by
-                            combining technology with devotional
-                            elements.
-
-                        </p>
-
-
-                        <a
-                            href="{{ route('digital-pooja.index') }}"
-                            class="btn
-                                   btn-warning
-                                   text-dark
-                                   fw-semibold"
-                        >
-
-                            Explore Digital Pooja
-
-                            <i
-                                class="bi bi-arrow-right ms-2"
-                            ></i>
-
+                    <h1 class="font-serif ab-title mb-3">Devotion, made <span class="ab-title-accent">simple</span></h1>
+                    <p class="pp-lead mb-4">
+                        Pooja Go brings the poojas, priests and sacred essentials your family relies on into one
+                        trusted place. Book a ritual, consult an astrologer, order samagri or offer a donation,
+                        all with clear prices and people ready to help.
+                    </p>
+                    <div class="d-flex flex-column flex-sm-row gap-2 gap-sm-3 mb-4">
+                        <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg position-relative overflow-hidden rounded-pill px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-flower1" aria-hidden="true"></i> Explore poojas
                         </a>
-
+                        <a href="{{ route('support.contact') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-chat-heart" aria-hidden="true"></i> Talk to us
+                        </a>
                     </div>
+                    <ul class="list-unstyled d-flex flex-wrap gap-2 small mb-0">
+                        <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill">
+                            <i class="bi bi-patch-check pp-gold" aria-hidden="true"></i> Verified priests
+                        </li>
+                        <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill">
+                            <i class="bi bi-shield-lock pp-gold" aria-hidden="true"></i> Secure payments
+                        </li>
+                        <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill">
+                            <i class="bi bi-headset pp-gold" aria-hidden="true"></i> Real support
+                        </li>
+                    </ul>
+                </div>
 
+                {{-- Purpose card --}}
+                <div class="col-lg-5">
+                    <div class="lg-glass ab-purpose rounded-4 p-3 p-sm-4">
+                        <p class="lg-kicker small fw-semibold text-uppercase mb-3">Why we exist</p>
+                        <div class="d-grid gap-3">
+                            <div class="d-flex gap-3">
+                                <span class="ab-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-bullseye" aria-hidden="true"></i></span>
+                                <div>
+                                    <h2 class="h6 fw-semibold text-white mb-1">Our mission</h2>
+                                    <p class="small pp-soft mb-0">To make authentic Hindu rituals and spiritual services easy to arrange for every devotee, wherever they live.</p>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-3">
+                                <span class="ab-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-eye" aria-hidden="true"></i></span>
+                                <div>
+                                    <h2 class="h6 fw-semibold text-white mb-1">Our vision</h2>
+                                    <p class="small pp-soft mb-0">A home where tradition is never skipped for lack of time, a priest or the right samagri.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                    <div class="col-12 col-lg-6">
+            </div>
+        </div>
+    </section>
 
-                        <div
-                            class="row
-                                   row-cols-2
-                                   g-3"
-                        >
-
-                            @foreach(
-                                $digitalFeatures as $feature
-                            )
-
+    {{-- ============================ OUR STORY ============================ --}}
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4 g-lg-5 align-items-center">
+                <div class="col-lg-6">
+                    <span class="pg-kicker">Our story</span>
+                    <h2 class="pg-title font-serif mb-3">Keeping family traditions within reach</h2>
+                    <p class="pd-muted mb-3">
+                        Every family has its rituals: a Satyanarayana pooja for a new home, a homam for good health,
+                        prayers on a birthday or in memory of someone dear. Yet arranging them has become harder.
+                        Finding a priest who knows the right vidhi, gathering every item of samagri and fitting it all
+                        around work and travel can turn a sacred moment into a stressful one.
+                    </p>
+                    <p class="pd-muted mb-0">
+                        Pooja Go was started to take that weight off. We bring the pieces together in one place, so you
+                        can spend less time arranging and more time praying with the people you love.
+                    </p>
+                </div>
+                <div class="col-lg-6">
+                    <div class="ab-quote rounded-4 position-relative overflow-hidden p-4 p-md-5">
+                        <i class="bi bi-quote ab-quote-mark position-absolute top-0 end-0 me-3" aria-hidden="true"></i>
+                        <p class="font-serif ab-quote-text pe-4 pe-md-5 mb-4">
+                            We believe devotion should never wait for convenience. When the arrangements are easy,
+                            the prayer gets the attention it deserves.
+                        </p>
+                        <div class="row row-cols-1 row-cols-sm-3 g-3">
+                            @foreach ([['bi-house-heart', 'For every home'], ['bi-translate', 'Many traditions'], ['bi-people', 'Built for families']] as [$abIcon, $abLabel])
                                 <div class="col">
-
-                                    <div
-                                        class="bg-white
-                                               bg-opacity-10
-                                               border
-                                               border-white
-                                               border-opacity-10
-                                               rounded-4
-                                               p-3
-                                               h-100"
-                                    >
-
-                                        <i
-                                            class="bi {{ $feature['icon'] }}
-                                                   text-warning
-                                                   fs-5"
-                                        ></i>
-
-
-                                        <span
-                                            class="d-block
-                                                   small
-                                                   mt-2"
-                                        >
-
-                                            {{ $feature['title'] }}
-
-                                        </span>
-
+                                    <div class="d-flex flex-sm-column align-items-center align-items-sm-start gap-2">
+                                        <i class="bi {{ $abIcon }} ab-quote-icon" aria-hidden="true"></i>
+                                        <span class="small fw-semibold text-white">{{ $abLabel }}</span>
                                     </div>
-
                                 </div>
-
                             @endforeach
-
                         </div>
-
                     </div>
-
                 </div>
-
             </div>
-
         </div>
+    </section>
 
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     WHO WE SERVE
-============================================================ --}}
-
-<section class="py-5">
-
-    <div class="container">
-
-        <div
-            class="text-center
-                   mb-5"
-        >
-
-            <span
-                class="small
-                       text-pn-gold
-                       fw-semibold
-                       text-uppercase"
-            >
-                Who We Serve
-            </span>
-
-
-            <h2
-                class="font-serif
-                       display-6
-                       text-pn-brown
-                       mt-2
-                       mb-3"
-            >
-                Devotion Without Distance
-            </h2>
-
-
-            <p
-                class="text-secondary
-                       mx-auto
-                       mb-0"
-                style="max-width:700px;"
-            >
-
-                The platform is designed for devotees with different
-                lifestyles and locations, including people in India,
-                NRIs, elderly people, busy professionals and daily
-                devotees.
-
-            </p>
-
-        </div>
-
-
-        <div
-            class="row
-                   row-cols-2
-                   row-cols-md-3
-                   row-cols-lg-5
-                   g-3
-                   justify-content-center"
-        >
-
-            @foreach(
-                $audiences as $audience
-            )
-
-                <div class="col">
-
-                    <div
-                        class="card
-                               border
-                               border-warning-subtle
-                               rounded-5
-                               h-100
-                               text-center"
-                    >
-
-                        <div
-                            class="card-body
-                                   p-4"
-                        >
-
-                            <div
-                                class="rounded-circle
-                                       bg-pn-cream
-                                       text-pn-primary
-                                       d-flex
-                                       align-items-center
-                                       justify-content-center
-                                       mx-auto
-                                       mb-3"
-                                style="width:58px;height:58px;"
-                            >
-
-                                <i
-                                    class="bi {{ $audience['icon'] }}
-                                           fs-5"
-                                ></i>
-
-                            </div>
-
-
-                            <h3
-                                class="font-serif
-                                       h6
-                                       text-pn-brown
-                                       mb-0"
-                            >
-
-                                {{ $audience['title'] }}
-
-                            </h3>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     DIGITAL + TRADITION
-============================================================ --}}
-
-<section class="bg-pn-cream py-5">
-
-    <div class="container">
-
-        <div
-            class="row
-                   align-items-center
-                   g-4
-                   g-lg-5"
-        >
-
-            <div class="col-12 col-lg-6">
-
-                <div
-                    class="bg-white
-                           rounded-5
-                           border
-                           border-warning-subtle
-                           p-4
-                           p-md-5"
-                >
-
-                    <div
-                        class="d-flex
-                               align-items-center
-                               gap-3
-                               mb-4"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-pn-primary
-                                   text-white
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center"
-                            style="width:58px;height:58px;"
-                        >
-
-                            <i
-                                class="bi bi-lamp
-                                       fs-4"
-                            ></i>
-
-                        </div>
-
-
-                        <div>
-
-                            <span
-                                class="small
-                                       text-pn-gold
-                                       fw-semibold
-                                       text-uppercase"
-                            >
-                                Tradition
+    {{-- ============================ WHAT WE OFFER ============================ --}}
+    <section class="ab-offer py-5" aria-labelledby="ab-offer-title">
+        <div class="container">
+            <div class="text-center mx-auto mb-4 mb-md-5 ab-intro">
+                <span class="pg-kicker">What we offer</span>
+                <h2 id="ab-offer-title" class="pg-title font-serif mb-2">Everything for your pooja, in one place</h2>
+                <p class="pd-muted mb-0">Five services, one account, and the same care behind each of them.</p>
+            </div>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 g-lg-4 justify-content-center">
+                @foreach ($abServices as $abService)
+                    <div class="col">
+                        <a href="{{ route($abService['route']) }}" class="ab-service pg-tint-{{ $abService['tint'] }} d-flex flex-column h-100 rounded-4 position-relative overflow-hidden p-4 text-decoration-none">
+                            <img src="{{ asset($abService['img']) }}" alt="" width="{{ $abService['size'][0] }}" height="{{ $abService['size'][1] }}" loading="lazy" decoding="async" class="ab-service-art position-absolute end-0 bottom-0 pe-none">
+                            <h3 class="font-serif h4 ab-service-title mb-2">{{ $abService['title'] }}</h3>
+                            <p class="ab-service-text small mb-4">{{ $abService['text'] }}</p>
+                            <span class="ab-service-cta mt-auto d-inline-flex align-items-center gap-2 small fw-semibold">
+                                {{ $abService['cta'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
                             </span>
-
-
-                            <h2
-                                class="font-serif
-                                       h3
-                                       text-pn-brown
-                                       mb-0"
-                            >
-                                Authentic Spiritual Practices
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    <p
-                        class="text-secondary
-                               lh-lg
-                               mb-0"
-                    >
-
-                        Pooja Go is built around authentic Hindu
-                        rituals and spiritual services while using
-                        technology to make those experiences easier
-                        to access.
-
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-12 col-lg-6">
-
-                <div
-                    class="bg-white
-                           rounded-5
-                           border
-                           border-warning-subtle
-                           p-4
-                           p-md-5"
-                >
-
-                    <div
-                        class="d-flex
-                               align-items-center
-                               gap-3
-                               mb-4"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-pn-primary
-                                   text-white
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center"
-                            style="width:58px;height:58px;"
-                        >
-
-                            <i
-                                class="bi bi-cpu
-                                       fs-4"
-                            ></i>
-
-                        </div>
-
-
-                        <div>
-
-                            <span
-                                class="small
-                                       text-pn-gold
-                                       fw-semibold
-                                       text-uppercase"
-                            >
-                                Technology
-                            </span>
-
-
-                            <h2
-                                class="font-serif
-                                       h3
-                                       text-pn-brown
-                                       mb-0"
-                            >
-                                Thoughtfully Connected
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-
-                    <p
-                        class="text-secondary
-                               lh-lg
-                               mb-0"
-                    >
-
-                        Digital services, live experiences,
-                        personalized technology and online access
-                        are used to help devotees stay connected
-                        with their spiritual journey.
-
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     WHAT MAKES THE PLATFORM DIFFERENT
-============================================================ --}}
-
-<section class="py-5">
-
-    <div class="container">
-
-        <div
-            class="row
-                   justify-content-center"
-        >
-
-            <div class="col-12 col-lg-9 text-center">
-
-                <span
-                    class="small
-                           text-pn-gold
-                           fw-semibold
-                           text-uppercase"
-                >
-                    Our Ecosystem
-                </span>
-
-
-                <h2
-                    class="font-serif
-                           display-6
-                           text-pn-brown
-                           mt-2
-                           mb-3"
-                >
-                    More Than a Single Service
-                </h2>
-
-
-                <div
-                    class="pn-divider
-                           mx-auto
-                           mb-4"
-                ></div>
-
-
-                <p
-                    class="text-secondary
-                           lh-lg
-                           mb-0"
-                >
-
-                    Pooja Go brings together temple pooja
-                    booking, online live pooja, AI Personalized
-                    Digital Pooja, marketplace services, donations
-                    and spiritual learning as part of one connected
-                    ecosystem.
-
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div
-            class="row
-                   row-cols-2
-                   row-cols-md-3
-                   row-cols-lg-6
-                   g-3
-                   mt-4"
-        >
-
-            @foreach([
-                ['Temple Pooja', 'bi-building'],
-                ['Live Pooja', 'bi-camera-video'],
-                ['Digital Pooja', 'bi-stars'],
-                ['Marketplace', 'bi-bag'],
-                ['Donations', 'bi-heart'],
-                ['Learning', 'bi-book']
-            ] as $item)
-
-                <div class="col">
-
-                    <div
-                        class="text-center
-                               p-3"
-                    >
-
-                        <div
-                            class="rounded-circle
-                                   bg-pn-cream
-                                   text-pn-primary
-                                   d-flex
-                                   align-items-center
-                                   justify-content-center
-                                   mx-auto
-                                   mb-3"
-                            style="width:58px;height:58px;"
-                        >
-
-                            <i
-                                class="bi {{ $item[1] }}
-                                       fs-5"
-                            ></i>
-
-                        </div>
-
-
-                        <h3
-                            class="small
-                                   fw-semibold
-                                   text-pn-brown
-                                   mb-0"
-                        >
-
-                            {{ $item[0] }}
-
-                        </h3>
-
-                    </div>
-
-                </div>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-</section>
-
-
-{{-- ============================================================
-     CTA
-============================================================ --}}
-
-<section class="bg-pn-beige py-5">
-
-    <div class="container">
-
-        <div
-            class="pn-digital
-                   rounded-5
-                   overflow-hidden
-                   text-white"
-        >
-
-            <div class="p-4 p-md-5">
-
-                <div
-                    class="row
-                           align-items-center
-                           g-4"
-                >
-
-                    <div class="col-12 col-lg-8">
-
-                        <span
-                            class="small
-                                   text-warning
-                                   fw-semibold
-                                   text-uppercase"
-                        >
-                            Begin Your Journey
-                        </span>
-
-
-                        <h2
-                            class="font-serif
-                                   display-6
-                                   mt-2
-                                   mb-2"
-                        >
-
-                            Experience Pooja Go
-
-                        </h2>
-
-
-                        <p
-                            class="text-white-50
-                                   mb-0"
-                        >
-
-                            Discover authentic poojas, temples,
-                            priests, digital experiences, astrology,
-                            spiritual learning and more.
-
-                        </p>
-
-                    </div>
-
-
-                    <div
-                        class="col-12 col-lg-4
-                               text-lg-end"
-                    >
-
-                        <a
-                            href="{{ route('home') }}"
-                            class="btn
-                                   btn-warning
-                                   text-dark
-                                   fw-semibold
-                                   px-4"
-                        >
-
-                            Explore Pooja Go
-
-                            <i
-                                class="bi bi-arrow-right ms-2"
-                            ></i>
-
                         </a>
-
                     </div>
-
-                </div>
-
+                @endforeach
             </div>
-
         </div>
+    </section>
 
-    </div>
+    {{-- ============================ HOW IT WORKS ============================ --}}
+    <section class="py-5" aria-labelledby="ab-steps-title">
+        <div class="container">
+            <div class="text-center mx-auto mb-4 mb-md-5 ab-intro">
+                <span class="pg-kicker">How it works</span>
+                <h2 id="ab-steps-title" class="pg-title font-serif mb-2">From intention to blessing in four steps</h2>
+                <p class="pd-muted mb-0">The same simple flow, whether you are booking a homam or ordering diya wicks.</p>
+            </div>
+            <ol class="list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 g-lg-4 mb-0">
+                @foreach ($abSteps as $abIndex => [$abIcon, $abStepTitle, $abStepText])
+                    <li class="col">
+                        <div class="ab-step bg-white h-100 rounded-4 position-relative p-4">
+                            <span class="ab-step-num position-absolute top-0 end-0 m-3 font-serif" aria-hidden="true">{{ str_pad($abIndex + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="ab-step-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3"><i class="bi {{ $abIcon }}" aria-hidden="true"></i></span>
+                            <h3 class="h5 fw-semibold ab-ink mb-2"><span class="visually-hidden">Step {{ $abIndex + 1 }}: </span>{{ $abStepTitle }}</h3>
+                            <p class="small pd-muted mb-0">{{ $abStepText }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
 
-</section>
+    {{-- ============================ OUR PROMISE ============================ --}}
+    <section class="ab-values py-5" aria-labelledby="ab-values-title">
+        <div class="container">
+            <div class="row g-4 g-lg-5">
+                <div class="col-lg-4">
+                    <div class="ab-values-intro">
+                        <span class="pg-kicker">Our promise</span>
+                        <h2 id="ab-values-title" class="pg-title font-serif mb-3">What you can count on</h2>
+                        <p class="pd-muted mb-4">These are the standards we hold ourselves to on every booking, order and donation.</p>
+                        <a href="{{ route('refund') }}" class="btn pg-btn-outline rounded-pill px-4 d-inline-flex align-items-center gap-2">
+                            Read our policies <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="row row-cols-1 row-cols-sm-2 g-3">
+                        @foreach ($abValues as [$abIcon, $abValueTitle, $abValueText])
+                            <div class="col">
+                                <div class="ab-value bg-white d-flex gap-3 h-100 rounded-4 p-3 p-sm-4">
+                                    <span class="ab-value-icon rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $abIcon }}" aria-hidden="true"></i></span>
+                                    <div>
+                                        <h3 class="h6 fw-semibold ab-ink mb-1">{{ $abValueTitle }}</h3>
+                                        <p class="small pd-muted mb-0">{{ $abValueText }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
+    {{-- ============================ CALL TO ACTION ============================ --}}
+    <section class="pb-5">
+        <div class="container">
+            <div class="lg-contact rounded-4 position-relative overflow-hidden p-4 p-md-5">
+                <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
+                <div class="row g-4 align-items-center position-relative">
+                    <div class="col-lg-7">
+                        <p class="lg-kicker small fw-semibold text-uppercase mb-2">Begin with Pooja Go</p>
+                        <h2 class="font-serif ab-cta-title text-white mb-2">Planning a pooja for your family?</h2>
+                        <p class="pp-soft mb-0">Book it today, or tell us what you need and we will help you choose the right ritual and priest.</p>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="d-flex flex-column flex-sm-row justify-content-lg-end gap-2 gap-sm-3">
+                            <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold btn-lg position-relative overflow-hidden rounded-pill px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                                Book a pooja <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                            <a href="{{ route('support.contact') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4 d-inline-flex align-items-center justify-content-center gap-2">
+                                Contact us
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
 @endsection

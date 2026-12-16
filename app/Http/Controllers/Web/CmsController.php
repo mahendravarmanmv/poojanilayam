@@ -11,9 +11,12 @@ use Illuminate\View\View;
 
 class CmsController extends Controller
 {
+    /**
+     * About Us has fixed copy in its view, so it needs no CMS lookup.
+     */
     public function about(): View
     {
-        return $this->page('about-us', 'frontend.cms.about-us');
+        return view('frontend.cms.about-us');
     }
 
     public function privacyPolicy(): View
