@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Screenshots taken while checking page designs (never deploy or commit)
+/*-screenshots/
