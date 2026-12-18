@@ -110,3 +110,69 @@ function accountPriestBooking(array $attributes = []): \App\Models\PriestBooking
 
     return $booking;
 }
+
+/*
+| PayU test helpers. fakePayuKeys() sets a test key and salt; fakePayu() answers PayU's
+| verify_payment API for any txnid (the fake is registered once and reads the latest state);
+| payuPost() builds a result post signed the way PayU signs it (for the return URL / webhook).
+*/
+function fakePayuKeys(): void
+{
+    config([
+        'services.payu.key' => 'TESTKEY',
+        'services.payu.salt' => 'TESTSALT',
+        'services.payu.environment' => 'test',
+    ]);
+}
+
+function fakePayu(string $status, float $amount = 500, string $mihpayid = '403993715500000001', string $unmapped = ''): void
+{
+    $GLOBALS['payuFake'] = compact('status', 'amount', 'mihpayid', 'unmapped');
+
+    // Register the HTTP fake once per test (each test boots a fresh app).
+    if (app()->bound('tests.payu-fake')) {
+        return;
+    }
+    app()->instance('tests.payu-fake', true);
+
+    \Illuminate\Support\Facades\Http::fake(function ($request) {
+        $state = $GLOBALS['payuFake'];
+        $txnid = (string) $request['var1'];
+
+        if ($state['status'] === 'not found') {
+            return \Illuminate\Support\Facades\Http::response(['status' => 0, 'msg' => '0 out of 1 Transactions Fetched Successfully', 'transaction_details' => [$txnid => ['mihpayid' => 'Not Found', 'status' => 'Not Found']]]);
+        }
+
+        return \Illuminate\Support\Facades\Http::response([
+            'status' => 1,
+            'msg' => '1 out of 1 Transactions Fetched Successfully',
+            'transaction_details' => [$txnid => [
+                'mihpayid' => $state['mihpayid'],
+                'txnid' => $txnid,
+                'amt' => number_format($state['amount'], 2, '.', ''),
+                'transaction_amount' => number_format($state['amount'], 2, '.', ''),
+                'status' => $state['status'],
+                'unmappedstatus' => $state['unmapped'] ?: ($state['status'] === 'success' ? 'captured' : ($state['status'] === 'failure' ? 'failed' : 'pending')),
+                'mode' => 'UPI',
+                'field9' => $state['status'] === 'failure' ? 'Transaction failed in test' : '',
+            ]],
+        ]);
+    });
+}
+
+/** A result post as PayU sends it, with a valid reverse hash unless $forged. */
+function payuPost(string $txnid, string $status, float $amount, string $module, bool $forged = false): array
+{
+    $data = [
+        'key' => 'TESTKEY', 'txnid' => $txnid, 'amount' => number_format($amount, 2, '.', ''),
+        'productinfo' => 'Test', 'firstname' => 'Devotee', 'email' => 'devotee@example.test',
+        'udf1' => $module, 'udf2' => '', 'udf3' => '', 'udf4' => '', 'udf5' => '',
+        'status' => $status, 'mihpayid' => '403993715500000001',
+    ];
+    $data['hash'] = $forged ? str_repeat('0', 128) : hash('sha512', implode('|', [
+        'TESTSALT', $status, '', '', '', '', '', '', '', '', '', $module,
+        $data['email'], $data['firstname'], $data['productinfo'], $data['amount'], $txnid, 'TESTKEY',
+    ]));
+
+    return $data;
+}

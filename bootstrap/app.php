@@ -22,13 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
         'customer.profile.complete' => \App\Http\Middleware\EnsureCustomerProfileComplete::class,
     ]);
 
-    // Exclude Cashfree webhooks from CSRF validation
+    // PayU posts the payment result (browser return) and its webhook from payu.in, so these two
+    // cannot carry our CSRF token. Both check PayU's hash and then re-verify with PayU's API.
     $middleware->validateCsrfTokens(
         except: [
-            'priests/booking/cashfree/webhook',
-            'pooja-booking/cashfree/webhook',
-            'store/cashfree/webhook',
-            'donations/cashfree/webhook',
+            'payments/payu/return',
+            'payments/payu/webhook',
         ]
     );
 	})

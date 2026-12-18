@@ -5,7 +5,7 @@ namespace App\Mail;
 use App\Models\Booking;
 
 /**
- * Sent once, when the Cashfree payment for a pooja booking is verified.
+ * Sent once, when the PayU payment for a pooja booking is verified.
  * $needsResolution: the money arrived but the slot had filled up meanwhile (our team follows up).
  */
 class PoojaBookingConfirmedMail extends TransactionalMail

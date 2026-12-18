@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Web;
 
-use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Models\PriestBooking;
 use App\Models\PriestBookingPayment;
@@ -10,8 +9,8 @@ use App\Models\PujariProfile;
 use App\Models\PujariService;
 use App\Models\PujariAvailability;
 use App\Models\Tax;
-use App\Services\CashfreePaymentService;
-use App\Services\Email\TransactionalEmails;
+use App\Services\Payments\PayuPaymentService;
+use App\Services\Priests\PriestBookingPayments;
 use App\Services\Priests\PriestSlotService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -23,12 +22,12 @@ use Throwable;
 class PriestBookingController extends Controller
 {
     /**
-     * Store an independent priest booking and create Cashfree order.
+     * Store an independent priest booking and return the signed PayU payment form.
      */
     public function store(
         Request $request,
         string $slug,
-        CashfreePaymentService $cashfree
+        PayuPaymentService $payu
     ) {
         $validated = $request->validate([
             'service_choice' => ['required', 'integer'],
@@ -312,76 +311,58 @@ class PriestBookingController extends Controller
             $booking->forceFill(['user_id' => $request->user()->id])->save();
         }
 
-        // Create a unique Cashfree order for this booking.
-        $gatewayOrderId = 'PRIEST_' . $booking->id . '_'
-            . strtoupper(Str::random(8));
-			
-			$payment = null;
+        // One PayU transaction id per booking (PayU allows 25 characters).
+        $gatewayOrderId = 'PRIEST_' . $booking->id . '_' . strtoupper(Str::random(8));
 
-			try {
-			$payment = PriestBookingPayment::create([
-			'priest_booking_id' => $booking->id,
-			'gateway' => 'cashfree',
-			'gateway_order_id' => $gatewayOrderId,
-			'amount' => $booking->total_amount,
-			'currency' => 'INR',
-			'payment_status' => 'pending',
-			]);
+        $payment = null;
 
-			$returnUrl = route('priest.booking.payment.return', [
-			'order_id' => $gatewayOrderId,
-			]);
+        try {
+            $payment = PriestBookingPayment::create([
+                'priest_booking_id' => $booking->id,
+                'gateway' => 'payu',
+                'gateway_order_id' => $gatewayOrderId,
+                'amount' => $booking->total_amount,
+                'currency' => 'INR',
+                'payment_status' => 'pending',
+            ]);
 
-            $notifyUrl = route('priest.booking.cashfree.webhook');
-
-            $cashfreeResponse = $cashfree->createOrder(
+            $payuForm = $payu->checkoutForm(
                 $gatewayOrderId,
                 (float) $booking->total_amount,
+                'Priest booking ' . $booking->booking_number,
                 [
-                    'customer_id' => 'PRIEST' . $booking->id,
-                    'customer_name' => trim(
-                        $booking->first_name . ' ' . $booking->last_name
-                    ),
-                    'customer_email' => $booking->email ?? '',
-                    'customer_phone' => $booking->mobile,
+                    'name' => trim($booking->first_name . ' ' . $booking->last_name),
+                    'email' => $booking->email ?: $request->user()?->email,
+                    'phone' => $booking->mobile,
                 ],
-                $returnUrl,
-                $notifyUrl
+                'priest'
             );
-
-            $payment->update([
-                'payment_session_id' => $cashfreeResponse['payment_session_id'],
-                'gateway_response' => $cashfreeResponse,
-            ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Booking created. Please proceed with payment.',
                 'booking_number' => $booking->booking_number,
-                'payment_session_id' => $cashfreeResponse['payment_session_id'],
                 'order_id' => $gatewayOrderId,
                 'amount' => (float) $booking->total_amount,
+                'payu' => $payuForm,
             ]);
         } catch (Throwable $exception) {
             report($exception);
 
-			DB::transaction(function () use ($booking, $payment, $exception) {
+            DB::transaction(function () use ($booking, $payment, $exception) {
+                if ($payment) {
+                    $payment->update([
+                        'payment_status' => 'failed',
+                        'gateway_response' => ['error' => $exception->getMessage()],
+                    ]);
+                }
 
-			if ($payment) {
-			$payment->update([
-			'payment_status' => 'failed',
-			'gateway_response' => [
-			'error' => $exception->getMessage(),
-			],
-			]);
-			}
-
-			$booking->update([
-			'booking_status' => 'payment_failed',
-			'payment_status' => 'failed',
-			'payment_expires_at' => now(),
-			]);
-			});
+                $booking->update([
+                    'booking_status' => 'payment_failed',
+                    'payment_status' => 'failed',
+                    'payment_expires_at' => now(),
+                ]);
+            });
 
             return response()->json([
                 'success' => false,
@@ -389,370 +370,40 @@ class PriestBookingController extends Controller
             ], 422);
         }
     }
-	
-    /**
-     * Verify Cashfree payment after customer returns to the website.
-     */
-    public function paymentReturn(
-        Request $request,
-        CashfreePaymentService $cashfree
-    ) {
-        $orderId = $request->query('order_id');
 
-        if (!$orderId) {
+    /**
+     * The devotee is back from PayU (via the shared PayU return URL). The result is always
+     * re-checked with PayU here; nothing in the URL is trusted.
+     */
+    public function paymentReturn(Request $request, PriestBookingPayments $payments)
+    {
+        $orderId = (string) $request->query('order_id', '');
+
+        if ($orderId === '') {
             abort(400, 'Missing payment order ID.');
         }
 
-        $payment = PriestBookingPayment::with(
-            'priestBooking.pujariProfile'
-        )
+        $payment = PriestBookingPayment::with('priestBooking.pujariProfile')
             ->where('gateway_order_id', $orderId)
-            ->where('gateway', 'cashfree')
             ->firstOrFail();
 
         try {
-            $order = $cashfree->fetchOrder($orderId);
-
-            $this->processVerifiedCashfreeOrder(
-                $payment,
-                $order,
-                $cashfree
-            );
-
-            $payment->refresh();
-
-            if ($payment->payment_status === 'success') {
-                return $this->paymentResultRedirect(
-                    $payment->priestBooking,
-                    'success'
-                );
-            }
-
-            if ($payment->payment_status === 'failed') {
-                return $this->paymentResultRedirect(
-                    $payment->priestBooking,
-                    'failed'
-                );
-            }
-
-            return $this->paymentResultRedirect(
-                $payment->priestBooking,
-                'pending'
-            );
-
+            $status = $payments->sync($payment);
         } catch (Throwable $exception) {
             report($exception);
-
-            return $this->paymentResultRedirect(
-                $payment->priestBooking,
-                'pending'
-            );
+            $status = 'pending';
         }
-    }
 
-    /**
-     * Handle Cashfree webhook notifications.
-     */
-    public function webhook(
-        Request $request,
-        CashfreePaymentService $cashfree
-    ) {
-        $rawBody = $request->getContent();
-
-        $signature = (string) $request->header(
-            'x-webhook-signature'
+        return $this->paymentResultRedirect(
+            $payment->priestBooking,
+            match ($status) {
+                'success' => 'success',
+                'failed' => 'failed',
+                default => 'pending',
+            }
         );
-
-        $timestamp = (string) $request->header(
-            'x-webhook-timestamp'
-        );
-
-        if (!$cashfree->verifyWebhookSignature(
-            $rawBody,
-            $timestamp,
-            $signature
-        )) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid webhook signature.',
-            ], 401);
-        }
-
-        $payload = json_decode($rawBody, true);
-
-        if (!is_array($payload)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid webhook payload.',
-            ], 400);
-        }
-
-        $orderId = data_get(
-            $payload,
-            'data.order.order_id'
-        );
-
-        if (!$orderId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Missing order ID.',
-            ], 400);
-        }
-
-        $payment = PriestBookingPayment::where(
-            'gateway_order_id',
-            $orderId
-        )
-            ->where('gateway', 'cashfree')
-            ->first();
-
-        if (!$payment) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Payment record not found.',
-            ], 404);
-        }
-
-        try {
-            $order = $cashfree->fetchOrder($orderId);
-
-            $this->processVerifiedCashfreeOrder(
-                $payment,
-                $order,
-                $cashfree
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Webhook processed.',
-            ]);
-
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Webhook processing failed.',
-            ], 500);
-        }
     }
 
-    /**
-     * Verify the order and successful payment directly with Cashfree.
-     */
-    private function processVerifiedCashfreeOrder(
-        PriestBookingPayment $payment,
-        array $order,
-        CashfreePaymentService $cashfree
-    ): void {
-        $orderId = $payment->gateway_order_id;
-
-        if (($order['order_id'] ?? null) !== $orderId) {
-            throw new \RuntimeException(
-                'Cashfree order ID mismatch.'
-            );
-        }
-
-        $expectedAmount = (float) $payment->amount;
-        $actualAmount = (float) ($order['order_amount'] ?? 0);
-
-        if (
-            abs($expectedAmount - $actualAmount) > 0.001 ||
-            ($order['order_currency'] ?? '') !== $payment->currency
-        ) {
-            throw new \RuntimeException(
-                'Cashfree order amount or currency mismatch.'
-            );
-        }
-
-        if (($order['order_status'] ?? '') === 'PAID') {
-            $payments = $cashfree->fetchPayments($orderId);
-
-            $successfulPayment = collect($payments)->first(
-                function ($item) use ($orderId, $expectedAmount, $payment) {
-                    return ($item['order_id'] ?? null) === $orderId
-                        && ($item['payment_status'] ?? null) === 'SUCCESS'
-                        && ($item['payment_currency'] ?? '') === $payment->currency
-                        && abs(
-                            (float) ($item['payment_amount'] ?? 0)
-                            - $expectedAmount
-                        ) <= 0.001;
-                }
-            );
-
-            if (!$successfulPayment) {
-                throw new \RuntimeException(
-                    'No matching successful Cashfree payment was found.'
-                );
-            }
-
-            $this->markPriestBookingPaid(
-                $payment,
-                $order,
-                $successfulPayment
-            );
-
-            return;
-        }
-
-        if (in_array(
-            $order['order_status'] ?? '',
-            ['EXPIRED', 'TERMINATED'],
-            true
-        )) {
-            $this->markPriestBookingPaymentFailed(
-                $payment,
-                $order
-            );
-        }
-    }
-
-    /**
-     * Confirm a booking only after successful server-side verification.
-     */
-    private function markPriestBookingPaid(
-        PriestBookingPayment $payment,
-        array $order,
-        array $successfulPayment
-    ): void {
-        // Set only by the request that actually marks the booking paid: one email per booking,
-        // however many times the return page or the webhook is hit.
-        $justPaidBookingId = null;
-
-        DB::transaction(function () use (
-            $payment,
-            $order,
-            $successfulPayment,
-            &$justPaidBookingId
-        ) {
-            // Use the same lock order as store(): priest first, then booking.
-            // This serializes payment confirmation against new slot reservations.
-            $priestId = PriestBooking::query()
-                ->whereKey($payment->priest_booking_id)
-                ->value('pujari_profile_id');
-
-            PujariProfile::query()
-                ->whereKey($priestId)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $lockedPayment = PriestBookingPayment::query()
-                ->whereKey($payment->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $booking = PriestBooking::query()
-                ->whereKey($lockedPayment->priest_booking_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Do not process duplicate successful notifications again.
-            if ($lockedPayment->payment_status === 'success') {
-                return;
-            }
-
-            $gatewayPaymentId = (string) (
-                $successfulPayment['cf_payment_id'] ?? ''
-            );
-
-            if ($gatewayPaymentId === '') {
-                throw new \RuntimeException(
-                    'Cashfree payment ID is missing.'
-                );
-            }
-
-            $paymentIdExists = PriestBookingPayment::query()
-                ->where('gateway_payment_id', $gatewayPaymentId)
-                ->where('id', '!=', $lockedPayment->id)
-                ->exists();
-
-            if ($paymentIdExists) {
-                throw new \RuntimeException(
-                    'Cashfree payment ID is already linked to another record.'
-                );
-            }
-
-            // Check whether another booking has taken this slot.
-            $overlapExists = PriestBooking::query()
-                ->where('pujari_profile_id', $booking->pujari_profile_id)
-                ->whereDate('booking_date', $booking->booking_date)
-                ->where('id', '!=', $booking->id)
-                ->where('start_time', '<', $booking->end_time)
-                ->where('end_time', '>', $booking->start_time)
-                ->where(function ($query) {
-                    $query->whereIn('booking_status', PriestSlotService::HOLDING_STATUSES)
-                        ->orWhere(function ($pending) {
-                            $pending->where('booking_status', 'pending_payment')
-                                ->where('payment_expires_at', '>', now());
-                        });
-                })
-                ->exists();
-
-            $lockedPayment->update([
-                'gateway_payment_id' => $gatewayPaymentId,
-                'payment_status' => 'success',
-                'paid_at' => now(),
-                'gateway_response' => [
-                    'order' => $order,
-                    'payment' => $successfulPayment,
-                ],
-            ]);
-
-            $booking->update([
-                'payment_status' => 'paid',
-                'booking_status' => $overlapExists
-                    ? 'payment_review'
-                    : 'confirmed',
-                'payment_expires_at' => null,
-            ]);
-
-            $justPaidBookingId = $booking->id;
-        });
-
-        if ($justPaidBookingId && ($paidBooking = PriestBooking::query()->find($justPaidBookingId))) {
-            TransactionalEmails::priestBookingConfirmed($paidBooking);
-        }
-    }
-
-    /**
-     * Mark an expired or terminated Cashfree order as failed.
-     */
-    private function markPriestBookingPaymentFailed(
-        PriestBookingPayment $payment,
-        array $order
-    ): void {
-        DB::transaction(function () use ($payment, $order) {
-            $lockedPayment = PriestBookingPayment::query()
-                ->whereKey($payment->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($lockedPayment->payment_status === 'success') {
-                return;
-            }
-
-            $booking = PriestBooking::query()
-                ->whereKey($lockedPayment->priest_booking_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $lockedPayment->update([
-                'payment_status' => 'failed',
-                'gateway_response' => [
-                    'order' => $order,
-                ],
-            ]);
-
-            if ($booking->payment_status !== 'paid') {
-                $booking->update([
-                    'payment_status' => 'failed',
-                    'booking_status' => 'payment_failed',
-                    'payment_expires_at' => now(),
-                ]);
-            }
-        });
-    }
-	
 	/**
  * Display the successfully paid Priest Booking.
  */

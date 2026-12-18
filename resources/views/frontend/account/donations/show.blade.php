@@ -49,7 +49,7 @@
                 @if ($donation->is_anonymous)<div class="col-sm-6"><dt>Name on record</dt><dd class="mb-0">{{ $donation->donor_name }}</dd></div>@endif
                 @if ($pan)<div class="col-sm-6"><dt>PAN</dt><dd class="mb-0">{{ $pan }}</dd></div>@endif
                 <div class="col-sm-6"><dt>Date</dt><dd class="mb-0">{{ ($donation->paid_at ?? $donation->created_at)?->timezone($tz)->format('j M Y, g:i A') }} IST</dd></div>
-                <div class="col-sm-6"><dt>Payment</dt><dd class="mb-0">Online (Cashfree){{ $payment?->gateway_payment_id ? ' · ' . $payment->gateway_payment_id : '' }}</dd></div>
+                <div class="col-sm-6"><dt>Payment</dt><dd class="mb-0">Online{{ $payment?->gateway_payment_id ? ' · ' . $payment->gateway_payment_id : '' }}</dd></div>
                 @if ($donation->receipt?->receipt_number)<div class="col-sm-6"><dt>Donation ID</dt><dd class="mb-0">{{ $donation->donation_id }}</dd></div>@endif
                 @if ($donation->donor_message)<div class="col-12"><dt>Your message</dt><dd class="mb-0 fw-normal fst-italic">“{{ $donation->donor_message }}”</dd></div>@endif
             </dl>

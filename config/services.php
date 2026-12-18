@@ -35,11 +35,13 @@ return [
         ],
     ],
 	
-	'cashfree' => [
-    'client_id' => env('CASHFREE_CLIENT_ID'),
-    'client_secret' => env('CASHFREE_CLIENT_SECRET'),
-    'environment' => env('CASHFREE_ENV', 'sandbox'),
-	],
+    // PayU India (hosted checkout). PAYU_ENV=test uses test.payu.in, PAYU_ENV=production uses secure.payu.in.
+    // Online payment stays switched off until both the key and the salt are set.
+    'payu' => [
+        'key' => env('PAYU_MERCHANT_KEY'),
+        'salt' => env('PAYU_MERCHANT_SALT'),
+        'environment' => env('PAYU_ENV', 'test'),
+    ],
 
     // "Continue with Google" (Laravel Socialite). The button only shows when both keys are set.
     // A redirect starting with "/" is joined to APP_URL, so local and live need no separate value.

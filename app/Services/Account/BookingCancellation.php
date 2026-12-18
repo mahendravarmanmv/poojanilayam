@@ -36,7 +36,7 @@ use Illuminate\Validation\ValidationException;
  *    cancelled here.
  *
  * Money is never moved automatically: a pending refund is paid by the admin
- * team (Cashfree dashboard), who then mark it processed in the admin panel.
+ * team (PayU dashboard), who then mark it processed in the admin panel.
  */
 class BookingCancellation
 {

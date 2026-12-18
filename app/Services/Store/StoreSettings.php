@@ -76,8 +76,7 @@ class StoreSettings
     public function onlinePaymentEnabled(): bool
     {
         return (bool) $this->get('store.online_payment_enabled')
-            && filled(config('services.cashfree.client_id'))
-            && filled(config('services.cashfree.client_secret'));
+            && \App\Services\Payments\PayuPaymentService::configured();
     }
 
     public function restrictToServiceablePincodes(): bool

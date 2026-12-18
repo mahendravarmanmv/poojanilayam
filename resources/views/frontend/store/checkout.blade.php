@@ -7,7 +7,7 @@
 @php
     $money = fn ($amount) => $cart['currency_symbol'] . number_format((float) $amount, 2);
     $selectedServiceable = $serviceability['serviceable'] ?? false;
-    $defaultMethod = old('payment_method', $paymentOptions['online'] ? 'cashfree' : ($paymentOptions['cod'] ? 'cod' : null));
+    $defaultMethod = old('payment_method', $paymentOptions['online'] ? 'payu' : ($paymentOptions['cod'] ? 'cod' : null));
     $noAddresses = $addresses->isEmpty();
 @endphp
 
@@ -127,9 +127,9 @@
                             @if ($paymentOptions['online'])
                                 <div class="col-md-6">
                                     <label class="st-option">
-                                        <input class="form-check-input" type="radio" name="payment_method" value="cashfree" @checked($defaultMethod === 'cashfree')>
+                                        <input class="form-check-input" type="radio" name="payment_method" value="payu" @checked($defaultMethod === 'payu')>
                                         <strong class="d-block">Pay online</strong>
-                                        <span class="small st-muted">UPI, cards, net banking and wallets via Cashfree</span>
+                                        <span class="small st-muted">UPI, cards, net banking and wallets via PayU</span>
                                         <span class="d-block mt-2 st-text-gold"><i class="bi bi-phone me-1"></i><i class="bi bi-credit-card me-1"></i><i class="bi bi-bank"></i></span>
                                     </label>
                                 </div>
@@ -188,8 +188,8 @@
                     </div>
 
                     <button type="submit" class="btn st-btn st-btn-primary w-100 mt-4" data-place-order @disabled($noAddresses || ! $selectedServiceable || (! $paymentOptions['online'] && ! $paymentOptions['cod']))>
-                        <span data-label-online @class(['d-none' => $defaultMethod !== 'cashfree'])>Pay {{ $money($cart['total']) }} securely</span>
-                        <span data-label-cod @class(['d-none' => $defaultMethod === 'cashfree'])>Place order</span>
+                        <span data-label-online @class(['d-none' => $defaultMethod !== 'payu'])>Pay {{ $money($cart['total']) }} securely</span>
+                        <span data-label-cod @class(['d-none' => $defaultMethod === 'payu'])>Place order</span>
                     </button>
                     @if ($noAddresses)
                         <p class="small st-muted text-center mt-2 mb-0">Add a delivery address to continue.</p>
@@ -217,7 +217,7 @@
 
     form.querySelectorAll('input[name="payment_method"]').forEach(input => {
         input.addEventListener('change', () => {
-            const online = input.value === 'cashfree';
+            const online = input.value === 'payu';
             form.querySelector('[data-label-online]')?.classList.toggle('d-none', !online);
             form.querySelector('[data-label-cod]')?.classList.toggle('d-none', online);
         });

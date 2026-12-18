@@ -2,6 +2,8 @@
 
 @section('title', 'Secure Payment | Pooja Go')
 
+@push('head')<meta name="robots" content="noindex">@endpush
+
 @section('content')
 
 <section class="bg-pn-cream py-5">
@@ -16,8 +18,7 @@
                     <div class="card-body p-4 p-md-5 text-center">
 
                         <div class="mb-4">
-                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success"
-                                 style="width:75px;height:75px;">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success pg-size-72">
 
                                 <i class="bi bi-shield-lock-fill fs-2"></i>
 
@@ -52,28 +53,16 @@
 
                         </div>
 
-                        <div id="payment-message"
-                             class="alert alert-info mb-4">
+                        <p class="small text-secondary mb-4">
+                            You will be taken to PayU's secure page to pay by UPI, card or net banking,
+                            then brought back here automatically.
+                        </p>
 
-                            Preparing secure payment gateway...
-
-                        </div>
-
-                        <button type="button"
-                                id="pay-now-button"
-                                class="btn btn-pn-primary btn-lg w-100 rounded-3">
-
-                            <i class="bi bi-lock-fill me-2"></i>
-                            Pay Now
-
-                        </button>
+                        @include('frontend.payments._payu-form', ['payuForm' => $payuForm])
 
                         <div class="small text-secondary mt-4">
-
                             <i class="bi bi-shield-check me-1"></i>
-
-                            Secure payment powered by Cashfree
-
+                            Secure payment powered by PayU
                         </div>
 
                     </div>
@@ -86,77 +75,5 @@
 
     </div>
 </section>
-
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const paymentSessionId = @json($payment->payment_session_id);
-
-    const cashfreeMode = @json($cashfreeMode);
-
-    const button = document.getElementById('pay-now-button');
-
-    const message = document.getElementById('payment-message');
-
-    let cashfree;
-
-    try {
-
-        cashfree = Cashfree({
-            mode: cashfreeMode
-        });
-
-        message.textContent = 'Ready to proceed with secure payment.';
-
-    } catch (error) {
-
-        message.textContent = 'Unable to initialize payment gateway. Please refresh the page.';
-        message.className = 'alert alert-danger mb-4';
-
-        button.disabled = true;
-
-    }
-
-    button.addEventListener('click', async function () {
-
-        if (!paymentSessionId) {
-
-            message.textContent = 'Payment session is unavailable. Please try again.';
-            message.className = 'alert alert-danger mb-4';
-
-            return;
-        }
-
-        button.disabled = true;
-        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Opening Payment...';
-
-        message.textContent = 'Redirecting to secure Cashfree payment...';
-        message.className = 'alert alert-info mb-4';
-
-        try {
-
-            await cashfree.checkout({
-                paymentSessionId: paymentSessionId,
-                redirectTarget: '_self'
-            });
-
-        } catch (error) {
-
-            console.error('Cashfree checkout error:', error);
-
-            message.textContent = 'Unable to open payment gateway. Please try again.';
-            message.className = 'alert alert-danger mb-4';
-
-            button.disabled = false;
-            button.innerHTML = '<i class="bi bi-lock-fill me-2"></i>Pay Now';
-
-        }
-
-    });
-
-});
-</script>
 
 @endsection

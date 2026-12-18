@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\BookingController;
+use App\Http\Controllers\Web\PayuController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'customer.profile.complete'])
@@ -20,10 +21,31 @@ Route::middleware(['auth', 'customer.profile.complete'])
 			->name('pooja.booking.payment.checkout');
     });
 
-// Pooja Booking Cashfree Payment Routes
-
+// Pooja booking: back from PayU (reached through the shared PayU return URL below).
 Route::get('/pooja-booking/payment-return', [BookingController::class, 'paymentReturn'])
     ->name('pooja.booking.payment.return');
 
-Route::post('/pooja-booking/cashfree/webhook', [BookingController::class, 'webhook'])
-    ->name('pooja.booking.cashfree.webhook');
+/*
+| PayU (all payments: poojas, priests, store, donations)
+| PayU posts the result from payu.in, so both routes are CSRF-exempt (bootstrap/app.php) and run
+| without the session: a cross-site POST carries no session cookie, and starting a new session here
+| would replace the devotee's cookie and sign them out. Both check PayU's hash and re-verify with PayU.
+*/
+Route::post('/payments/payu/return', [PayuController::class, 'return'])
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->middleware('throttle:60,1,payu-return')
+    ->name('payu.return');
+
+Route::post('/payments/payu/webhook', [PayuController::class, 'webhook'])
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->name('payu.webhook');

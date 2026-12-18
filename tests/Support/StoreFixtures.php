@@ -164,13 +164,9 @@ trait StoreFixtures
         $tax->modules()->create(['module' => 'products', 'is_enabled' => true]);
     }
 
-    public function fakeCashfreeKeys(): void
+    public function fakePayuKeys(): void
     {
-        config([
-            'services.cashfree.client_id' => 'TEST_CLIENT_ID',
-            'services.cashfree.client_secret' => 'TEST_CLIENT_SECRET',
-            'services.cashfree.environment' => 'sandbox',
-        ]);
+        fakePayuKeys();
     }
 
 }

@@ -5,7 +5,7 @@ namespace App\Mail;
 use App\Models\PriestBooking;
 
 /**
- * Sent once, when the Cashfree payment for a priest booking is verified.
+ * Sent once, when the PayU payment for a priest booking is verified.
  * A booking "under review" (payment_review) is paid but its slot clashed; our team confirms it.
  */
 class PriestBookingConfirmedMail extends TransactionalMail

@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Email to the admin team when a customer cancels a booking from their
- * account. Any refund is paid by hand from the Cashfree dashboard and then
+ * account. Any refund is paid by hand from the PayU dashboard and then
  * marked processed in the admin panel (Bookings > Cancellations & Refunds).
  */
 class BookingCancelledAlert extends Notification
@@ -43,7 +43,7 @@ class BookingCancelledAlert extends Notification
         }
 
         if ($refund > 0) {
-            $mail->line('Please issue the refund from the Cashfree dashboard, then mark it processed in the admin panel.');
+            $mail->line('Please issue the refund from the PayU dashboard, then mark it processed in the admin panel.');
         }
 
         $mail->salutation("Regards,\nPooja Go website");
@@ -63,7 +63,7 @@ class BookingCancelledAlert extends Notification
                 'Refund due' => '₹' . number_format($refund, 2) . ' (' . $c->refund_percent . '%)',
                 'Reason given' => $c->reason,
             ],
-            'note' => $refund > 0 ? 'Please issue the refund from the Cashfree dashboard, then mark it processed in the admin panel.' : null,
+            'note' => $refund > 0 ? 'Please issue the refund from the PayU dashboard, then mark it processed in the admin panel.' : null,
             'adminUrl' => config('mail.admin_panel_url') ?: null,
         ]);
     }

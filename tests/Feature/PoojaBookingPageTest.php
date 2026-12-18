@@ -5,7 +5,6 @@ use App\Models\BookingPayment;
 use App\Models\Pooja;
 use App\Models\User;
 use App\Services\Booking\BookingAvailabilityService;
-use App\Services\CashfreePaymentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -66,10 +65,7 @@ it('hides slots of today whose time has passed', function () {
 });
 
 it('creates a pending booking with the right totals and opens the payment page', function () {
-    $this->mock(CashfreePaymentService::class, function ($mock) {
-        $mock->shouldReceive('createOrder')->once()->withArgs(fn ($orderId, $amount) => abs($amount - 1357.00) < 0.001)
-            ->andReturn(['payment_session_id' => 'session_test_123', 'order_id' => 'x']);
-    });
+    fakePayuKeys();
 
     $response = $this->actingAs($this->user)->post(route('pooja.book.store', $this->pooja->slug), [
         'booking_slot_id' => $this->slotId,
@@ -93,6 +89,15 @@ it('creates a pending booking with the right totals and opens the payment page',
 
     $payment = BookingPayment::query()->where('booking_id', $booking->id)->sole();
     $response->assertRedirect(route('pooja.booking.payment.checkout', $payment->id));
+    expect($payment->gateway)->toBe('payu');
+
+    // The pay page carries the signed PayU form for the exact total.
+    $this->actingAs($this->user)->get(route('pooja.booking.payment.checkout', $payment->id))
+        ->assertOk()
+        ->assertSee('https://test.payu.in/_payment', false)
+        ->assertSee('value="1357.00"', false)
+        ->assertSee('value="' . $payment->gateway_order_id . '"', false)
+        ->assertDontSee('style="', false);
 
     // Not pending any more: back to My Bookings instead of an error page.
     $payment->update(['payment_status' => 'paid']);
@@ -117,4 +122,24 @@ it('asks the devotee to review add-ons when one was hidden in admin meanwhile', 
         ->assertSessionHas('error', fn ($message) => str_contains($message, 'no longer offered'));
 
     expect(Booking::query()->where('pooja_id', $this->pooja->id)->exists())->toBeFalse();
+});
+
+it('frees the slot again when PayU reports the payment failed', function () {
+    fakePayuKeys();
+    $this->actingAs($this->user)->post(route('pooja.book.store', $this->pooja->slug), [
+        'booking_slot_id' => $this->slotId, 'pooja_pricing_id' => $this->pricingId, 'devotee_name' => 'Booking Tester',
+        'devotee_phone' => '9876543210', 'devotee_email' => 'tester@example.test', 'booking_terms' => '1',
+    ])->assertSessionHasNoErrors();
+    $booking = Booking::query()->where('pooja_id', $this->pooja->id)->sole();
+    $payment = BookingPayment::query()->where('booking_id', $booking->id)->sole();
+
+    fakePayu('failure', (float) $payment->amount);
+    $this->post(route('payu.return'), payuPost($payment->gateway_order_id, 'failure', (float) $payment->amount, 'pooja'))
+        ->assertRedirect(route('pooja.booking.payment.return', ['order_id' => $payment->gateway_order_id]));
+    $this->actingAs($this->user)->get(route('pooja.booking.payment.return', ['order_id' => $payment->gateway_order_id]))
+        ->assertRedirect(route('dashboard.bookings'));
+
+    expect($booking->fresh()->status)->toBe('payment_failed')
+        ->and($payment->fresh()->payment_status)->toBe('failed')
+        ->and(DB::table('booking_slot_locks')->where('booking_id', $booking->id)->whereNull('released_at')->count())->toBe(0);
 });

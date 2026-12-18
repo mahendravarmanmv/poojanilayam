@@ -19,7 +19,7 @@
                             @if ($order->payment_due_at) until {{ $order->payment_due_at->format('h:i A') }}@endif
                             , so you can try again.
                         @else
-                            The payment window has passed and the items were released. If money left your account, it will be refunded automatically by your bank or Cashfree within 5–7 business days.
+                            The payment window has passed and the items were released. If money left your account, it will be refunded automatically by your bank or PayU within 5–7 business days.
                         @endif
                     </p>
                     @if ($reason)

@@ -5,20 +5,18 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Services\CashfreePaymentService;
+use App\Services\Payments\PayuPaymentService;
 use App\Services\Store\StoreOrderService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
 /**
- * Cashfree payment for Store orders, plus the order confirmation and payment-failed pages.
- * Results are always verified with Cashfree server to server; the browser return and the
- * webhook only tell us when to check.
+ * PayU payment for Store orders, plus the order confirmation and payment-failed pages.
+ * Results are always verified with PayU server to server; the browser return and the
+ * webhook (both through PayuController) only tell us when to check.
  */
 class StorePaymentController extends Controller
 {
@@ -26,8 +24,8 @@ class StorePaymentController extends Controller
     {
     }
 
-    /** Create a Cashfree session for the order and open the Cashfree checkout. */
-    public function pay(Request $request, string $order, CashfreePaymentService $cashfree): View|RedirectResponse
+    /** Start a new PayU attempt for the order and show the "Pay securely" page. */
+    public function pay(Request $request, string $order, PayuPaymentService $payu): View|RedirectResponse
     {
         $order = $this->ownedOrder($request, $order);
 
@@ -36,7 +34,7 @@ class StorePaymentController extends Controller
         }
 
         try {
-            $payment = $this->orders->startOnlinePayment($order, $request->user()->loadMissing('profile'), $cashfree);
+            $started = $this->orders->startOnlinePayment($order, $request->user()->loadMissing('profile'), $payu);
         } catch (ValidationException $exception) {
             return redirect()->route('store.payment.failed', $order->order_id)
                 ->with('error', collect($exception->errors())->flatten()->first());
@@ -49,21 +47,20 @@ class StorePaymentController extends Controller
 
         return view('frontend.store.payment', [
             'order' => $order->fresh(['items', 'addresses']),
-            'paymentSessionId' => data_get($payment->metadata, 'payment_session_id'),
-            'cashfreeMode' => config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox',
+            'payuForm' => $started['form'],
             'currencySymbol' => '₹',
         ]);
     }
 
-    /** Customer comes back from Cashfree. */
-    public function paymentReturn(Request $request, string $order, CashfreePaymentService $cashfree): RedirectResponse
+    /** Customer is back from PayU (redirected by PayuController::return). */
+    public function paymentReturn(Request $request, string $order, PayuPaymentService $payu): RedirectResponse
     {
         $order = $this->ownedOrder($request, $order);
         $payment = $this->latestOnlinePayment($order);
 
         if ($payment && $payment->status !== 'paid') {
             try {
-                $this->orders->syncCashfreePayment($payment, $cashfree);
+                $this->orders->syncPayuPayment($payment, $payu);
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -76,42 +73,6 @@ class StorePaymentController extends Controller
         }
 
         return redirect()->route('store.payment.failed', $order->order_id);
-    }
-
-    /** Cashfree server-to-server notification. */
-    public function webhook(Request $request, CashfreePaymentService $cashfree): JsonResponse
-    {
-        $rawBody = $request->getContent();
-
-        if (! $cashfree->verifyWebhookSignature($rawBody, (string) $request->header('x-webhook-timestamp'), (string) $request->header('x-webhook-signature'))) {
-            return response()->json(['success' => false, 'message' => 'Invalid webhook signature.'], 401);
-        }
-
-        $gatewayOrderId = data_get(json_decode($rawBody, true), 'data.order.order_id');
-        if (! $gatewayOrderId) {
-            return response()->json(['success' => false, 'message' => 'Missing order ID.'], 400);
-        }
-
-        $payment = Payment::query()
-            ->where('payable_type', Order::class)
-            ->where('gateway_name', 'cashfree')
-            ->where('gateway_reference', $gatewayOrderId)
-            ->first();
-
-        if (! $payment) {
-            // Not a Store payment (or an older attempt); acknowledge so Cashfree stops retrying.
-            return response()->json(['success' => true, 'message' => 'Ignored.']);
-        }
-
-        try {
-            $this->orders->syncCashfreePayment($payment, $cashfree);
-        } catch (Throwable $exception) {
-            Log::error('Store Cashfree webhook failed', ['gateway_order_id' => $gatewayOrderId, 'error' => $exception->getMessage()]);
-
-            return response()->json(['success' => false, 'message' => 'Webhook processing failed.'], 500);
-        }
-
-        return response()->json(['success' => true]);
     }
 
     public function confirmation(Request $request, string $order): View|RedirectResponse
@@ -181,7 +142,7 @@ class StorePaymentController extends Controller
         return Payment::query()
             ->where('payable_type', Order::class)
             ->where('payable_id', $order->id)
-            ->where('gateway_name', 'cashfree')
+            ->whereIn('gateway_name', StoreOrderService::ONLINE_GATEWAYS)
             ->latest('id')
             ->first();
     }

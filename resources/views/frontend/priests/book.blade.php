@@ -103,7 +103,6 @@
             <div class="row g-4 g-xl-5 align-items-start">
                 <div class="col-12 col-lg-8">
                     <form id="priestBookingForm" method="POST" action="{{ route('priest.booking.store', ['slug' => $priest['slug']]) }}" novalidate
-                          data-cashfree-mode="{{ config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox' }}"
                           data-requested-date="{{ $requestedDate }}">
                         @csrf
                         <input type="hidden" name="booking_date" value="" data-bk-field="date">
@@ -249,7 +248,7 @@
                                 <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">4</span>
                                 <div>
                                     <h2 id="bkStepPayTitle" class="bk-h2 font-serif fw-bold mb-0">Confirm &amp; pay</h2>
-                                    <p class="small bk-muted mb-0">UPI, cards and net banking through Cashfree.</p>
+                                    <p class="small bk-muted mb-0">UPI, cards and net banking through PayU.</p>
                                 </div>
                             </header>
                             <div class="form-check mb-3">
@@ -545,15 +544,22 @@
             return true;
         };
 
-        var loadCashfree = function () {
-            return new Promise(function (resolve, reject) {
-                if (typeof window.Cashfree === 'function') { resolve(); return; }
-                var s = document.createElement('script');
-                s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-                s.onload = function () { resolve(); };
-                s.onerror = function () { reject(new Error('Could not load the payment window. Please check your connection and try again.')); };
-                document.head.appendChild(s);
+        // Posts the signed PayU form the server returned; PayU then sends the devotee back to us.
+        var submitToPayu = function (payu) {
+            if (!payu || !payu.action || !payu.fields) throw new Error('Could not open the payment page. Please try again.');
+            var payForm = document.createElement('form');
+            payForm.method = 'POST';
+            payForm.action = payu.action;
+            payForm.className = 'd-none';
+            Object.keys(payu.fields).forEach(function (name) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = payu.fields[name];
+                payForm.appendChild(input);
             });
+            document.body.appendChild(payForm);
+            payForm.submit();
         };
 
         var busy = false;
@@ -592,15 +598,15 @@
                     }
                     throw new Error((Object.values(errors)[0] || [])[0] || result.body.message || 'Unable to create your booking. Please try again.');
                 }
-                return loadCashfree().then(function () {
-                    var cashfree = window.Cashfree({ mode: form.getAttribute('data-cashfree-mode') || 'sandbox' });
-                    return cashfree.checkout({ paymentSessionId: result.body.payment_session_id, redirectTarget: '_self' });
-                });
+                submitToPayu(result.body.payu);
             }).catch(function (error) {
                 setBusy(false);
                 showMessage(error.message || 'Something went wrong. Please try again.');
             });
         });
+
+        // Coming back from PayU with the Back button restores this page from cache: re-enable Pay.
+        window.addEventListener('pageshow', function (e) { if (e.persisted) setBusy(false); });
 
         // ---------- Start ----------
         useService(form.getAttribute('data-requested-date'));

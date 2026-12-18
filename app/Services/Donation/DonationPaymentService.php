@@ -5,74 +5,54 @@ namespace App\Services\Donation;
 use App\Models\Donation;
 use App\Models\DonationPayment;
 use App\Models\DonationReceipt;
-use App\Services\CashfreePaymentService;
+use App\Services\Payments\PayuPaymentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Keeps a donation and its Cashfree payment in step with what Cashfree reports.
+ * Keeps a donation and its PayU payment in step with what PayU reports.
  * Used by both the browser return URL and the server-to-server webhook, so the
  * result is the same whichever arrives first.
  */
 class DonationPaymentService
 {
-    public function __construct(private CashfreePaymentService $cashfree)
+    public function __construct(private PayuPaymentService $payu)
     {
     }
 
     /**
-     * Ask Cashfree for the order state and apply it. Returns the fresh payment.
+     * Ask PayU for the transaction state and apply it. Returns the fresh payment.
      */
     public function sync(DonationPayment $payment): DonationPayment
     {
-        $order = $this->cashfree->fetchOrder($payment->gateway_order_id);
-
-        if (($order['order_id'] ?? null) !== $payment->gateway_order_id) {
-            throw new RuntimeException('Cashfree order ID mismatch.');
+        // Paid ones are final; older (Cashfree) attempts are no longer checked with any gateway.
+        if ($payment->payment_status === 'success' || $payment->gateway !== 'payu') {
+            return $payment;
         }
 
-        if (! $this->amountMatches($order['order_amount'] ?? 0, $payment->amount)
-            || ($order['order_currency'] ?? '') !== $payment->currency) {
-            throw new RuntimeException('Cashfree order amount or currency mismatch.');
-        }
+        $verified = $this->payu->verifyPayment((string) $payment->gateway_order_id);
 
-        $orderStatus = $order['order_status'] ?? '';
-
-        if ($orderStatus === 'PAID') {
-            $successful = collect($this->cashfree->fetchPayments($payment->gateway_order_id))
-                ->first(fn ($item) => ($item['payment_status'] ?? null) === 'SUCCESS'
-                    && ($item['payment_currency'] ?? '') === $payment->currency
-                    && $this->amountMatches($item['payment_amount'] ?? 0, $payment->amount));
-
-            if (! $successful) {
-                throw new RuntimeException('Matching successful Cashfree payment not found.');
+        if ($verified['status'] === 'success') {
+            if (! PayuPaymentService::isPaid($verified, (float) $payment->amount)) {
+                throw new RuntimeException('PayU amount mismatch for ' . $payment->gateway_order_id . '.');
             }
 
-            $this->markPaid($payment, $order, $successful);
-        } elseif (in_array($orderStatus, ['EXPIRED', 'TERMINATED'], true)) {
-            $this->markFailed($payment, ['order' => $order], 'Cashfree payment order expired or terminated.');
-        } elseif ($orderStatus === 'ACTIVE') {
-            // The donor closed or failed the checkout. Cashfree keeps the order open
-            // for retries, so record the latest failed attempt without closing it.
-            $attempts = $this->cashfree->fetchPayments($payment->gateway_order_id);
-            $latest = collect($attempts)->sortByDesc('payment_time')->first();
-
-            if ($latest && in_array($latest['payment_status'] ?? '', ['FAILED', 'USER_DROPPED', 'CANCELLED'], true)) {
-                $this->markFailed(
-                    $payment,
-                    ['order' => $order, 'payment' => $latest],
-                    'Cashfree payment ' . strtolower(str_replace('_', ' ', $latest['payment_status'])) . '.'
-                );
-            }
+            $this->markPaid($payment, $verified);
+        } elseif ($verified['status'] === 'failure') {
+            $this->markFailed(
+                $payment,
+                ['payu' => $verified['raw']],
+                Str::limit('PayU payment failed' . ($verified['message'] ? ': ' . $verified['message'] : '.'), 250)
+            );
         }
 
         return $payment->refresh();
     }
 
-    private function markPaid(DonationPayment $payment, array $order, array $successful): void
+    private function markPaid(DonationPayment $payment, array $verified): void
     {
-        DB::transaction(function () use ($payment, $order, $successful) {
+        DB::transaction(function () use ($payment, $verified) {
             $lockedPayment = DonationPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $donation = Donation::query()->whereKey($lockedPayment->donation_id)->lockForUpdate()->firstOrFail();
 
@@ -80,13 +60,13 @@ class DonationPaymentService
                 return;
             }
 
-            $gatewayPaymentId = (string) ($successful['cf_payment_id'] ?? '');
+            $gatewayPaymentId = (string) $verified['mihpayid'];
 
             $lockedPayment->update([
                 'gateway_payment_id' => $gatewayPaymentId,
                 'payment_status' => 'success',
                 'paid_at' => now(),
-                'gateway_response' => ['order' => $order, 'payment' => $successful],
+                'gateway_response' => ['payu' => $verified['raw']],
             ]);
 
             $previous = $donation->status;
@@ -98,10 +78,10 @@ class DonationPaymentService
             ]);
 
             if ($previous !== 'successful') {
-                $this->history($donation, $previous, 'successful', 'Cashfree payment verified successfully.');
+                $this->history($donation, $previous, 'successful', 'PayU payment verified successfully.');
             }
 
-            $this->issueReceipt($donation, $gatewayPaymentId, $successful);
+            $this->issueReceipt($donation, $gatewayPaymentId, $verified['mode']);
         });
     }
 
@@ -127,7 +107,7 @@ class DonationPaymentService
         });
     }
 
-    private function issueReceipt(Donation $donation, string $gatewayPaymentId, array $payment): void
+    private function issueReceipt(Donation $donation, string $gatewayPaymentId, ?string $paymentMode): void
     {
         if (DonationReceipt::query()->where('donation_id', $donation->id)->exists()) {
             return;
@@ -143,9 +123,9 @@ class DonationPaymentService
             'issued_at' => now(),
             'status' => 'issued',
             'metadata' => [
-                'gateway' => 'cashfree',
+                'gateway' => 'payu',
                 'gateway_payment_id' => $gatewayPaymentId,
-                'payment_group' => $payment['payment_group'] ?? null,
+                'payment_group' => $paymentMode,
                 'amount' => (float) $donation->amount,
                 'currency' => $donation->currency_code,
                 'pan' => $donation->pan,
@@ -153,7 +133,7 @@ class DonationPaymentService
         ]);
     }
 
-    public function history(Donation $donation, ?string $from, string $to, string $remarks, string $source = 'cashfree', ?int $userId = null): void
+    public function history(Donation $donation, ?string $from, string $to, string $remarks, string $source = 'payu', ?int $userId = null): void
     {
         DB::table('donation_status_histories')->insert([
             'donation_id' => $donation->id,

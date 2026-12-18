@@ -180,7 +180,7 @@ class CustomerBookingController extends Controller
             'total' => (float) $booking->total_amount,
             'payment' => $payment ? [
                 'status' => CustomerAccount::paymentStatus($payment->payment_status),
-                'method' => 'Online (Cashfree)',
+                'method' => 'Online',
                 'reference' => $payment->gateway_payment_id ?: $payment->gateway_order_id,
                 'paid_at' => $payment->paid_at,
             ] : null,
@@ -214,7 +214,7 @@ class CustomerBookingController extends Controller
             'total' => (float) $booking->total_amount,
             'payment' => $payment ? [
                 'status' => CustomerAccount::paymentStatus($payment->payment_status),
-                'method' => 'Online (Cashfree)',
+                'method' => 'Online',
                 'reference' => $payment->gateway_payment_id ?: $payment->gateway_order_id,
                 'paid_at' => $payment->paid_at,
             ] : null,

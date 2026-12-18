@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Models\Tax;
 use App\Models\BookingPayment;
 use App\Models\BookingStatusHistory;
-use App\Services\CashfreePaymentService;
+use App\Services\Booking\PoojaBookingPayments;
+use App\Services\Payments\PayuPaymentService;
 use App\Http\Controllers\Controller;
 use App\Models\Address;
 use App\Models\Currency;
@@ -27,7 +28,6 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingAvailabilityService $availability,
         private readonly BookingService $bookingService,
-		private readonly CashfreePaymentService $cashfreePaymentService,
     ) {
     }
 
@@ -255,13 +255,6 @@ class BookingController extends Controller
         ]);
         $validated['sankalpam']['members'] = $members;
 		
-		$paymentCustomerDetails = [
-		'customer_id' => 'POOJA_' . $request->user()->id,
-		'customer_name' => $validated['devotee_name'],
-		'customer_email' => $validated['devotee_email'],
-		'customer_phone' => $validated['devotee_phone'],
-		];
-
         unset($validated['booking_date']);
 
         try {
@@ -272,497 +265,140 @@ class BookingController extends Controller
         } catch (\DomainException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }
+        // One PayU transaction id per booking attempt (PayU allows 25 characters).
+        $gatewayOrderId = 'POOJA_' . $booking->id . '_' . strtoupper(bin2hex(random_bytes(4)));
 
-		// Create Cashfree payment order
-$gatewayOrderId = 'POOJA_' . $booking->id . '_' . strtoupper(bin2hex(random_bytes(4)));
-
-$payment = null;
-
-try {
-
-    $payment = BookingPayment::create([
-        'booking_id' => $booking->id,
-        'gateway' => 'cashfree',
-        'gateway_order_id' => $gatewayOrderId,
-        'amount' => $booking->total_amount,
-        'currency' => 'INR',
-        'payment_status' => 'pending',
-    ]);
-
-    $returnUrl = route('pooja.booking.payment.return', [
-        'order_id' => $gatewayOrderId,
-    ]);
-
-    $notifyUrl = route('pooja.booking.cashfree.webhook');
-
-    $cashfreeResponse = $this->cashfreePaymentService->createOrder(
-        $gatewayOrderId,
-        (float) $booking->total_amount,
-        $paymentCustomerDetails,
-        $returnUrl,
-        $notifyUrl
-    );
-
-    $payment->update([
-        'payment_session_id' => $cashfreeResponse['payment_session_id'],
-        'gateway_response' => $cashfreeResponse,
-    ]);
-
-    return redirect()->route('pooja.booking.payment.checkout', [
-        'payment' => $payment->id,
-    ]);
-
-} catch (\Throwable $exception) {
-
-    report($exception);
-
-    \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $booking, $exception, $request) {
-
-        if ($payment) {
-            $payment->update([
-                'payment_status' => 'failed',
-                'gateway_response' => [
-                    'error' => $exception->getMessage(),
-                ],
-            ]);
-        }
-
-        $oldStatus = $booking->status;
-
-        $booking->update([
-            'status' => 'payment_failed',
-        ]);
-
-        \App\Models\BookingSlotLock::query()
-            ->where('booking_id', $booking->id)
-            ->whereNull('released_at')
-            ->update([
-                'released_at' => now(),
-            ]);
-
-        BookingStatusHistory::query()->create([
+        $payment = BookingPayment::create([
             'booking_id' => $booking->id,
-            'from_status' => $oldStatus,
-            'to_status' => 'payment_failed',
-            'changed_by_user_id' => $request->user()->id,
-            'remarks' => 'Cashfree payment order creation failed. Booking slot lock released.',
-            'changed_at' => now(),
-        ]);
-    });
-
-    return redirect()
-        ->route('dashboard.bookings')
-        ->with('error', 'Unable to initiate payment. Please try again.');
-	}
-    }
-	
-	public function checkout(BookingPayment $payment): View|RedirectResponse
-	{
-    $payment->load('booking');
-
-    // Verify this payment belongs to the logged-in customer
-    if (
-        $payment->booking->customer_profile_id !==
-        auth()->user()->customerProfile?->id
-    ) {
-        abort(403);
-    }
-
-    // Only pending payments can proceed
-    if ($payment->payment_status !== 'pending') {
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'This payment is no longer pending.');
-    }
-
-    // Verify Cashfree payment session exists
-    if (empty($payment->payment_session_id)) {
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Payment session is unavailable. Please try again.');
-    }
-
-    return view('frontend.poojas.payment-checkout', [
-        'payment' => $payment,
-        'cashfreeMode' => config('services.cashfree.environment', 'sandbox'),
-    ]);
-	}
-	
-	public function paymentReturn(Request $request): RedirectResponse
-	{
-    $gatewayOrderId = $request->query('order_id');
-
-    if (!$gatewayOrderId) {
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Invalid payment response.');
-    }
-
-    $payment = BookingPayment::query()
-    ->where('gateway_order_id', $gatewayOrderId)
-    ->where('gateway', 'cashfree')
-    ->with('booking')
-    ->first();
-
-    if (!$payment) {
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Payment record not found.');
-    }
-
-    // Already processed successfully
-    if ($payment->payment_status === 'paid') {
-    if ($payment->booking?->status === 'payment_received_pending_resolution') {
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Payment was received, but your booking requires resolution by our team.');
-    }
-
-    return redirect()
-        ->route('dashboard.bookings')
-        ->with('success', 'Your booking payment has already been confirmed.');
-	}
-
-    try {
-
-        // Verify payment directly with Cashfree
-$cashfreeOrder = $this->cashfreePaymentService->fetchOrder(
-    $gatewayOrderId
-);
-
-// Verify order ID, amount and currency
-if (
-    ($cashfreeOrder['order_id'] ?? null) !== $payment->gateway_order_id ||
-    abs(
-        (float) ($cashfreeOrder['order_amount'] ?? 0) -
-        (float) $payment->amount
-    ) > 0.001 ||
-    ($cashfreeOrder['order_currency'] ?? '') !== $payment->currency
-) {
-    throw new \RuntimeException('Cashfree order details mismatch.');
-}
-
-if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
-
-    // Verify successful payment attempt
-    $payments = $this->cashfreePaymentService->fetchPayments(
-        $gatewayOrderId
-    );
-
-    $successfulPayment = collect($payments)->first(
-        function ($item) use ($payment, $gatewayOrderId) {
-            return ($item['order_id'] ?? null) === $gatewayOrderId
-                && ($item['payment_status'] ?? null) === 'SUCCESS'
-                && ($item['payment_currency'] ?? '') === $payment->currency
-                && abs(
-                    (float) ($item['payment_amount'] ?? 0) -
-                    (float) $payment->amount
-                ) <= 0.001;
-        }
-    );
-
-    if (!$successfulPayment) {
-        throw new \RuntimeException(
-            'No matching successful Cashfree payment found.'
-        );
-    }
-	
-	$gatewayPaymentId = (string) ($successfulPayment['cf_payment_id'] ?? '');
-
-	if ($gatewayPaymentId === '') {
-	throw new \RuntimeException('Cashfree payment ID is missing.');
-	}
-
-           $confirmationResult = $this->confirmCashfreePayment($payment->id,$cashfreeOrder,$successfulPayment,$gatewayPaymentId);
-
-		if ($confirmationResult === 'resolution_required') {
-		return redirect()->route('dashboard.bookings')->with('error', 'Payment received, but the selected slot is no longer available. Our team will contact you to resolve your booking.');
-		}
-
-		return redirect()->route('dashboard.bookings')->with('success', 'Payment successful! Your pooja booking is confirmed.');
-	
-        }
-
-        // Payment is not yet confirmed
-        $payment->update([
-            'gateway_response' => $cashfreeOrder,
+            'gateway' => 'payu',
+            'gateway_order_id' => $gatewayOrderId,
+            'amount' => $booking->total_amount,
+            'currency' => 'INR',
+            'payment_status' => 'pending',
         ]);
 
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Your payment is not yet confirmed. Please check your booking status.');
-
-    } catch (\Throwable $exception) {
-
-        report($exception);
-
-        return redirect()
-            ->route('dashboard.bookings')
-            ->with('error', 'Unable to verify your payment right now. Please check your booking status.');
-    }
-	}
-	
-	public function webhook(Request $request): JsonResponse
-	{
-    $rawBody = $request->getContent();
-
-    $signature = (string) $request->header('x-webhook-signature');
-    $timestamp = (string) $request->header('x-webhook-timestamp');
-
-    // Verify Cashfree webhook signature
-    if (!$this->cashfreePaymentService->verifyWebhookSignature(
-        $rawBody,
-        $timestamp,
-        $signature
-    )) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Invalid webhook signature.',
-        ], 401);
+        return redirect()->route('pooja.booking.payment.checkout', [
+            'payment' => $payment->id,
+        ]);
     }
 
-    $payload = json_decode($rawBody, true);
+    /** The "Pay now" page: a signed form that takes the devotee to PayU's secure payment page. */
+    public function checkout(BookingPayment $payment, PayuPaymentService $payu): View|RedirectResponse
+    {
+        $payment->load('booking.pooja');
 
-    if (!is_array($payload)) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Invalid webhook payload.',
-        ], 400);
-    }
+        // Verify this payment belongs to the logged-in customer
+        if ($payment->booking->customer_profile_id !== auth()->user()->customerProfile?->id) {
+            abort(403);
+        }
 
-    $gatewayOrderId = data_get($payload, 'data.order.order_id');
+        if ($payment->payment_status !== 'pending' || $payment->gateway !== 'payu') {
+            return redirect()
+                ->route('dashboard.bookings')
+                ->with('error', 'This payment is no longer pending.');
+        }
 
-    if (!$gatewayOrderId) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Missing order ID.',
-        ], 400);
-    }
-
-    $payment = BookingPayment::query()
-        ->where('gateway_order_id', $gatewayOrderId)
-        ->where('gateway', 'cashfree')
-        ->first();
-
-    if (!$payment) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Payment record not found.',
-        ], 404);
-    }
-
-    try {
-        // Verify the order directly with Cashfree
-        $cashfreeOrder = $this->cashfreePaymentService->fetchOrder(
-            $gatewayOrderId
-        );
-
-        // Verify order ID, amount and currency
-        if (
-            ($cashfreeOrder['order_id'] ?? null) !== $payment->gateway_order_id ||
-            abs(
-                (float) ($cashfreeOrder['order_amount'] ?? 0) -
-                (float) $payment->amount
-            ) > 0.001 ||
-            ($cashfreeOrder['order_currency'] ?? '') !== $payment->currency
-        ) {
-            throw new \RuntimeException(
-                'Cashfree order details mismatch.'
+        try {
+            $payuForm = $payu->checkoutForm(
+                $payment->gateway_order_id,
+                (float) $payment->amount,
+                'Pooja booking ' . ($payment->booking->pooja?->name ?? $payment->booking->booking_id),
+                [
+                    'name' => $payment->booking->devotee_name ?: auth()->user()->name,
+                    'email' => $payment->booking->devotee_email ?: auth()->user()->email,
+                    'phone' => $payment->booking->devotee_phone ?: auth()->user()->mobile,
+                ],
+                'pooja'
             );
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->releaseUnpaidBooking($payment, 'PayU payment could not be started. Booking slot lock released.');
+
+            return redirect()
+                ->route('dashboard.bookings')
+                ->with('error', 'Unable to initiate payment. Please try again.');
         }
 
-        // Process only successfully paid orders
-        if (($cashfreeOrder['order_status'] ?? '') !== 'PAID') {
-            return response()->json([
-                'success' => true,
-                'message' => 'Webhook received. Payment is not yet confirmed.',
-            ]);
-        }
-
-        // Verify the successful payment attempt
-        $payments = $this->cashfreePaymentService->fetchPayments(
-            $gatewayOrderId
-        );
-
-        $successfulPayment = collect($payments)->first(
-            function ($item) use ($payment, $gatewayOrderId) {
-                return ($item['order_id'] ?? null) === $gatewayOrderId
-                    && ($item['payment_status'] ?? null) === 'SUCCESS'
-                    && ($item['payment_currency'] ?? '') === $payment->currency
-                    && abs(
-                        (float) ($item['payment_amount'] ?? 0) -
-                        (float) $payment->amount
-                    ) <= 0.001;
-            }
-        );
-
-        if (!$successfulPayment) {
-            throw new \RuntimeException(
-                'No matching successful Cashfree payment found.'
-            );
-        }
-
-		$gatewayPaymentId = (string) (
-		$successfulPayment['cf_payment_id'] ?? ''
-		);
-
-		if ($gatewayPaymentId === '') {
-		throw new \RuntimeException('Cashfree payment ID is missing.');
-		}
-
-		$confirmationResult = $this->confirmCashfreePayment(
-		$payment->id,
-		$cashfreeOrder,
-		$successfulPayment,
-		$gatewayPaymentId
-		);
-
-		return response()->json([
-		'success' => true,
-		'message' => $confirmationResult === 'resolution_required'
-		? 'Payment received. Booking requires manual resolution.'
-		: 'Webhook processed successfully.',
-		]);
-
-    } catch (\Throwable $exception) {
-        report($exception);
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Webhook processing failed.',
-        ], 500);
+        return view('frontend.poojas.payment-checkout', [
+            'payment' => $payment,
+            'payuForm' => $payuForm,
+        ]);
     }
-	}
-	
-	private function confirmCashfreePayment(int $paymentId, array $cashfreeOrder,array $successfulPayment,string $gatewayPaymentId): string {
-    // Set only by the one request that moves the payment to "paid", so the browser return and
-    // Cashfree's webhook (and any retries or refreshes) send the confirmation email once.
-    $justPaidBookingId = null;
 
-    $result = \Illuminate\Support\Facades\DB::transaction(function () use (
-        $paymentId,
-        $cashfreeOrder,
-        $successfulPayment,
-        $gatewayPaymentId,
-        &$justPaidBookingId
-    ) {
-        $payment = BookingPayment::query()
-            ->lockForUpdate()
-            ->findOrFail($paymentId);
+    /**
+     * The devotee is back from PayU (via the shared PayU return URL). The result is always
+     * re-checked with PayU here; nothing in the URL is trusted.
+     */
+    public function paymentReturn(Request $request, PoojaBookingPayments $payments): RedirectResponse
+    {
+        $gatewayOrderId = (string) $request->query('order_id', '');
 
-        $booking = \App\Models\Booking::query()
-            ->lockForUpdate()
-            ->findOrFail($payment->booking_id);
-
-        // Prevent duplicate payment confirmation.
-        if ($payment->payment_status === 'paid') {
-            return $booking->status === 'payment_received_pending_resolution'
-                ? 'resolution_required'
-                : 'confirmed';
-        }
-
-        $slot = \App\Models\BookingSlot::query()
-            ->lockForUpdate()
-            ->findOrFail($booking->booking_slot_id);
-
-        // Find this booking's own slot lock.
-        $slotLock = \App\Models\BookingSlotLock::query()
-            ->where('booking_id', $booking->id)
-            ->where('booking_slot_id', $slot->id)
-            ->whereNull('released_at')
-            ->lockForUpdate()
+        $payment = $gatewayOrderId === '' ? null : BookingPayment::query()
+            ->where('gateway_order_id', $gatewayOrderId)
             ->first();
 
-        // Count other active locks for this slot.
-        $otherActiveLocks = \App\Models\BookingSlotLock::query()
-            ->where('booking_slot_id', $slot->id)
-            ->where('booking_id', '!=', $booking->id)
-            ->whereNull('released_at')
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            })
-            ->count();
+        if (!$payment) {
+            return redirect()
+                ->route('dashboard.bookings')
+                ->with('error', 'Payment record not found.');
+        }
 
-        $occupiedCapacity = (int) $slot->booked_count
-            + $otherActiveLocks;
+        try {
+            $outcome = $payment->gateway === 'payu'
+                ? $payments->sync($payment)
+                : ($payment->payment_status === 'paid' ? 'confirmed' : 'pending');
+        } catch (\Throwable $exception) {
+            report($exception);
 
-        $capacityAvailable = $occupiedCapacity < (int) $slot->capacity;
+            return redirect()
+                ->route('dashboard.bookings')
+                ->with('error', 'Unable to verify your payment right now. Please check your booking status.');
+        }
 
-        $oldStatus = $booking->status;
+        return match ($outcome) {
+            'confirmed' => redirect()->route('dashboard.bookings')
+                ->with('success', 'Payment successful! Your pooja booking is confirmed.'),
+            'resolution_required' => redirect()->route('dashboard.bookings')
+                ->with('error', 'Payment received, but the selected slot is no longer available. Our team will contact you to resolve your booking.'),
+            'failed' => redirect()->route('dashboard.bookings')
+                ->with('error', 'Your payment was not completed, so the booking was not confirmed. Please book again.'),
+            default => redirect()->route('dashboard.bookings')
+                ->with('error', 'Your payment is not yet confirmed. Please check your booking status in a few minutes.'),
+        };
+    }
 
-        // Record the successful payment in either case.
-        $payment->update([
-            'payment_status' => 'paid',
-            'gateway_payment_id' => $gatewayPaymentId,
-            'gateway_response' => [
-                'order' => $cashfreeOrder,
-                'payment' => $successfulPayment,
-            ],
-            'paid_at' => now(),
-        ]);
+    /** Payment could not even be started: close the attempt and free the held slot. */
+    private function releaseUnpaidBooking(BookingPayment $payment, string $remarks): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $remarks) {
+            $payment = BookingPayment::query()->lockForUpdate()->findOrFail($payment->id);
+            $booking = \App\Models\Booking::query()->lockForUpdate()->findOrFail($payment->booking_id);
 
-        $justPaidBookingId = $booking->id;
-
-        if (!$capacityAvailable) {
-            // Payment received, but the slot cannot be confirmed.
-            $booking->update([
-                'status' => 'payment_received_pending_resolution',
-            ]);
-
-            if ($slotLock) {
-                $slotLock->update([
-                    'released_at' => now(),
-                ]);
+            if ($payment->payment_status !== 'pending') {
+                return;
             }
+
+            $payment->update(['payment_status' => 'failed']);
+
+            if ($booking->status !== 'pending_payment') {
+                return;
+            }
+
+            $booking->update(['status' => 'payment_failed']);
+
+            \App\Models\BookingSlotLock::query()
+                ->where('booking_id', $booking->id)
+                ->whereNull('released_at')
+                ->update(['released_at' => now()]);
 
             BookingStatusHistory::query()->create([
                 'booking_id' => $booking->id,
-                'from_status' => $oldStatus,
-                'to_status' => 'payment_received_pending_resolution',
-                'changed_by_user_id' => null,
-                'remarks' => 'Cashfree payment received successfully, but slot capacity was no longer available. Manual resolution is required.',
+                'from_status' => 'pending_payment',
+                'to_status' => 'payment_failed',
+                'changed_by_user_id' => auth()->id(),
+                'remarks' => $remarks,
                 'changed_at' => now(),
             ]);
-
-            return 'resolution_required';
-        }
-
-        // Confirm the booking when capacity is available.
-        $slot->booked_count = (int) $slot->booked_count + 1;
-        $slot->save();
-
-        if ($slotLock) {
-            $slotLock->update([
-                'released_at' => now(),
-            ]);
-        }
-
-        $booking->update([
-            'status' => 'confirmed',
-            'payment_confirmed_at' => now(),
-            'confirmed_at' => now(),
-        ]);
-
-        BookingStatusHistory::query()->create([
-            'booking_id' => $booking->id,
-            'from_status' => $oldStatus,
-            'to_status' => 'confirmed',
-            'changed_by_user_id' => null,
-            'remarks' => 'Payment confirmed successfully through Cashfree.',
-            'changed_at' => now(),
-        ]);
-
-        return 'confirmed';
-    });
-
-    if ($justPaidBookingId) {
-        $booking = \App\Models\Booking::query()->find($justPaidBookingId);
-        if ($booking) {
-            \App\Services\Email\TransactionalEmails::poojaBookingConfirmed($booking, $result === 'resolution_required');
-        }
+        });
     }
-
-    return $result;
-	}
 }

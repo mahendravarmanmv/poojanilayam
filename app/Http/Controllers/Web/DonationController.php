@@ -7,14 +7,13 @@ use App\Models\Donation;
 use App\Models\DonationCampaign;
 use App\Models\DonationPayment;
 use App\Models\DonationType;
-use App\Services\CashfreePaymentService;
 use App\Services\Donation\DonationPaymentService;
+use App\Services\Payments\PayuPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -101,7 +100,7 @@ class DonationController extends Controller
         ]);
     }
 
-    public function store(Request $request, CashfreePaymentService $cashfree): JsonResponse
+    public function store(Request $request, PayuPaymentService $payu): JsonResponse
     {
         if (! $request->has('donor_message') && $request->has('message')) {
             $request->merge(['donor_message' => $request->input('message')]);
@@ -181,36 +180,30 @@ class DonationController extends Controller
 
             $payment = DonationPayment::create([
                 'donation_id' => $donation->id,
-                'gateway' => 'cashfree',
+                'gateway' => 'payu',
                 'gateway_order_id' => 'DONATION_' . $donation->id . '_' . Str::upper(Str::random(8)),
                 'amount' => $amount,
                 'currency' => 'INR',
                 'payment_status' => 'pending',
             ]);
 
-            $this->recordHistory($donation, null, 'pending', 'Donation created. Awaiting Cashfree payment.', 'frontend', $userId);
+            $this->recordHistory($donation, null, 'pending', 'Donation created. Awaiting PayU payment.', 'frontend', $userId);
 
             return [$donation, $payment];
         });
 
         try {
-            $order = $cashfree->createOrder(
+            $payuForm = $payu->checkoutForm(
                 $payment->gateway_order_id,
                 $amount,
+                'Donation ' . $donation->donation_id,
                 [
-                    'customer_id' => 'DONOR' . $donation->id,
-                    'customer_name' => $donation->donor_name,
-                    'customer_email' => $donation->donor_email,
-                    'customer_phone' => $donation->donor_mobile,
+                    'name' => $donation->donor_name,
+                    'email' => $donation->donor_email,
+                    'phone' => $donation->donor_mobile,
                 ],
-                route('donation.payment.return', ['order_id' => $payment->gateway_order_id]),
-                $this->notifyUrl()
+                'donation'
             );
-
-            $payment->update([
-                'payment_session_id' => $order['payment_session_id'],
-                'gateway_response' => $order,
-            ]);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -220,7 +213,7 @@ class DonationController extends Controller
                     'gateway_response' => ['error' => $exception->getMessage()],
                 ]);
                 $donation->update(['status' => 'failed']);
-                $this->recordHistory($donation, 'pending', 'failed', 'Cashfree payment order creation failed.', 'frontend', $userId);
+                $this->recordHistory($donation, 'pending', 'failed', 'PayU payment could not be started.', 'frontend', $userId);
             });
 
             return response()->json([
@@ -235,7 +228,7 @@ class DonationController extends Controller
             'donation_id' => $donation->donation_id,
             'reference_id' => $donation->reference_id,
             'order_id' => $payment->gateway_order_id,
-            'payment_session_id' => $order['payment_session_id'],
+            'payu' => $payuForm,
             'amount' => (float) $donation->amount,
             'currency' => 'INR',
         ]);
@@ -258,16 +251,15 @@ class DonationController extends Controller
     }
 
     /**
-     * Donor returns from Cashfree checkout: verify with Cashfree, never trust the query string.
+     * Donor is back from PayU (via the shared PayU return URL): verify with PayU, never trust the query string.
      */
     public function paymentReturn(Request $request, DonationPaymentService $payments): RedirectResponse
     {
         $orderId = (string) $request->query('order_id', '');
-        abort_if($orderId === '', 400, 'Missing Cashfree order ID.');
+        abort_if($orderId === '', 400, 'Missing payment order ID.');
 
         $payment = DonationPayment::with('donation')
             ->where('gateway_order_id', $orderId)
-            ->where('gateway', 'cashfree')
             ->firstOrFail();
 
         try {
@@ -277,48 +269,6 @@ class DonationController extends Controller
         }
 
         return redirect()->route('donation.success', ['reference' => $payment->donation->reference_id]);
-    }
-
-    /**
-     * Cashfree server-to-server notification. Signature is checked, then the order
-     * state is fetched from Cashfree rather than trusted from the payload.
-     */
-    public function webhook(Request $request, CashfreePaymentService $cashfree, DonationPaymentService $payments): JsonResponse
-    {
-        $rawBody = $request->getContent();
-
-        if (! $cashfree->verifyWebhookSignature(
-            $rawBody,
-            (string) $request->header('x-webhook-timestamp'),
-            (string) $request->header('x-webhook-signature')
-        )) {
-            return response()->json(['success' => false, 'message' => 'Invalid webhook signature.'], 401);
-        }
-
-        $orderId = data_get(json_decode($rawBody, true), 'data.order.order_id');
-        if (! $orderId) {
-            return response()->json(['success' => false, 'message' => 'Missing order ID.'], 400);
-        }
-
-        $payment = DonationPayment::query()
-            ->where('gateway', 'cashfree')
-            ->where('gateway_order_id', $orderId)
-            ->first();
-
-        if (! $payment) {
-            // Not a donation order; acknowledge so Cashfree stops retrying.
-            return response()->json(['success' => true, 'message' => 'Ignored.']);
-        }
-
-        try {
-            $payments->sync($payment);
-        } catch (Throwable $exception) {
-            Log::error('Donation Cashfree webhook failed', ['order_id' => $orderId, 'error' => $exception->getMessage()]);
-
-            return response()->json(['success' => false, 'message' => 'Webhook processing failed.'], 500);
-        }
-
-        return response()->json(['success' => true]);
     }
 
     private function activeTypes(): Collection
@@ -338,16 +288,6 @@ class DonationController extends Controller
                 'icon' => $this->donationTypeIcon($type->slug),
             ])
             ->values();
-    }
-
-    /**
-     * Cashfree only accepts public https notify URLs, so local http sites rely on the return URL.
-     */
-    private function notifyUrl(): ?string
-    {
-        $url = route('donation.cashfree.webhook');
-
-        return str_starts_with($url, 'https://') ? $url : null;
     }
 
     private function recordHistory(Donation $donation, ?string $from, string $to, string $remarks, string $source, ?int $userId): void

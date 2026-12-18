@@ -4,7 +4,6 @@ use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Models\PujariService;
 use App\Models\User;
-use App\Services\CashfreePaymentService;
 use App\Services\Priests\PriestSlotService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -82,11 +81,9 @@ function priestBookingPayload(PujariProfile $priest, PujariService $service, arr
     ], $overrides);
 }
 
-function fakePriestCashfree(): void
+function fakePriestPayu(): void
 {
-    test()->mock(CashfreePaymentService::class)
-        ->shouldReceive('createOrder')
-        ->andReturn(['payment_session_id' => 'session_test_' . Str::random(8)]);
+    fakePayuKeys();
 }
 
 it('lists only active priced services on the booking page', function () {
@@ -114,14 +111,14 @@ it('shows a friendly empty state when a priest has no services', function () {
 
 it('creates a pending booking with the server price and starts payment', function () {
     [$priest, $service] = bookablePriest();
-    fakePriestCashfree();
+    fakePriestPayu();
 
     $payload = priestBookingPayload($priest, $service);
 
     $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)
         ->assertOk()
         ->assertJson(['success' => true])
-        ->assertJsonStructure(['payment_session_id', 'order_id', 'booking_number']);
+        ->assertJsonStructure(['payu' => ['action', 'fields' => ['key', 'txnid', 'amount', 'hash', 'surl', 'furl']], 'order_id', 'booking_number']);
 
     $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
     expect($booking->booking_status)->toBe('pending_payment')
@@ -132,7 +129,7 @@ it('creates a pending booking with the server price and starts payment', functio
 
 it('refuses a slot that is already booked and paid', function () {
     [$priest, $service] = bookablePriest();
-    fakePriestCashfree();
+    fakePriestPayu();
 
     $payload = priestBookingPayload($priest, $service);
     $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk();
@@ -145,7 +142,7 @@ it('refuses a slot that is already booked and paid', function () {
 
 it('rejects past dates, off-grid times and bad contact details', function () {
     [$priest, $service] = bookablePriest();
-    fakePriestCashfree();
+    fakePriestPayu();
     $url = route('priest.booking.store', ['slug' => $priest->slug]);
 
     $this->postJson($url, priestBookingPayload($priest, $service, [
@@ -167,7 +164,7 @@ it('rejects past dates, off-grid times and bad contact details', function () {
 
 it('hides a booked time from the slots offered on the booking page', function () {
     [$priest, $service] = bookablePriest();
-    fakePriestCashfree();
+    fakePriestPayu();
 
     $payload = priestBookingPayload($priest, $service);
     $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk();
@@ -183,7 +180,7 @@ it('hides a booked time from the slots offered on the booking page', function ()
 
 it('links a priest booking to the signed-in devotee when it is created', function () {
     [$priest, $service] = bookablePriest();
-    fakePriestCashfree();
+    fakePriestPayu();
     $user = (function () { $u = User::query()->forceCreate(['name' => 'Signed In Devotee', 'email' => 'signed-' . Str::lower(Str::random(8)) . '@example.test', 'password' => bcrypt('Secret#12345'), 'status' => 'active']); $u->forceFill(['email_verified_at' => now()])->save(); \App\Models\CustomerProfile::create(['user_id' => $u->id, 'customer_number' => 'CUST-PB-' . $u->id, 'profile_status' => 'complete', 'is_booking_eligible' => true]); return $u; })();
 
     $payload = priestBookingPayload($priest, $service, ['email' => 'typed-' . uniqid() . '@example.test']);
@@ -192,4 +189,40 @@ it('links a priest booking to the signed-in devotee when it is created', functio
     $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
     expect($booking->user_id)->toBe($user->id);
     $this->get(route('dashboard.bookings', ['tab' => 'all']))->assertOk()->assertSee($booking->booking_number);
+});
+it('confirms the booking once PayU verifies the payment, however often PayU calls back', function () {
+    [$priest, $service] = bookablePriest();
+    fakePriestPayu();
+
+    $payload = priestBookingPayload($priest, $service);
+    $orderId = $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk()->json('order_id');
+    $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
+    $amount = (float) $booking->total_amount;
+
+    $mihpayid = (string) random_int(100000000000, 999999999999);
+    fakePayu('success', $amount, $mihpayid);
+    $this->post(route('payu.return'), payuPost($orderId, 'success', $amount, 'priest'))
+        ->assertRedirect(route('priest.booking.payment.return', ['order_id' => $orderId]));
+    $this->get(route('priest.booking.payment.return', ['order_id' => $orderId]))
+        ->assertRedirect(route('priest.booking.success', ['slug' => $priest->fresh()->public_slug]));
+    $this->post(route('payu.webhook'), payuPost($orderId, 'success', $amount, 'priest'))->assertOk();
+
+    $booking->refresh();
+    expect($booking->payment_status)->toBe('paid')->and($booking->booking_status)->toBe('confirmed')
+        ->and($booking->payments()->where('payment_status', 'success')->value('gateway_payment_id'))->toBe($mihpayid);
+});
+
+it('frees the time again when PayU reports the payment failed', function () {
+    [$priest, $service] = bookablePriest();
+    fakePriestPayu();
+
+    $payload = priestBookingPayload($priest, $service);
+    $orderId = $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk()->json('order_id');
+
+    fakePayu('failure', 3100);
+    $this->get(route('priest.booking.payment.return', ['order_id' => $orderId]))
+        ->assertRedirect(route('priest.book', ['slug' => $priest->fresh()->public_slug]));
+
+    $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
+    expect($booking->booking_status)->toBe('payment_failed')->and($booking->payment_status)->toBe('failed');
 });

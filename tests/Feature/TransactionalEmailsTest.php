@@ -27,7 +27,6 @@ use App\Notifications\PasswordResetLink;
 use App\Services\Account\BookingCancellation;
 use App\Services\Booking\BookingAvailabilityService;
 use App\Services\Booking\BookingService;
-use App\Services\CashfreePaymentService;
 use App\Services\Store\StoreOrderService;
 use App\Support\EmailText;
 use App\Support\SafeMail;
@@ -57,7 +56,7 @@ beforeEach(function () {
     Cache::forget('support.contact');
 });
 
-/** A pooja booking awaiting payment, with its Cashfree payment row. */
+/** A pooja booking awaiting payment, with its PayU payment row. */
 function emailPendingPoojaBooking(User $user): array
 {
     $currencyId = DB::table('currencies')->where('code', 'INR')->value('id') ?? DB::table('currencies')->insertGetId([
@@ -92,23 +91,18 @@ function emailPendingPoojaBooking(User $user): array
     ]);
 
     $payment = BookingPayment::create([
-        'booking_id' => $booking->id, 'gateway' => 'cashfree', 'gateway_order_id' => 'POOJA_' . $booking->id . '_EMAIL',
+        'booking_id' => $booking->id, 'gateway' => 'payu', 'gateway_order_id' => 'POOJA_' . $booking->id . '_EMAIL',
         'amount' => $booking->total_amount, 'currency' => 'INR', 'payment_status' => 'pending',
     ]);
 
     return [$booking, $payment];
 }
 
-/** Cashfree says this order is paid. */
-function emailCashfreePaid(string $orderId, float $amount): void
+/** PayU says this transaction is paid. */
+function emailPayuPaid(string $orderId, float $amount): void
 {
-    test()->mock(CashfreePaymentService::class, function ($mock) use ($orderId, $amount) {
-        $mock->shouldReceive('fetchOrder')->andReturn(['order_id' => $orderId, 'order_amount' => $amount, 'order_currency' => 'INR', 'order_status' => 'PAID']);
-        $mock->shouldReceive('fetchPayments')->andReturn([[
-            'order_id' => $orderId, 'cf_payment_id' => 'CF' . random_int(100000, 999999), 'payment_status' => 'SUCCESS',
-            'payment_amount' => $amount, 'payment_currency' => 'INR',
-        ]]);
-    });
+    fakePayuKeys();
+    fakePayu('success', $amount, (string) random_int(100000000000, 999999999999));
 }
 
 function emailContactPayload(array $overrides = []): array
@@ -200,11 +194,11 @@ it('confirms a password reset and a password change by email', function () {
 
 // ---------------------------------------------------------------- bookings
 
-it('emails the pooja booking confirmation and the team alert once, however often Cashfree calls back', function () {
+it('emails the pooja booking confirmation and the team alert once, however often PayU calls back', function () {
     Mail::fake();
     $user = accountUser();
     [$booking, $payment] = emailPendingPoojaBooking($user);
-    emailCashfreePaid($payment->gateway_order_id, (float) $payment->amount);
+    emailPayuPaid($payment->gateway_order_id, (float) $payment->amount);
 
     $this->actingAs($user)->get(route('pooja.booking.payment.return', ['order_id' => $payment->gateway_order_id]))
         ->assertRedirect(route('dashboard.bookings'))->assertSessionHas('success');
@@ -224,10 +218,10 @@ it('emails the priest booking confirmation once after a verified payment', funct
     $booking = accountPriestBooking(['user_id' => $user->id, 'email' => 'ravi-' . uniqid() . '@example.test', 'booking_status' => 'pending_payment',
         'payment_status' => 'pending', 'payment_expires_at' => now()->addMinutes(15), 'booking_date' => now('Asia/Kolkata')->addDays(20)->toDateString()]);
     $payment = PriestBookingPayment::create([
-        'priest_booking_id' => $booking->id, 'gateway' => 'cashfree', 'gateway_order_id' => 'PRIEST_EMAIL_' . $booking->id,
+        'priest_booking_id' => $booking->id, 'gateway' => 'payu', 'gateway_order_id' => 'PRIEST_EMAIL_' . $booking->id,
         'amount' => $booking->total_amount, 'currency' => 'INR', 'payment_status' => 'pending',
     ]);
-    emailCashfreePaid($payment->gateway_order_id, (float) $payment->amount);
+    emailPayuPaid($payment->gateway_order_id, (float) $payment->amount);
 
     $this->get(route('priest.booking.payment.return', ['order_id' => $payment->gateway_order_id]))->assertRedirect();
     $this->get(route('priest.booking.payment.return', ['order_id' => $payment->gateway_order_id]))->assertRedirect();
@@ -279,6 +273,7 @@ it('emails a Cash on Delivery order once, not again on a double submit', functio
 
 it('emails an online store order only when the payment is verified, once', function () {
     Mail::fake();
+    fakePayuKeys();
     $this->storeSettings(['shipping_flat_fee' => 0, 'free_shipping_threshold' => 0, 'cod_enabled' => true, 'online_payment_enabled' => true,
         'restrict_to_serviceable_pincodes' => false, 'max_quantity_per_item' => 10, 'payment_window_minutes' => 30]);
     $user = $this->customer();
@@ -288,7 +283,7 @@ it('emails an online store order only when the payment is verified, once', funct
     $this->actingAs($user)->postJson(route('store.cart.add'), ['product_id' => $product->id, 'quantity' => 2])->assertOk();
     $this->get(route('store.checkout', ['address' => $address->id]))->assertOk();
     $token = session('store_checkout.checkout_token');
-    $this->post(route('store.checkout.store'), ['checkout_token' => $token, 'delivery_address' => $address->id, 'payment_method' => 'cashfree',
+    $this->post(route('store.checkout.store'), ['checkout_token' => $token, 'delivery_address' => $address->id, 'payment_method' => 'payu',
         'expected_total' => (float) CartCheckoutSnapshot::query()->where('checkout_token', $token)->value('total_amount')]);
 
     Mail::assertNothingSent(); // not paid yet

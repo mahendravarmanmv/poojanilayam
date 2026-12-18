@@ -80,7 +80,7 @@
             <div class="mt-3">
                 <span class="don-secure-note d-inline-flex align-items-center">
                     <i class="bi bi-shield-lock-fill"></i>
-                    Secure payments by Cashfree &middot; UPI, cards &amp; net banking
+                    Secure payments by PayU &middot; UPI, cards &amp; net banking
                 </span>
             </div>
         </div>
@@ -216,7 +216,7 @@
                         </button>
 
                         <ul class="don-summary__list list-unstyled">
-                            <li><i class="bi bi-shield-check"></i> Secure checkout powered by Cashfree</li>
+                            <li><i class="bi bi-shield-check"></i> Secure checkout powered by PayU</li>
                             <li><i class="bi bi-receipt"></i> Receipt issued as soon as payment succeeds</li>
                             <li><i class="bi bi-envelope-heart"></i> Updates on your contribution</li>
                         </ul>
@@ -251,7 +251,7 @@
                     <span class="don-stepcard__num position-absolute fw-bold lh-1">02</span>
                     <div class="don-stepcard__icon mx-auto mb-3"><i class="bi bi-credit-card-2-front"></i></div>
                     <h3>Donate securely</h3>
-                    <p>Choose an amount and pay with UPI, card or net banking through Cashfree.</p>
+                    <p>Choose an amount and pay with UPI, card or net banking through PayU.</p>
                 </div>
             </div>
             <div class="col-12 col-md-4">

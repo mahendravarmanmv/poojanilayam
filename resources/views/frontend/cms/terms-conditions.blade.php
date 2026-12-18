@@ -131,8 +131,8 @@
 <x-legal.section id="payments" :sections="$s">
     <ul>
         <li>All prices are in Indian Rupees (INR). Applicable taxes (such as GST) and any delivery charges are shown before you pay.</li>
-        <li>Online payments are processed securely by our payment partner, <strong>Cashfree Payments</strong>, through UPI, debit or credit cards, net banking and wallets. Store orders may also offer <strong>Cash on Delivery</strong> where available.</li>
-        <li>We do not see or store your full card number, CVV, UPI PIN or net-banking password. Your payment is also subject to the terms of Cashfree and your bank.</li>
+        <li>Online payments are processed securely by our payment partner, <strong>PayU</strong>, through UPI, debit or credit cards, net banking and wallets. Store orders may also offer <strong>Cash on Delivery</strong> where available.</li>
+        <li>We do not see or store your full card number, CVV, UPI PIN or net-banking password. Your payment is also subject to the terms of PayU and your bank.</li>
         <li>If your account is debited but your booking or order is not confirmed, the amount is usually reversed automatically by the bank or gateway. Please contact us with the transaction details if it is not.</li>
         <li>If a price is shown wrongly because of an obvious error, we may cancel the booking or order and refund you in full, or offer it at the correct price.</li>
         <li>Invoices or receipts are available in your account or by email.</li>

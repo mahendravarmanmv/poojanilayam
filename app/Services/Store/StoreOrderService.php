@@ -13,7 +13,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\PaymentStatusHistory;
 use App\Models\User;
-use App\Services\CashfreePaymentService;
+use App\Services\Payments\PayuPaymentService;
 use App\Services\Email\TransactionalEmails;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +33,11 @@ use RuntimeException;
 class StoreOrderService
 {
     public const METHOD_COD = 'cod';
-    public const METHOD_ONLINE = 'cashfree';
+    public const METHOD_ONLINE = 'payu';
+
+    /** Gateway of new online payments, and every online gateway old orders may still carry. */
+    public const GATEWAY_ONLINE = 'payu';
+    public const ONLINE_GATEWAYS = ['payu', 'cashfree'];
 
     public function __construct(
         private readonly StoreCartCalculator $calculator,
@@ -200,7 +204,7 @@ class StoreOrderService
                     'payable_type' => Order::class,
                     'payable_id' => $order->id,
                     'customer_profile_id' => $user->customerProfile->id,
-                    'gateway_name' => $online ? 'cashfree' : 'cod',
+                    'gateway_name' => $online ? self::GATEWAY_ONLINE : 'cod',
                     'currency_code' => $calculation['currency_code'],
                     'currency_id' => $currency?->id,
                     'amount' => $calculation['total'],
@@ -245,10 +249,12 @@ class StoreOrderService
     }
 
     /**
-     * Start (or restart) a Cashfree payment for an order awaiting payment.
-     * Each attempt is a new Cashfree order id: <order number>-<attempt>.
+     * Start (or restart) a PayU payment for an order awaiting payment.
+     * Each attempt is a new PayU transaction id: <order number>-<attempt>.
+     *
+     * @return array{payment: Payment, form: array{action: string, fields: array<string, string>}}
      */
-    public function startOnlinePayment(Order $order, User $user, CashfreePaymentService $cashfree): Payment
+    public function startOnlinePayment(Order $order, User $user, PayuPaymentService $payu): array
     {
         $order = $this->expireIfOverdue($order);
 
@@ -262,10 +268,11 @@ class StoreOrderService
         $payment = DB::transaction(function () use ($order) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
+            // Orders placed before the switch to PayU carry a 'cashfree' payment row; it moves to PayU here.
             $payment = Payment::query()
                 ->where('payable_type', Order::class)
                 ->where('payable_id', $locked->id)
-                ->where('gateway_name', 'cashfree')
+                ->whereIn('gateway_name', self::ONLINE_GATEWAYS)
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
@@ -282,6 +289,7 @@ class StoreOrderService
             }
 
             $payment->update([
+                'gateway_name' => self::GATEWAY_ONLINE,
                 'gateway_reference' => $metadata['gateway_order_id'],
                 'status' => 'pending',
                 'failure_reason' => null,
@@ -291,72 +299,42 @@ class StoreOrderService
             return $payment;
         });
 
-        $customerPhone = preg_replace('/\D/', '', (string) ($user->mobile ?: $order->addresses()->value('phone')));
-        $customerPhone = strlen($customerPhone) > 10 ? substr($customerPhone, -10) : $customerPhone;
-
-        $response = $cashfree->createOrder(
-            $payment->gateway_reference,
+        $form = $payu->checkoutForm(
+            (string) $payment->gateway_reference,
             (float) $payment->amount,
+            'Pooja Go store order ' . $order->order_id,
             [
-                'customer_id' => 'CUST-' . $user->id,
-                'customer_name' => $user->profile?->display_name ?: $user->name,
-                'customer_email' => $user->email,
-                'customer_phone' => $customerPhone ?: '9999999999',
+                'name' => $user->profile?->display_name ?: $user->name,
+                'email' => $user->email,
+                'phone' => $user->mobile ?: $order->addresses()->value('phone'),
             ],
-            route('store.payment.return', ['order' => $order->order_id]),
-            route('store.cashfree.webhook'),
+            'store'
         );
 
-        $payment->update(['metadata' => array_merge($payment->metadata ?? [], [
-            'payment_session_id' => $response['payment_session_id'],
-            'cf_order_id' => $response['cf_order_id'] ?? null,
-        ])]);
-
-        return $payment->fresh();
+        return ['payment' => $payment->fresh(), 'form' => $form];
     }
 
     /**
-     * Verify the latest Cashfree attempt directly with Cashfree and update order, payment and stock.
-     * Never trusts query strings or webhook bodies for the result.
+     * Verify the latest PayU attempt directly with PayU and update order, payment and stock.
+     * Never trusts query strings or posted bodies for the result.
      */
-    public function syncCashfreePayment(Payment $payment, CashfreePaymentService $cashfree): Payment
+    public function syncPayuPayment(Payment $payment, PayuPaymentService $payu): Payment
     {
-        $gatewayOrderId = (string) $payment->gateway_reference;
-        if ($gatewayOrderId === '') {
+        $txnid = (string) $payment->gateway_reference;
+        if ($txnid === '' || $payment->gateway_name !== self::GATEWAY_ONLINE || in_array($payment->status, ['paid', 'refunded'], true)) {
             return $payment;
         }
 
-        $remote = $cashfree->fetchOrder($gatewayOrderId);
+        $verified = $payu->verifyPayment($txnid);
 
-        if (($remote['order_id'] ?? null) !== $gatewayOrderId) {
-            throw new RuntimeException('Cashfree order ID mismatch.');
-        }
-        if (abs((float) ($remote['order_amount'] ?? 0) - (float) $payment->amount) > 0.009
-            || strtoupper((string) ($remote['order_currency'] ?? '')) !== strtoupper((string) $payment->currency_code)) {
-            throw new RuntimeException('Cashfree order amount or currency mismatch.');
-        }
-
-        $status = strtoupper((string) ($remote['order_status'] ?? ''));
-
-        if ($status === 'PAID') {
-            $attempts = $cashfree->fetchPayments($gatewayOrderId);
-            $success = collect($attempts)->first(fn ($item) => ($item['payment_status'] ?? null) === 'SUCCESS'
-                && abs((float) ($item['payment_amount'] ?? 0) - (float) $payment->amount) <= 0.009
-                && strtoupper((string) ($item['payment_currency'] ?? '')) === strtoupper((string) $payment->currency_code));
-
-            if (! $success) {
-                throw new RuntimeException('No matching successful Cashfree payment was found.');
+        if ($verified['status'] === 'success') {
+            if (! PayuPaymentService::isPaid($verified, (float) $payment->amount)) {
+                throw new RuntimeException('PayU amount mismatch for ' . $txnid . '.');
             }
 
-            $this->markPaid($payment, (string) ($success['cf_payment_id'] ?? ''), $success);
-        } elseif (in_array($status, ['EXPIRED', 'TERMINATED', 'TERMINATION_REQUESTED'], true)) {
-            $this->markAttemptFailed($payment, 'Payment session ' . strtolower($status) . '.');
-        } else {
-            $attempts = $cashfree->fetchPayments($gatewayOrderId);
-            $latest = collect($attempts)->sortByDesc(fn ($item) => $item['payment_time'] ?? '')->first();
-            if ($latest && in_array($latest['payment_status'] ?? null, ['FAILED', 'USER_DROPPED', 'CANCELLED'], true)) {
-                $this->markAttemptFailed($payment, (string) ($latest['payment_message'] ?? 'Payment was not completed.'));
-            }
+            $this->markPaid($payment, $verified['mihpayid'], ['payment_group' => $verified['mode']]);
+        } elseif ($verified['status'] === 'failure') {
+            $this->markAttemptFailed($payment, $verified['message'] ?: 'Payment was not completed.');
         }
 
         return $payment->fresh();
@@ -381,11 +359,11 @@ class StoreOrderService
                 'paid_at' => now(),
                 'failure_reason' => null,
                 'metadata' => array_merge($payment->metadata ?? [], [
-                    'cf_payment_id' => $gatewayPaymentId ?: null,
+                    'gateway_payment_id' => $gatewayPaymentId ?: null,
                     'payment_group' => $details['payment_group'] ?? null,
                 ]),
             ]);
-            $this->paymentHistory($payment, $from, 'paid', null, 'gateway', 'Payment verified with Cashfree.');
+            $this->paymentHistory($payment, $from, 'paid', null, 'gateway', 'Payment verified with PayU.');
 
             $lines = $order->items()->get()->map(fn ($item) => ['product_id' => $item->product_id, 'quantity' => $item->quantity, 'name' => $item->product_name])->all();
             $shortfalls = $this->inventory->commit($order, $lines, null);

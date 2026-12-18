@@ -2,7 +2,7 @@
 
 @section('title', 'Donate Now | Pooja Go')
 
-@section('meta_description', 'Complete your donation securely through Pooja Go. Pay with UPI, cards or net banking via Cashfree.')
+@section('meta_description', 'Complete your donation securely through Pooja Go. Pay with UPI, cards or net banking via PayU.')
 
 @push('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,7 +60,6 @@
             class="don-form"
             method="POST"
             action="{{ route('donation.submit') }}"
-            data-cashfree-mode="{{ config('services.cashfree.environment') === 'production' ? 'production' : 'sandbox' }}"
             novalidate
         >
             @csrf
@@ -260,7 +259,7 @@
                                 </button>
 
                                 <ul class="don-summary__list list-unstyled">
-                                    <li><i class="bi bi-shield-check"></i> Payment handled by Cashfree. We never see your card or bank details.</li>
+                                    <li><i class="bi bi-shield-check"></i> Payment handled by PayU. We never see your card or bank details.</li>
                                     <li><i class="bi bi-receipt"></i> Receipt issued instantly after successful payment.</li>
                                     <li><i class="bi bi-camera"></i> Photos &amp; videos of your contribution follow by email.</li>
                                 </ul>
@@ -281,7 +280,6 @@
 @endsection
 
 @push('scripts')
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('donationForm');
@@ -366,10 +364,6 @@ document.addEventListener('DOMContentLoaded', function () {
         button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Starting secure payment...';
 
         try {
-            if (typeof Cashfree !== 'function') {
-                throw new Error('The payment window could not load. Please check your connection and try again.');
-            }
-
             const response = await fetch(form.action, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -389,8 +383,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw result.errors ? Object.values(result.errors).flat() : [result.message || 'Unable to start the payment. Please try again.'];
             }
 
-            const cashfree = Cashfree({ mode: form.dataset.cashfreeMode });
-            await cashfree.checkout({ paymentSessionId: result.payment_session_id, redirectTarget: '_self' });
+            // Post the signed PayU form the server returned; PayU sends the donor back to us afterwards.
+            const payu = result.payu;
+            if (!payu || !payu.action || !payu.fields) {
+                throw ['Could not open the payment page. Please try again.'];
+            }
+            const payForm = document.createElement('form');
+            payForm.method = 'POST';
+            payForm.action = payu.action;
+            payForm.className = 'd-none';
+            Object.entries(payu.fields).forEach(([name, value]) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                payForm.appendChild(input);
+            });
+            document.body.appendChild(payForm);
+            payForm.submit();
         } catch (error) {
             console.error('Donation payment error:', error);
             showErrors(Array.isArray(error) ? error : [error.message || 'Something went wrong. Please try again.']);

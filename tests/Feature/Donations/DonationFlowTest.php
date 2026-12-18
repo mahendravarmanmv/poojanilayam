@@ -5,45 +5,18 @@ use App\Models\DonationPayment;
 use App\Models\DonationReceipt;
 use App\Models\DonationType;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
-    config([
-        'services.cashfree.client_id' => 'test_client',
-        'services.cashfree.client_secret' => 'test_secret',
-        'services.cashfree.environment' => 'sandbox',
-    ]);
+    fakePayuKeys();
 
     $code = 'T' . Str::upper(Str::random(6));
     $this->type = DonationType::query()->create([
         'type_code' => $code, 'name' => 'Birthday ' . $code, 'slug' => 'birthday-' . Str::lower($code),
         'description' => 'Celebrate with a meal for a child.', 'status' => 'active', 'sort_order' => 1,
     ]);
-
-    $GLOBALS['donationCashfree'] = ['orderStatus' => 'ACTIVE', 'paymentStatus' => null, 'amount' => 1001];
-    Http::fake(function ($request) {
-        $state = $GLOBALS['donationCashfree'];
-        $path = parse_url($request->url(), PHP_URL_PATH);
-
-        if ($request->method() === 'POST' && str_ends_with($path, '/pg/orders')) {
-            return Http::response(['order_id' => $request['order_id'], 'cf_order_id' => '999', 'payment_session_id' => 'session_donation_test']);
-        }
-        if (str_ends_with($path, '/payments')) {
-            return Http::response($state['paymentStatus'] ? [[
-                'cf_payment_id' => 'CFPAY555', 'order_id' => $GLOBALS['donationOrderId'] ?? null,
-                'payment_status' => $state['paymentStatus'], 'payment_amount' => $state['amount'],
-                'payment_currency' => 'INR', 'payment_group' => 'upi', 'payment_time' => now()->toIso8601String(),
-            ]] : []);
-        }
-
-        return Http::response([
-            'order_id' => rawurldecode(basename($path)), 'order_amount' => $state['amount'],
-            'order_currency' => 'INR', 'order_status' => $state['orderStatus'],
-        ]);
-    });
 });
 
 function donationPayload(array $overrides = []): array
@@ -60,15 +33,37 @@ function donationPayload(array $overrides = []): array
     ], $overrides);
 }
 
+/** Through the donate form (needs the public donation routes, TEMP-HIDDEN for now). */
 function startDonation(array $overrides = []): Donation
 {
     $response = test()->postJson(route('donation.submit'), donationPayload($overrides))
         ->assertOk()
-        ->assertJson(['success' => true, 'payment_session_id' => 'session_donation_test']);
+        ->assertJson(['success' => true, 'payu' => ['action' => 'https://test.payu.in/_payment']]);
 
     $GLOBALS['donationOrderId'] = $response->json('order_id');
 
     return Donation::query()->where('reference_id', $response->json('reference_id'))->firstOrFail();
+}
+
+/** A pending donation with its PayU payment, as the donate form leaves it. */
+function pendingDonation(): Donation
+{
+    $donation = Donation::query()->create([
+        'donation_type_id' => test()->type->id,
+        'donation_id' => 'DON-T' . Str::upper(Str::random(8)),
+        'reference_id' => 'PND-T' . Str::upper(Str::random(8)),
+        'amount' => 1001, 'currency_code' => 'INR', 'status' => 'pending',
+        'donor_name' => 'Lakshmi Test', 'donor_email' => 'lakshmi@example.test', 'donor_mobile' => '9876543210',
+        'purpose' => test()->type->name,
+    ]);
+
+    $GLOBALS['donationOrderId'] = 'DONATION_' . $donation->id . '_' . Str::upper(Str::random(8));
+    DonationPayment::query()->create([
+        'donation_id' => $donation->id, 'gateway' => 'payu', 'gateway_order_id' => $GLOBALS['donationOrderId'],
+        'amount' => 1001, 'currency' => 'INR', 'payment_status' => 'pending',
+    ]);
+
+    return $donation;
 }
 
 it('shows active donation types from admin on the donations page', function () {
@@ -89,7 +84,7 @@ it('shows active donation types from admin on the donations page', function () {
         ->assertSee('value="2501"', false);
 });
 
-it('saves the donation as pending and creates a Cashfree order', function () {
+it('saves the donation as pending and returns a signed PayU form', function () {
     $donation = startDonation();
 
     expect($donation->status)->toBe('pending')
@@ -99,11 +94,7 @@ it('saves the donation as pending and creates a Cashfree order', function () {
         ->and($donation->purpose)->toBe($this->type->name);
 
     $payment = DonationPayment::query()->where('donation_id', $donation->id)->sole();
-    expect($payment->payment_status)->toBe('pending')->and($payment->payment_session_id)->toBe('session_donation_test');
-
-    Http::assertSent(fn ($request) => $request->url() === 'https://sandbox.cashfree.com/pg/orders'
-        && (float) $request['order_amount'] === 1001.0
-        && $request['customer_details']['customer_phone'] === '9876543210');
+    expect($payment->payment_status)->toBe('pending')->and($payment->gateway)->toBe('payu');
 });
 
 it('rejects invalid donor details without creating records', function () {
@@ -116,12 +107,13 @@ it('rejects invalid donor details without creating records', function () {
     expect(Donation::query()->count())->toBe($before);
 });
 
-it('marks the donation successful and issues one receipt after Cashfree confirms payment', function () {
-    $donation = startDonation();
+it('marks the donation successful and issues one receipt after PayU confirms payment', function () {
+    $donation = pendingDonation();
     $orderId = $GLOBALS['donationOrderId'];
+    fakePayu('success', 1001, '403993715500000555');
 
-    $GLOBALS['donationCashfree'] = ['orderStatus' => 'PAID', 'paymentStatus' => 'SUCCESS', 'amount' => 1001];
-
+    $this->post(route('payu.return'), payuPost($orderId, 'success', 1001, 'donation'))
+        ->assertRedirect(route('donation.payment.return', ['order_id' => $orderId]));
     $this->get(route('donation.payment.return', ['order_id' => $orderId]))
         ->assertRedirect(route('donation.success', ['reference' => $donation->reference_id]));
     // Returning twice (refresh) must not duplicate anything.
@@ -129,7 +121,7 @@ it('marks the donation successful and issues one receipt after Cashfree confirms
 
     $donation->refresh();
     expect($donation->status)->toBe('successful')
-        ->and($donation->payment_reference)->toBe('CFPAY555')
+        ->and($donation->payment_reference)->toBe('403993715500000555')
         ->and($donation->paid_at)->not->toBeNull()
         ->and(DonationReceipt::query()->where('donation_id', $donation->id)->count())->toBe(1)
         ->and($donation->statusHistories()->where('to_status', 'successful')->count())->toBe(1);
@@ -140,9 +132,9 @@ it('marks the donation successful and issues one receipt after Cashfree confirms
         ->assertSee($donation->receipt->receipt_number);
 });
 
-it('does not trust an amount mismatch from Cashfree', function () {
-    $donation = startDonation();
-    $GLOBALS['donationCashfree'] = ['orderStatus' => 'PAID', 'paymentStatus' => 'SUCCESS', 'amount' => 1];
+it('does not trust an amount mismatch from PayU', function () {
+    $donation = pendingDonation();
+    fakePayu('success', 1);
 
     $this->get(route('donation.payment.return', ['order_id' => $GLOBALS['donationOrderId']]))->assertRedirect();
 
@@ -150,8 +142,8 @@ it('does not trust an amount mismatch from Cashfree', function () {
 });
 
 it('marks a failed attempt and offers a retry', function () {
-    $donation = startDonation();
-    $GLOBALS['donationCashfree'] = ['orderStatus' => 'ACTIVE', 'paymentStatus' => 'FAILED', 'amount' => 1001];
+    $donation = pendingDonation();
+    fakePayu('failure', 1001);
 
     $this->get(route('donation.payment.return', ['order_id' => $GLOBALS['donationOrderId']]))->assertRedirect();
 
@@ -163,22 +155,15 @@ it('marks a failed attempt and offers a retry', function () {
         ->assertSee('Try again');
 });
 
-it('accepts only signed Cashfree webhooks and syncs the donation', function () {
-    $donation = startDonation();
-    $GLOBALS['donationCashfree'] = ['orderStatus' => 'PAID', 'paymentStatus' => 'SUCCESS', 'amount' => 1001];
+it('accepts only correctly hashed PayU webhooks and syncs the donation', function () {
+    $donation = pendingDonation();
+    fakePayu('success', 1001);
 
-    $body = json_encode(['type' => 'PAYMENT_SUCCESS_WEBHOOK', 'data' => ['order' => ['order_id' => $GLOBALS['donationOrderId']]]]);
-    $timestamp = (string) time();
-
-    $this->call('POST', route('donation.cashfree.webhook'), [], [], [], [
-        'CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_TIMESTAMP' => $timestamp, 'HTTP_X_WEBHOOK_SIGNATURE' => 'forged',
-    ], $body)->assertUnauthorized();
+    $this->post(route('payu.webhook'), payuPost($GLOBALS['donationOrderId'], 'success', 1001, 'donation', forged: true))
+        ->assertUnauthorized();
     expect($donation->refresh()->status)->toBe('pending');
 
-    $signature = base64_encode(hash_hmac('sha256', $timestamp . $body, 'test_secret', true));
-    $this->call('POST', route('donation.cashfree.webhook'), [], [], [], [
-        'CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_TIMESTAMP' => $timestamp, 'HTTP_X_WEBHOOK_SIGNATURE' => $signature,
-    ], $body)->assertOk();
+    $this->post(route('payu.webhook'), payuPost($GLOBALS['donationOrderId'], 'success', 1001, 'donation'))->assertOk();
 
     expect($donation->refresh()->status)->toBe('successful');
 });

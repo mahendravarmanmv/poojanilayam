@@ -136,7 +136,7 @@
 
 <x-legal.section id="payments" :sections="$s">
     <ul>
-        <li>If money is debited but your booking, order or donation is not confirmed, the bank or our payment partner Cashfree Payments usually reverses it <strong>automatically within 5 to 7 working days</strong>. If it is not reversed, contact us with the transaction reference and we will refund it.</li>
+        <li>If money is debited but your booking, order or donation is not confirmed, the bank or our payment partner PayU usually reverses it <strong>automatically within 5 to 7 working days</strong>. If it is not reversed, contact us with the transaction reference and we will refund it.</li>
         <li>If you are charged twice for the same booking or order, we refund the extra payment in full.</li>
         <li>A slot or item is held only for a short time while you pay. If payment is confirmed after the hold expires and the slot is no longer available, we refund you in full or offer another slot.</li>
     </ul>
@@ -145,7 +145,7 @@
 <x-legal.section id="timeline" :sections="$s">
     <ol>
         <li><strong>Review:</strong> we confirm receipt of your request and approve or decline it within <strong>3 working days</strong>, telling you the reason if declined.</li>
-        <li><strong>Refund issued:</strong> approved refunds are initiated within <strong>2 working days</strong> to the <strong>original payment method</strong> (UPI, card, net banking or wallet) through Cashfree Payments.</li>
+        <li><strong>Refund issued:</strong> approved refunds are initiated within <strong>2 working days</strong> to the <strong>original payment method</strong> (UPI, card, net banking or wallet) through PayU.</li>
         <li><strong>Credit:</strong> the amount usually reaches your account in <strong>5 to 7 working days</strong> after it is initiated, depending on your bank.</li>
     </ol>
     <ul>

@@ -232,9 +232,6 @@ Route::prefix('priests')
 		
 		Route::get('/booking/payment-return', [PriestBookingController::class, 'paymentReturn'])
 		->name('booking.payment.return');
-
-		Route::post('/booking/cashfree/webhook', [PriestBookingController::class, 'webhook'])
-		->name('booking.cashfree.webhook');
     });
 
 
@@ -293,9 +290,6 @@ Route::prefix('store')
         Route::post('/serviceability', [StoreCatalogController::class, 'serviceability'])
             ->middleware('throttle:30,1')
             ->name('serviceability');
-
-        // Cashfree server-to-server notification (CSRF exempt, signature verified).
-        Route::post('/cashfree/webhook', [StorePaymentController::class, 'webhook'])->name('cashfree.webhook');
 
         Route::middleware('auth')->group(function () {
             Route::get('/wishlist', [StoreWishlistController::class, 'index'])->name('wishlist');
@@ -358,8 +352,8 @@ Route::prefix('orders')
 */
 
 // TEMP-HIDDEN: astrology/donations : the public donation pages are switched off (commented out below).
-// The Cashfree return URL, its thank-you page and the webhook stay live so that a donation paid just before the switch-off,
-// or a webhook Cashfree retries later, is still recorded. Delete this small group when the full group below is restored.
+// The payment return URL and its thank-you page stay live so that a donation paid just before the switch-off is still
+// recorded (PayU webhooks go to the shared /payments/payu/webhook). Delete this small group when the full group below is restored.
 Route::prefix('donations')
     ->name('donation.')
     ->controller(DonationController::class)
@@ -370,9 +364,6 @@ Route::prefix('donations')
 
         Route::get('/payment/return', 'paymentReturn')
             ->name('payment.return');
-
-        Route::post('/cashfree/webhook', 'webhook')
-            ->name('cashfree.webhook');
     });
 
 /* TEMP-HIDDEN: astrology/donations : full public donations route group. Remove this comment wrapper (and the small group above) to restore.
@@ -398,13 +389,9 @@ Route::prefix('donations')
         Route::get('/success', 'success')
             ->name('success');
 
-        // Cashfree payment return (verified server-side with Cashfree)
+        // Payment return (verified server-side with PayU)
         Route::get('/payment/return', 'paymentReturn')
             ->name('payment.return');
-
-        // Cashfree webhook (CSRF-exempt in bootstrap/app.php)
-        Route::post('/cashfree/webhook', 'webhook')
-            ->name('cashfree.webhook');
 
         // Individual donation campaign
         Route::get('/{slug}', 'show')
