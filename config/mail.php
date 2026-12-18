@@ -147,6 +147,14 @@ return [
         'name' => env('MAIL_REPLY_TO_NAME', 'Pooja Go Support'),
     ],
 
+    // Sender of support emails (Contact Us and support ticket thank-yous). Every other email
+    // is sent from the "from" address. Must be a verified sender in Brevo; if Brevo refuses
+    // it, the email is sent again from the "from" address (App\Support\SafeMail).
+    'support_from' => [
+        'address' => env('MAIL_SUPPORT_FROM_ADDRESS', 'info@poojago.com'),
+        'name' => env('MAIL_SUPPORT_FROM_NAME', 'Pooja Go Support'),
+    ],
+
     'admin_address' => env('MAIL_ADMIN_ADDRESS'),
 
     'delivery' => env('MAIL_DELIVERY', 'sync'),

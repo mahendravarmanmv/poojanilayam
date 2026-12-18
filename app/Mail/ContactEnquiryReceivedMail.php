@@ -15,6 +15,11 @@ class ContactEnquiryReceivedMail extends TransactionalMail
         return 'We have received your message - Pooja Go';
     }
 
+    protected function sendsFromSupport(): bool
+    {
+        return true;
+    }
+
     protected function preheader(): string
     {
         return 'Thank you for writing to us. Our team usually replies within one working day.';

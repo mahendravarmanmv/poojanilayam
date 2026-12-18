@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\SafeMail;
 use App\Support\SupportContact;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -48,6 +49,31 @@ abstract class TransactionalMail extends Mailable
         return true;
     }
 
+    /**
+     * Support emails (Contact Us, tickets) are sent from the support inbox (config mail.support_from).
+     * SafeMail turns this off to send the email again from the default address if that sender is refused.
+     */
+    protected function sendsFromSupport(): bool
+    {
+        return false;
+    }
+
+    /** Set by SafeMail for its one retry from the default "from" address. */
+    public bool $useDefaultSender = false;
+
+    /** The support sender this email goes out from, or null for the default "from" address. */
+    public function supportSender(): ?Address
+    {
+        if (! $this->sendsFromSupport() || $this->useDefaultSender) {
+            return null;
+        }
+
+        $address = SafeMail::cleanAddress(config('mail.support_from.address'));
+        $name = config('mail.support_from.name');
+
+        return $address ? new Address($address, is_string($name) && trim($name) !== '' ? trim($name) : null) : null;
+    }
+
     public function envelope(): Envelope
     {
         $replyTo = [];
@@ -57,7 +83,7 @@ abstract class TransactionalMail extends Mailable
             $replyTo[] = new Address($support['address'], $support['name']);
         }
 
-        return new Envelope(subject: $this->subjectLine(), replyTo: $replyTo);
+        return new Envelope(from: $this->supportSender(), subject: $this->subjectLine(), replyTo: $replyTo);
     }
 
     public function content(): Content

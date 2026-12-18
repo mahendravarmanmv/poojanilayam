@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Mail\TransactionalMail;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
@@ -37,9 +38,32 @@ class SafeMail
             return false;
         }
 
-        self::dispatch(function () use ($to, $mail) {
-            $pending = Mail::to($to);
-            self::mode() === 'queue' ? $pending->queue($mail) : $pending->send($mail);
+        self::dispatch(function () use ($to, $mail, $context) {
+            if (self::mode() === 'queue') {
+                Mail::to($to)->queue($mail);
+
+                return;
+            }
+
+            // A copy taken before sending: building the email fills in its sender.
+            $fallback = $mail instanceof TransactionalMail && $mail->supportSender() ? clone $mail : null;
+
+            try {
+                Mail::to($to)->send($mail);
+            } catch (\Throwable $e) {
+                if ($fallback === null) {
+                    throw $e;
+                }
+
+                // The support sender (e.g. info@) was refused, for example not yet verified in Brevo:
+                // send the same email once more from the default address, so the customer still gets it.
+                Log::warning('Support sender refused; sending from the default address instead.', $context + [
+                    'email' => class_basename($mail),
+                    'error' => class_basename($e) . ': ' . mb_substr($e->getMessage(), 0, 300),
+                ]);
+                $fallback->useDefaultSender = true;
+                Mail::to($to)->send($fallback);
+            }
         }, $mail::class, $context + ['to_domain' => self::domainOf($to)]);
 
         return true;

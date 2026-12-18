@@ -16,6 +16,11 @@ class SupportTicketReceivedMail extends TransactionalMail
         return 'Support ticket ' . $this->ticket->ticket_id . ' received';
     }
 
+    protected function sendsFromSupport(): bool
+    {
+        return true;
+    }
+
     protected function preheader(): string
     {
         return 'We have your request and will reply on the ticket soon.';
