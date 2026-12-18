@@ -18,8 +18,9 @@ use function Illuminate\Support\defer;
  * any secret), and the page carries on.
  *
  * When the email leaves is set by config('mail.delivery'):
- *  - "defer": after the response has gone to the browser (default; no slow pages),
- *  - "sync":  straight away,
+ *  - "sync":  straight away (default; works on every host),
+ *  - "defer": after the response has gone to the browser (only where the server keeps
+ *             PHP running after the response; LiteSpeed hosting can drop it silently),
  *  - "queue": through the queue (only with a queue worker running).
  */
 class SafeMail
@@ -39,7 +40,7 @@ class SafeMail
         self::dispatch(function () use ($to, $mail) {
             $pending = Mail::to($to);
             self::mode() === 'queue' ? $pending->queue($mail) : $pending->send($mail);
-        }, $mail::class, $context);
+        }, $mail::class, $context + ['to_domain' => self::domainOf($to)]);
 
         return true;
     }
@@ -62,7 +63,9 @@ class SafeMail
                     ? $notifiable->notifyNow($notification)
                     : NotificationFacade::sendNow($notifiable, $notification);
             }
-        }, $notification::class, $context);
+        }, $notification::class, $context + ['to_domain' => self::domainOf(
+            method_exists($notifiable, 'routeNotificationFor') ? $notifiable->routeNotificationFor('mail', $notification) : null
+        )]);
     }
 
     /**
@@ -79,6 +82,20 @@ class SafeMail
         return null;
     }
 
+    /** Only the part after "@" (gmail.com), so the log never holds a customer's address. */
+    private static function domainOf(mixed $address): ?string
+    {
+        if (is_array($address)) {
+            // ["a@b.com"] or ["a@b.com" => "Name"]
+            $key = array_key_first($address);
+            $address = is_string($key) ? $key : ($address[$key] ?? null);
+        }
+
+        $address = self::cleanAddress($address);
+
+        return $address === null ? null : strtolower(substr(strrchr($address, '@'), 1));
+    }
+
     public static function cleanAddress(mixed $address): ?string
     {
         $address = is_string($address) ? trim($address) : '';
@@ -88,7 +105,7 @@ class SafeMail
 
     private static function mode(): string
     {
-        $mode = (string) config('mail.delivery', 'defer');
+        $mode = (string) config('mail.delivery', 'sync');
 
         if ($mode === 'queue' && config('queue.default') === 'sync') {
             return 'sync';
@@ -99,7 +116,7 @@ class SafeMail
             return 'sync';
         }
 
-        return in_array($mode, ['sync', 'defer', 'queue'], true) ? $mode : 'defer';
+        return in_array($mode, ['sync', 'defer', 'queue'], true) ? $mode : 'sync';
     }
 
     private static function dispatch(\Closure $send, string $what, array $context): void
@@ -107,6 +124,8 @@ class SafeMail
         $guarded = function () use ($send, $what, $context) {
             try {
                 $send();
+                // One line per email handed to the mail server, so sends can be checked in laravel.log.
+                Log::info('Transactional email sent.', $context + ['email' => class_basename($what)]);
             } catch (\Throwable $e) {
                 Log::warning('Transactional email could not be sent.', $context + [
                     'email' => class_basename($what),

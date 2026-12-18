@@ -365,6 +365,21 @@ it('never breaks the flow when the mail server fails, and logs it', function () 
         && str_contains($context['error'], 'Connection refused by test'))->twice();
 });
 
+it('sends straight away by default and logs each send without the address', function () {
+    config(['mail.delivery' => null]); // MAIL_DELIVERY not set, as on live
+    Mail::fake();
+    Log::spy();
+
+    SafeMail::send('Someone@Example.test', new WelcomeMail(accountUser()), ['user_id' => 7]);
+    SafeMail::notify(accountUser(['email' => 'otp@gmail.com']), new EmailOneTimeCode('123456'));
+
+    Mail::assertSent(WelcomeMail::class); // sent inside the request, not after it
+    Log::shouldHaveReceived('info')->withArgs(fn ($message, $context) => $message === 'Transactional email sent.'
+        && $context === ['user_id' => 7, 'to_domain' => 'example.test', 'email' => 'WelcomeMail'])->once();
+    Log::shouldHaveReceived('info')->withArgs(fn ($message, $context) => $message === 'Transactional email sent.'
+        && $context['email'] === 'EmailOneTimeCode' && $context['to_domain'] === 'gmail.com')->once();
+});
+
 it('skips customers without a usable email address', function () {
     Mail::fake();
     expect(SafeMail::send(null, new WelcomeMail(accountUser())))->toBeFalse()

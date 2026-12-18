@@ -130,9 +130,11 @@ return [
     | back to BOOKING_ALERT_EMAIL, then to the support address.
     |
     | delivery: when the email is handed to the mail server.
-    |   "defer" (default) - after the page has been sent to the browser, so a slow
-    |                       mail server never slows a page down;
-    |   "sync"            - straight away, inside the request;
+    |   "sync" (default)  - straight away, inside the request (about a second);
+    |   "defer"           - after the page has been sent to the browser. Only where
+    |                       the server keeps PHP running after the response: on
+    |                       Hostinger (LiteSpeed) the deferred send can be dropped
+    |                       without any error or log;
     |   "queue"           - through the queue (needs a running `queue:work`).
     |
     */
@@ -147,7 +149,7 @@ return [
 
     'admin_address' => env('MAIL_ADMIN_ADDRESS'),
 
-    'delivery' => env('MAIL_DELIVERY', 'defer'),
+    'delivery' => env('MAIL_DELIVERY', 'sync'),
 
     // Optional: shown as an "Open admin panel" button in admin alerts.
     'admin_panel_url' => env('MAIL_ADMIN_PANEL_URL'),
