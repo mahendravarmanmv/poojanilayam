@@ -6,7 +6,9 @@
 @section('account_lead', 'Every offering you have made for annadanam, festivals and temple seva, with receipts.')
 
 @section('account_actions')
+    {{-- TEMP-HIDDEN: astrology/donations
     <a href="{{ route('donation.index') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4"><i class="bi bi-gift me-1" aria-hidden="true"></i>Make an Offering</a>
+    --}}
 @endsection
 
 @section('account_content')
@@ -14,7 +16,9 @@
         <section class="ac-card ac-card-cream rounded-4">
             <x-account.empty icon="bi-gift" title="Your first offering awaits"
                 text="A small offering can feed a devotee, light a temple lamp or support a festival. Every gift is received with gratitude and a receipt.">
+                {{-- TEMP-HIDDEN: astrology/donations
                 <a href="{{ route('donation.index') }}" class="btn ac-btn rounded-pill px-4">Make an offering</a>
+                --}}
             </x-account.empty>
         </section>
     @else

@@ -68,6 +68,7 @@
                 </div>
             </div>
 
+            {{-- TEMP-HIDDEN: astrology/donations
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm rounded-4">
                     <div class="card-body p-4 d-flex flex-column">
@@ -93,6 +94,7 @@
                     </div>
                 </div>
             </div>
+            --}}
         </div>
 
         <div class="bg-pn-cream rounded-4 p-4 p-lg-5 mt-5 text-center">

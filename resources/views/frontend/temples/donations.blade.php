@@ -34,9 +34,11 @@
                             Temple-specific donation options will be displayed here once donation
                             campaigns and temple records are connected to the frontend.
                         </p>
+                        {{-- TEMP-HIDDEN: astrology/donations
                         <a href="{{ route('donation.index') }}" class="btn btn-pn px-4">
                             Explore Donations
                         </a>
+                        --}}
                     </div>
                 </div>
             </div>

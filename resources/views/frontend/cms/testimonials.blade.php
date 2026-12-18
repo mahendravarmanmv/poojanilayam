@@ -110,9 +110,11 @@
         'Digital Pooja',
         'Temple',
         'Priest',
-        'Astrology',
+        // TEMP-HIDDEN: astrology/donations
+        // 'Astrology',
         'Pooja Store',
-        'Donations'
+        // TEMP-HIDDEN: astrology/donations
+        // 'Donations'
 
     ];
 
@@ -1381,11 +1383,12 @@
         </div>
 
 
+        {{-- TEMP-HIDDEN: astrology/donations : grid was row-cols-md-3 row-cols-lg-6 with all 6 services --}}
         <div
             class="row
                    row-cols-2
-                   row-cols-md-3
-                   row-cols-lg-6
+                   row-cols-md-4
+                   row-cols-lg-4
                    g-3"
         >
 
@@ -1409,11 +1412,13 @@
                     'url' => '/temples'
                 ],
 
+                {{-- TEMP-HIDDEN: astrology/donations
                 [
                     'icon' => 'bi-moon-stars',
                     'title' => 'Astrology',
                     'url' => '/astrology'
                 ],
+                --}}
 
                 [
                     'icon' => 'bi-shop',
@@ -1421,11 +1426,13 @@
                     'url' => '/shop'
                 ],
 
+                {{-- TEMP-HIDDEN: astrology/donations
                 [
                     'icon' => 'bi-gift',
                     'title' => 'Donations',
                     'url' => '/donations'
                 ]
+                --}}
 
             ] as $service)
 

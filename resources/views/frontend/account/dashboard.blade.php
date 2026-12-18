@@ -31,11 +31,16 @@
     $quickActions = [
         ['Book a Pooja', 'bi-flower1', route('pooja.index')],
         ['Book a Priest', 'bi-person-heart', route('priest.index')],
-        ['Astrology', 'bi-stars', route('astrology.index')],
+        // TEMP-HIDDEN: astrology/donations
+        // ['Astrology', 'bi-stars', route('astrology.index')],
         ['Pooja Store', 'bi-basket', route('store.index')],
-        ['Donate', 'bi-gift', route('donation.index')],
+        // TEMP-HIDDEN: astrology/donations
+        // ['Donate', 'bi-gift', route('donation.index')],
         ['Get Help', 'bi-headset', route('support.contact')],
     ];
+
+    // Keeps the quick-action grid even with 4 tiles (while astrology/donations are hidden) or the full 6.
+    $acQuickCol = count($quickActions) === 4 ? 'col-6 col-md-3 col-xl-6' : 'col-4 col-md-2 col-xl-4';
 @endphp
 
 @section('account_content')
@@ -144,7 +149,7 @@
                 <h2 id="acQuickTitle" class="font-serif ac-h2 mb-3">What would you like to do?</h2>
                 <div class="row g-2">
                     @foreach ($quickActions as [$label, $icon, $url])
-                        <div class="col-4 col-md-2 col-xl-4">
+                        <div class="{{ $acQuickCol }}">
                             <a href="{{ $url }}" class="ac-quick d-flex flex-column align-items-center gap-2 rounded-3 p-2 text-center text-decoration-none small fw-semibold h-100">
                                 <span class="ac-quick-icon rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
                                 {{ $label }}
@@ -219,8 +224,11 @@
                         </span>
                     </a>
                 @empty
+                    {{-- TEMP-HIDDEN: astrology/donations
                     <p class="ac-muted mb-3">Giving is a quiet prayer. Support annadanam, festivals and temple seva with an offering of any size.</p>
                     <a href="{{ route('donation.index') }}" class="btn ac-btn-outline btn-sm rounded-pill px-3">Make an offering</a>
+                    --}}
+                    <p class="ac-muted mb-0">No offerings yet.</p>
                 @endforelse
             </section>
         </div>

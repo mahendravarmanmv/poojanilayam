@@ -67,6 +67,7 @@
                 </div>
             </div>
 
+            {{-- TEMP-HIDDEN: astrology/donations
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm rounded-4">
                     <div class="card-body p-4">
@@ -85,6 +86,7 @@
                     </div>
                 </div>
             </div>
+            --}}
 
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm rounded-4">
@@ -107,11 +109,15 @@
                 <div class="card h-100 border-0 shadow-sm rounded-4">
                     <div class="card-body p-4">
                         <h2 class="h5 fw-bold mb-3">
-                            <i class="bi bi-heart-fill text-pn-primary me-2"></i>Donations & Support
+                            {{-- TEMP-HIDDEN: astrology/donations : heading was "Donations & Support" --}}<i class="bi bi-heart-fill text-pn-primary me-2"></i>Support
                         </h2>
                         <ul class="list-unstyled mb-0">
+                            {{-- TEMP-HIDDEN: astrology/donations
                             <li class="mb-2"><a href="{{ route('donation.index') }}" class="text-pn-brown">Donations</a></li>
+                            --}}
+                            {{-- TEMP-HIDDEN: astrology/donations
                             <li class="mb-2"><a href="{{ route('donation.donate') }}" class="text-pn-brown">Donate Now</a></li>
+                            --}}
                             <li class="mb-2"><a href="{{ route('support.help-center') }}" class="text-pn-brown">Help Center</a></li>
                             <li class="mb-2"><a href="{{ route('support.contact') }}" class="text-pn-brown">Contact Support</a></li>
                             <li><a href="{{ route('support.feedback') }}" class="text-pn-brown">Feedback</a></li>

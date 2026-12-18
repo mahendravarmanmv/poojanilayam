@@ -181,8 +181,9 @@ Route::prefix('temples')
         Route::get('/{slug}/poojas', [TempleController::class, 'poojas'])
             ->name('poojas');
 
-        Route::get('/{slug}/donations', [TempleController::class, 'donations'])
-            ->name('donations');
+        // TEMP-HIDDEN: astrology/donations
+        // Route::get('/{slug}/donations', [TempleController::class, 'donations'])
+        //     ->name('donations');
 
         Route::get('/{slug}/timings', [TempleController::class, 'timings'])
             ->name('timings');
@@ -243,6 +244,7 @@ Route::prefix('priests')
 |--------------------------------------------------------------------------
 */
 
+/* TEMP-HIDDEN: astrology/donations : public astrology pages switched off. Remove this comment wrapper to restore.
 Route::prefix('astrology')
     ->name('astrology.')
     ->group(function () {
@@ -271,6 +273,7 @@ Route::prefix('astrology')
         Route::view('/booking', 'frontend.astrology.booking')
             ->name('booking');
     });
+*/
 
 
 /*
@@ -354,6 +357,25 @@ Route::prefix('orders')
 |--------------------------------------------------------------------------
 */
 
+// TEMP-HIDDEN: astrology/donations : the public donation pages are switched off (commented out below).
+// The Cashfree return URL, its thank-you page and the webhook stay live so that a donation paid just before the switch-off,
+// or a webhook Cashfree retries later, is still recorded. Delete this small group when the full group below is restored.
+Route::prefix('donations')
+    ->name('donation.')
+    ->controller(DonationController::class)
+    ->group(function () {
+        // The payment return redirects here, so the thank-you page stays too.
+        Route::get('/success', 'success')
+            ->name('success');
+
+        Route::get('/payment/return', 'paymentReturn')
+            ->name('payment.return');
+
+        Route::post('/cashfree/webhook', 'webhook')
+            ->name('cashfree.webhook');
+    });
+
+/* TEMP-HIDDEN: astrology/donations : full public donations route group. Remove this comment wrapper (and the small group above) to restore.
 Route::prefix('donations')
     ->name('donation.')
     ->controller(DonationController::class)
@@ -389,6 +411,7 @@ Route::prefix('donations')
             ->where('slug', '[A-Za-z0-9-]+')
             ->name('show');
     });
+*/
 
 
 

@@ -15,9 +15,11 @@ $headerMenu = [
     ['icon' => 'bi-house-door', 'name' => 'Home', 'route' => 'home', 'active' => 'home', 'hint' => 'Welcome to PoojaGo', 'tone' => 'maroon'],
     ['icon' => 'bi-flower1', 'name' => 'Poojas', 'route' => 'pooja.index', 'active' => 'pooja.*', 'hint' => 'Book sacred rituals', 'tone' => 'saffron'],
     ['icon' => 'bi-person-badge', 'name' => 'Priests', 'route' => 'priest.index', 'active' => 'priest.*', 'hint' => 'Verified pandits near you', 'tone' => 'gold'],
-    ['icon' => 'bi-stars', 'name' => 'Astrology', 'route' => 'astrology.index', 'active' => 'astrology.*', 'hint' => 'Talk to expert astrologers', 'tone' => 'plum'],
+    // TEMP-HIDDEN: astrology/donations
+    // ['icon' => 'bi-stars', 'name' => 'Astrology', 'route' => 'astrology.index', 'active' => 'astrology.*', 'hint' => 'Talk to expert astrologers', 'tone' => 'plum'],
     ['icon' => 'bi-bag-heart', 'name' => 'Store', 'route' => 'store.index', 'active' => 'store.*', 'hint' => 'Pooja samagri & more', 'tone' => 'copper'],
-    ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions', 'tone' => 'rose'],
+    // TEMP-HIDDEN: astrology/donations
+    // ['icon' => 'bi-heart', 'name' => 'Donations', 'route' => 'donation.index', 'active' => 'donation.*', 'hint' => 'Give on special occasions', 'tone' => 'rose'],
 ];
 
 // Pages with full-width sections set header_container so the logo lines up with their content.
@@ -200,9 +202,11 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     $mobileCards = [
                         ['name' => 'Poojas', 'hint' => 'Book sacred rituals online', 'route' => 'pooja.index', 'active' => 'pooja.*', 'img' => 'images/menu/poojas-temple.webp', 'tint' => 'rose'],
                         ['name' => 'Priests', 'hint' => 'Verified pandits near you', 'route' => 'priest.index', 'active' => 'priest.*', 'img' => 'images/menu/priests-havan.webp', 'tint' => 'peach'],
-                        ['name' => 'Astrology', 'hint' => 'Consult expert astrologers', 'route' => 'astrology.index', 'active' => 'astrology.*', 'img' => 'images/menu/astrology-zodiac.webp', 'tint' => 'lilac'],
+                        // TEMP-HIDDEN: astrology/donations
+                        // ['name' => 'Astrology', 'hint' => 'Consult expert astrologers', 'route' => 'astrology.index', 'active' => 'astrology.*', 'img' => 'images/menu/astrology-zodiac.webp', 'tint' => 'lilac'],
                         ['name' => 'Store', 'hint' => 'Pooja samagri, Idols & more', 'route' => 'store.index', 'active' => 'store.*', 'img' => 'images/menu/store-gift-bag.webp', 'tint' => 'cream'],
-                        ['name' => 'Donations', 'hint' => 'Support temples & divine causes', 'route' => 'donation.index', 'active' => 'donation.*', 'img' => 'images/menu/donations-hand.webp', 'tint' => 'blush'],
+                        // TEMP-HIDDEN: astrology/donations
+                        // ['name' => 'Donations', 'hint' => 'Support temples & divine causes', 'route' => 'donation.index', 'active' => 'donation.*', 'img' => 'images/menu/donations-hand.webp', 'tint' => 'blush'],
                         ['name' => 'My Orders', 'hint' => 'Track bookings & orders', 'route' => 'dashboard.orders', 'active' => 'dashboard.orders*', 'img' => 'images/menu/orders-calendar.webp', 'tint' => 'sand'],
                     ];
                 @endphp

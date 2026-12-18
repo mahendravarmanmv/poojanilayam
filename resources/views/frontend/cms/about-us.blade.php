@@ -10,8 +10,12 @@
 @php
     $abUrl = route('about');
     $abSupport = \App\Support\SupportContact::details();
-    $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests, Astrology & Pooja Store';
-    $abDescription = 'Pooja Go helps devotees book poojas, find verified priests, consult astrology, buy pooja samagri and make donations online, with clear prices and real support.';
+    // TEMP-HIDDEN: astrology/donations : original line kept below
+    // $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests, Astrology & Pooja Store';
+    $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests & Pooja Store';
+    // TEMP-HIDDEN: astrology/donations : original line kept below
+    // $abDescription = 'Pooja Go helps devotees book poojas, find verified priests, consult astrology, buy pooja samagri and make donations online, with clear prices and real support.';
+    $abDescription = 'Pooja Go helps devotees book poojas, find verified priests and buy pooja samagri online, with clear prices and real support.';
 
     // What we offer: one card per service, with the same art and tint as the header menu.
     $abServices = [
@@ -33,15 +37,16 @@
             'size' => [300, 261],
             'tint' => 'peach',
         ],
-        [
-            'title' => 'Astrology',
-            'text' => 'Read your daily horoscope and ask for guidance on kundli, match-making, numerology, palm reading and vastu.',
-            'route' => 'astrology.index',
-            'cta' => 'Visit astrology',
-            'img' => 'images/menu/astrology-zodiac.webp',
-            'size' => [299, 300],
-            'tint' => 'lilac',
-        ],
+        // TEMP-HIDDEN: astrology/donations
+        // [
+        //     'title' => 'Astrology',
+        //     'text' => 'Read your daily horoscope and ask for guidance on kundli, match-making, numerology, palm reading and vastu.',
+        //     'route' => 'astrology.index',
+        //     'cta' => 'Visit astrology',
+        //     'img' => 'images/menu/astrology-zodiac.webp',
+        //     'size' => [299, 300],
+        //     'tint' => 'lilac',
+        // ],
         [
             'title' => 'Pooja store',
             'text' => 'Order pooja samagri, idols and essentials for your rituals and festivals at home, with online payment or cash on delivery.',
@@ -51,20 +56,23 @@
             'size' => [295, 300],
             'tint' => 'cream',
         ],
-        [
-            'title' => 'Donations',
-            'text' => 'Offer a donation for a birthday, an anniversary, in someone\'s memory or for annadanam, and get a receipt in your account.',
-            'route' => 'donation.index',
-            'cta' => 'Make a donation',
-            'img' => 'images/menu/donations-hand.webp',
-            'size' => [300, 209],
-            'tint' => 'blush',
-        ],
+        // TEMP-HIDDEN: astrology/donations
+        // [
+        //     'title' => 'Donations',
+        //     'text' => 'Offer a donation for a birthday, an anniversary, in someone\'s memory or for annadanam, and get a receipt in your account.',
+        //     'route' => 'donation.index',
+        //     'cta' => 'Make a donation',
+        //     'img' => 'images/menu/donations-hand.webp',
+        //     'size' => [300, 209],
+        //     'tint' => 'blush',
+        // ],
     ];
 
     // How it works: four plain steps that hold for every service.
     $abSteps = [
-        ['bi-search-heart', 'Choose', 'Pick a pooja, a priest, an astrology service, a store item or a donation.'],
+        // TEMP-HIDDEN: astrology/donations : original line kept below
+        // ['bi-search-heart', 'Choose', 'Pick a pooja, a priest, an astrology service, a store item or a donation.'],
+        ['bi-search-heart', 'Choose', 'Pick a pooja, a priest or a store item.'],
         ['bi-calendar2-check', 'Plan', 'Select the date, time, package or quantity, and add your family details for the sankalpam.'],
         ['bi-shield-lock', 'Pay securely', 'Pay online through a secure payment gateway. Store orders can also be paid on delivery.'],
         ['bi-bell', 'Stay updated', 'Find every booking, order and donation in your account, with help a message away.'],
@@ -102,7 +110,9 @@
                 'logo' => asset('images/favicon.png'),
                 'description' => $abDescription,
                 'areaServed' => 'IN',
-                'knowsAbout' => ['Pooja booking', 'Hindu priests', 'Astrology', 'Pooja samagri', 'Donations'],
+                // TEMP-HIDDEN: astrology/donations : original line kept below
+                // 'knowsAbout' => ['Pooja booking', 'Hindu priests', 'Astrology', 'Pooja samagri', 'Donations'],
+                'knowsAbout' => ['Pooja booking', 'Hindu priests', 'Pooja samagri'],
                 'contactPoint' => [
                     '@type' => 'ContactPoint',
                     'contactType' => 'customer support',
@@ -264,7 +274,8 @@
             <div class="text-center mx-auto mb-4 mb-md-5 ab-intro">
                 <span class="pg-kicker">What we offer</span>
                 <h2 id="ab-offer-title" class="pg-title font-serif mb-2">Everything for your pooja, in one place</h2>
-                <p class="pd-muted mb-0">Five services, one account, and the same care behind each of them.</p>
+                {{-- TEMP-HIDDEN: astrology/donations : was "Five services, one account, and the same care behind each of them." --}}
+                <p class="pd-muted mb-0">Three services, one account, and the same care behind each of them.</p>
             </div>
             <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 g-lg-4 justify-content-center">
                 @foreach ($abServices as $abService)

@@ -70,7 +70,9 @@
                         <a href="{{ $donation->receipt->file_url }}" class="btn ac-btn-outline rounded-pill px-4" target="_blank" rel="noopener"><i class="bi bi-download me-1" aria-hidden="true"></i>Download PDF</a>
                     @endif
                 @endif
+                {{-- TEMP-HIDDEN: astrology/donations
                 <a href="{{ route('donation.index') }}" class="btn ac-btn-outline rounded-pill px-4"><i class="bi bi-gift me-1" aria-hidden="true"></i>Offer again</a>
+                --}}
                 <a href="{{ route('support.contact') }}" class="btn ac-btn-outline rounded-pill px-4"><i class="bi bi-headset me-1" aria-hidden="true"></i>Need help?</a>
             </div>
         </div>

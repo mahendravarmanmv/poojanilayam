@@ -30,7 +30,8 @@ class SearchController extends Controller
             'Digital Pooja',
             'Temples',
             'Priests',
-            'Astrology',
+            // TEMP-HIDDEN: astrology/donations
+            // 'Astrology',
             'Products',
             'Blogs',
         ];
@@ -167,6 +168,7 @@ class SearchController extends Controller
                 ))
         );
 
+        /* TEMP-HIDDEN: astrology/donations : astrology services left out of search results
         $results = $results->merge(
             AstrologyService::query()
                 ->where('active', true)
@@ -190,6 +192,7 @@ class SearchController extends Controller
                     $keyword
                 ))
         );
+        */
 
         $results = $results->merge(
             Product::query()

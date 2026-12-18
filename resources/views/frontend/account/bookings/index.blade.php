@@ -86,7 +86,8 @@
                                 <a href="{{ $booking['pay_url'] }}" class="btn ac-btn btn-sm rounded-pill px-3"><i class="bi bi-lock me-1" aria-hidden="true"></i>Complete payment</a>
                             @endif
                             <a href="{{ $booking['url'] }}" class="btn ac-btn-outline btn-sm rounded-pill px-3">{{ $booking['paid'] ? 'Details & receipt' : 'View details' }}</a>
-                            @if (in_array($booking['bucket'], ['past', 'cancelled'], true))
+                            {{-- TEMP-HIDDEN: astrology/donations : guard added so a missing again_url hides the button --}}
+                            @if ($booking['again_url'] && in_array($booking['bucket'], ['past', 'cancelled'], true))
                                 <a href="{{ $booking['again_url'] }}" class="btn ac-btn-outline btn-sm rounded-pill px-3"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Book again</a>
                             @endif
                         </div>
