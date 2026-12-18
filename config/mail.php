@@ -115,4 +115,41 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Pooja Go transactional emails (App\Support\SafeMail)
+    |--------------------------------------------------------------------------
+    |
+    | support_address: the Pooja Go support inbox. Shown in email footers and on
+    | the website when the admin has not set a "contact" email.
+    |
+    | customer_reply_to: where customers' replies to our emails go (emails are still sent
+    | from the "from" address above). Empty uses the support address.
+    |
+    | admin_address: where new booking / order / enquiry alerts go. Empty falls
+    | back to BOOKING_ALERT_EMAIL, then to the support address.
+    |
+    | delivery: when the email is handed to the mail server.
+    |   "defer" (default) - after the page has been sent to the browser, so a slow
+    |                       mail server never slows a page down;
+    |   "sync"            - straight away, inside the request;
+    |   "queue"           - through the queue (needs a running `queue:work`).
+    |
+    */
+
+    'support_address' => env('MAIL_SUPPORT_ADDRESS', 'info@poojago.com'),
+
+    // Not named "reply_to": Laravel would add that one to every email, team alerts included.
+    'customer_reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS'),
+        'name' => env('MAIL_REPLY_TO_NAME', 'Pooja Go Support'),
+    ],
+
+    'admin_address' => env('MAIL_ADMIN_ADDRESS'),
+
+    'delivery' => env('MAIL_DELIVERY', 'defer'),
+
+    // Optional: shown as an "Open admin panel" button in admin alerts.
+    'admin_panel_url' => env('MAIL_ADMIN_PANEL_URL'),
+
 ];

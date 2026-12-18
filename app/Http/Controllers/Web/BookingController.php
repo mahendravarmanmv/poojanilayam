@@ -635,11 +635,16 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
 	}
 	
 	private function confirmCashfreePayment(int $paymentId, array $cashfreeOrder,array $successfulPayment,string $gatewayPaymentId): string {
-    return \Illuminate\Support\Facades\DB::transaction(function () use (
+    // Set only by the one request that moves the payment to "paid", so the browser return and
+    // Cashfree's webhook (and any retries or refreshes) send the confirmation email once.
+    $justPaidBookingId = null;
+
+    $result = \Illuminate\Support\Facades\DB::transaction(function () use (
         $paymentId,
         $cashfreeOrder,
         $successfulPayment,
-        $gatewayPaymentId
+        $gatewayPaymentId,
+        &$justPaidBookingId
     ) {
         $payment = BookingPayment::query()
             ->lockForUpdate()
@@ -697,6 +702,8 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
             'paid_at' => now(),
         ]);
 
+        $justPaidBookingId = $booking->id;
+
         if (!$capacityAvailable) {
             // Payment received, but the slot cannot be confirmed.
             $booking->update([
@@ -748,5 +755,14 @@ if (($cashfreeOrder['order_status'] ?? '') === 'PAID') {
 
         return 'confirmed';
     });
+
+    if ($justPaidBookingId) {
+        $booking = \App\Models\Booking::query()->find($justPaidBookingId);
+        if ($booking) {
+            \App\Services\Email\TransactionalEmails::poojaBookingConfirmed($booking, $result === 'resolution_required');
+        }
+    }
+
+    return $result;
 	}
 }

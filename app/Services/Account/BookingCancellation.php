@@ -14,6 +14,8 @@ use App\Models\Notification;
 use App\Models\PriestBooking;
 use App\Models\User;
 use App\Notifications\BookingCancelledAlert;
+use App\Services\Email\TransactionalEmails;
+use App\Support\SafeMail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -304,7 +306,7 @@ class BookingCancellation
             || $booking->created_at?->gt(now()->subMinutes(30));
     }
 
-    /** Tell the customer (account notification) and the admin team (email), never failing the cancellation. */
+    /** Tell the customer (account notification + email) and the admin team (email), never failing the cancellation. */
     private function notify(User $user, string $type, object $booking, CustomerBookingCancellation $record): void
     {
         $label = ['pooja' => 'Pooja', 'priest' => 'Priest', 'astrology' => 'Astrology'][$type] ?? 'Booking';
@@ -332,15 +334,21 @@ class BookingCancellation
             Log::warning('Could not store the cancellation notification.', ['cancellation' => $record->id, 'error' => $e->getMessage()]);
         }
 
-        $email = config('booking.admin_alert_email');
+        $service = match ($type) {
+            'pooja' => $booking->pooja?->name,
+            'priest' => $booking->service_name,
+            default => null,
+        };
+        TransactionalEmails::bookingCancelled($user, $record, $label, $service);
+
+        // Admin team: MAIL_ADMIN_ADDRESS, else BOOKING_ALERT_EMAIL, else the "from" address.
+        $email = SafeMail::adminAddress();
         if (! $email) {
             return;
         }
 
-        try {
-            NotificationFacade::route('mail', $email)->notify(new BookingCancelledAlert($record, $label, $user));
-        } catch (\Throwable $e) {
-            Log::warning('Could not email the admin team about a cancellation.', ['cancellation' => $record->id, 'error' => $e->getMessage()]);
-        }
+        SafeMail::notify(NotificationFacade::route('mail', $email), new BookingCancelledAlert($record, $label, $user), [
+            'cancellation' => $record->id,
+        ]);
     }
 }

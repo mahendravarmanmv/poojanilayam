@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\PaymentStatusHistory;
 use App\Models\User;
 use App\Services\CashfreePaymentService;
+use App\Services\Email\TransactionalEmails;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -60,8 +61,11 @@ class StoreOrderService
             throw ValidationException::withMessages(['payment_method' => 'Online payment is not available right now.']);
         }
 
+        // True only when this call created the order (not for a double submit returning the existing one).
+        $created = false;
+
         try {
-            return DB::transaction(function () use ($user, $checkoutToken, $addressId, $method, $notes) {
+            $order = DB::transaction(function () use ($user, $checkoutToken, $addressId, $method, $notes, &$created) {
                 $snapshot = CartCheckoutSnapshot::query()
                     ->where('checkout_token', $checkoutToken)
                     ->where('customer_profile_id', $user->customerProfile?->id)
@@ -218,6 +222,7 @@ class StoreOrderService
 
                 $cart->update(['status' => 'converted']);
                 $snapshot->update(['status' => 'completed', 'completed_at' => now()]);
+                $created = true;
 
                 return $order;
             });
@@ -230,6 +235,13 @@ class StoreOrderService
             }
             throw $exception;
         }
+
+        // Cash on Delivery orders are confirmed now; online orders when the payment is verified (markPaid).
+        if ($created && $order->payment_method === self::METHOD_COD) {
+            TransactionalEmails::storeOrderConfirmed($order);
+        }
+
+        return $order;
     }
 
     /**
@@ -353,7 +365,9 @@ class StoreOrderService
     /** Idempotent: a second success callback for the same payment does nothing. */
     public function markPaid(Payment $payment, string $gatewayPaymentId, array $details = []): void
     {
-        DB::transaction(function () use ($payment, $gatewayPaymentId, $details) {
+        $paidOrderId = null;
+
+        DB::transaction(function () use ($payment, $gatewayPaymentId, $details, &$paidOrderId) {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             $order = Order::query()->lockForUpdate()->findOrFail($payment->payable_id);
 
@@ -391,7 +405,13 @@ class StoreOrderService
             ]);
 
             $this->orderHistory($order, $fromStatus, $order->status, null, 'gateway', 'Online payment received.');
+            $paidOrderId = $order->id;
         });
+
+        // Only the call that moved the payment to "paid" emails, so repeated callbacks send nothing.
+        if ($paidOrderId && ($paidOrder = Order::query()->find($paidOrderId))) {
+            TransactionalEmails::storeOrderConfirmed($paidOrder);
+        }
     }
 
     /** A failed attempt keeps the order open (and stock held) until payment_due_at, so the customer can retry. */

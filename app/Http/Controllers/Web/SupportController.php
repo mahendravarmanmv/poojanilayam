@@ -11,7 +11,8 @@ use App\Models\SupportCategory;
 use App\Models\SupportPriority;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
-use App\Models\SystemSetting;
+use App\Services\Email\TransactionalEmails;
+use App\Support\SupportContact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,10 +22,8 @@ use Illuminate\View\View;
 
 class SupportController extends Controller
 {
-    /** Shown when the admin has not set a support phone / email in the "contact" settings. */
-    private const SUPPORT_PHONE = '83175422553';
-
-    private const SUPPORT_EMAIL = 'poojago.info@gmail.com';
+    /** Shown when the admin has not set a support phone in the "contact" settings (email: App\Support\SupportContact). */
+    public const SUPPORT_PHONE = '8317542553';
 
     public function index(): View
     {
@@ -114,13 +113,25 @@ class SupportController extends Controller
 
         $reason = $this->contactReasons()[$validated['reason']];
 
+        $name = trim($validated['first_name'] . ' ' . $validated['last_name']);
+
         ContactEnquiry::create([
-            'name' => trim($validated['first_name'] . ' ' . $validated['last_name']),
+            'name' => $name,
             'email' => $validated['email'],
             'mobile' => $validated['mobile'],
             'subject' => $validated['subject'],
             'message' => "Enquiry Type: {$reason}\n\n" . $validated['message'],
             'status' => 'new',
+        ]);
+
+        // Thank-you email to the sender and an alert to the team (failures are logged, never shown).
+        TransactionalEmails::contactEnquiry([
+            'name' => $name,
+            'email' => $validated['email'],
+            'mobile' => $validated['mobile'],
+            'reason' => $reason,
+            'subject' => $validated['subject'],
+            'message' => $validated['message'],
         ]);
 
         return redirect()
@@ -223,6 +234,14 @@ class SupportController extends Controller
             'remarks' => 'Support ticket created by customer.',
             'changed_at' => now(),
         ]);
+
+        TransactionalEmails::supportTicket(
+            $ticket,
+            $user,
+            SupportCategory::query()->whereKey($validated['issue_type'])->value('name'),
+            $validated['email'],
+            $validated['mobile'],
+        );
 
         return redirect()
             ->route('support.tickets')
@@ -425,17 +444,13 @@ class SupportController extends Controller
 
     private function contactInfo(): array
     {
-        $settings = SystemSetting::query()
-            ->where('group', 'contact')
-            ->where('is_public', true)
-            ->where('is_active', true)
-            ->pluck('value', 'key');
+        $settings = SupportContact::withEmail();
 
-        // Phone and email fall back to the Pooja Go support line and inbox, so the Contact page
-        // never says "not configured"; hours and address show only when the admin has set them.
+        // Phone and email fall back to the Pooja Go support line and inbox (MAIL_SUPPORT_ADDRESS), so the
+        // Contact page never says "not configured"; hours and address show only when the admin has set them.
         return [
             'phone' => $settings['phone'] ?? self::SUPPORT_PHONE,
-            'email' => $settings['email'] ?? self::SUPPORT_EMAIL,
+            'email' => $settings['email'],
             'hours' => $settings['hours'] ?? null,
             'address' => $settings['address'] ?? null,
         ];

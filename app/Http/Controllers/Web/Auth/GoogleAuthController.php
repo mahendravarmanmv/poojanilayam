@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserAuthentication;
 use App\Services\Auth\CustomerRegistrar;
+use App\Services\Email\TransactionalEmails;
 use App\Support\GoogleSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,9 @@ class GoogleAuthController extends Controller
 
     private const FROM_SESSION_KEY = 'auth_google_from';
 
+    /** Set when this sign-in created a brand new account (for the welcome email). */
+    private bool $createdAccount = false;
+
     public function __construct(private readonly CustomerRegistrar $registrar)
     {
     }
@@ -57,6 +61,8 @@ class GoogleAuthController extends Controller
 
     public function callback(Request $request): RedirectResponse
     {
+        $this->createdAccount = false; // the controller instance can be reused between requests
+
         $from = $request->session()->pull(self::FROM_SESSION_KEY, 'login') === 'register' ? 'register' : 'login';
 
         if (!GoogleSignIn::enabled()) {
@@ -111,6 +117,10 @@ class GoogleAuthController extends Controller
             'auth_pending_purpose',
             'auth_pending_channel',
         ]);
+
+        if ($this->createdAccount) {
+            TransactionalEmails::welcome($user);
+        }
 
         return redirect()->intended(route('dashboard.index'))->with('success', $notice);
     }
@@ -179,6 +189,7 @@ class GoogleAuthController extends Controller
             $user->forceFill(['email_verified_at' => now()])->save();
 
             $this->link($user, $googleId);
+            $this->createdAccount = true;
 
             return [$user, 'Welcome to Pooja Go, ' . $user->name . '! Your account is ready.'];
         });

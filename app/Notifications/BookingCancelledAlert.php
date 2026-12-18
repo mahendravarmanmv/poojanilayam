@@ -46,6 +46,25 @@ class BookingCancelledAlert extends Notification
             $mail->line('Please issue the refund from the Cashfree dashboard, then mark it processed in the admin panel.');
         }
 
-        return $mail->salutation("Regards,\nPooja Go website");
+        $mail->salutation("Regards,\nPooja Go website");
+
+        // Same content, shown on the Pooja Go email layout.
+        $intro = $this->customer->name . ' cancelled ' . strtolower($this->typeLabel) . ' booking ' . $c->booking_reference . ' from their account.';
+
+        return $mail->view('emails.admin.alert', [
+            'heading' => $refund > 0 ? 'Refund due on a cancelled booking' : 'A booking was cancelled',
+            'intro' => $intro,
+            'preheader' => $intro,
+            'details' => [
+                'Booking' => $this->typeLabel . ' · ' . $c->booking_reference,
+                'Customer' => $this->customer->name . ' (' . ($this->customer->email ?: $this->customer->mobile) . ')',
+                'Service was due' => ($c->service_starts_at ? $c->service_starts_at->timezone('Asia/Kolkata')->format('j M Y, g:i A') . ' IST' : 'not set') . ' (' . number_format((float) $c->hours_before, 1) . ' hours ahead)',
+                'Paid' => '₹' . number_format((float) $c->paid_amount, 2),
+                'Refund due' => '₹' . number_format($refund, 2) . ' (' . $c->refund_percent . '%)',
+                'Reason given' => $c->reason,
+            ],
+            'note' => $refund > 0 ? 'Please issue the refund from the Cashfree dashboard, then mark it processed in the admin panel.' : null,
+            'adminUrl' => config('mail.admin_panel_url') ?: null,
+        ]);
     }
 }

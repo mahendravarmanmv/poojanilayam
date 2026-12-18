@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Services\Email\TransactionalEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +47,8 @@ class CustomerSecurityController extends Controller
         $user->forceFill([
             'password' => Hash::make($validated['new_password']),
         ])->save();
+
+        TransactionalEmails::passwordChanged($user, 'account');
 
         return redirect()
             ->route('dashboard.change-password')

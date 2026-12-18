@@ -9,6 +9,7 @@
 
 @php
     $abUrl = route('about');
+    $abSupport = \App\Support\SupportContact::details();
     $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests, Astrology & Pooja Store';
     $abDescription = 'Pooja Go helps devotees book poojas, find verified priests, consult astrology, buy pooja samagri and make donations online, with clear prices and real support.';
 
@@ -106,6 +107,8 @@
                     '@type' => 'ContactPoint',
                     'contactType' => 'customer support',
                     'url' => route('support.contact'),
+                    'email' => $abSupport['email'],
+                    'telephone' => $abSupport['phone'],
                     'areaServed' => 'IN',
                     'availableLanguage' => ['English'],
                 ],

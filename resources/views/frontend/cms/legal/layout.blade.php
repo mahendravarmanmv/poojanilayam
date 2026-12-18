@@ -13,20 +13,8 @@
     $legalUpdated = \Illuminate\Support\Carbon::parse($legalConfig['last_updated']);
     $legalUrl = route($legal['route']);
 
-    $legalContact = \Illuminate\Support\Facades\Cache::remember('legal.contact', 600, function () {
-        try {
-            return \App\Models\SystemSetting::query()
-                ->where('group', 'contact')
-                ->where('is_public', true)
-                ->where('is_active', true)
-                ->pluck('value', 'key')
-                ->only(['phone', 'email', 'hours', 'address'])
-                ->filter()
-                ->all();
-        } catch (\Throwable $e) {
-            return [];
-        }
-    });
+    // Admin "contact" settings (cached); the email falls back to the support inbox.
+    $legalContact = \App\Support\SupportContact::withEmail();
 
     $legalPolicies = [
         'terms' => ['Terms & Conditions', 'bi-file-earmark-text', 'The rules for using Pooja Go, booking services and buying from the store.'],

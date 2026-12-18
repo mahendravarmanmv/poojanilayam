@@ -11,6 +11,7 @@ use App\Models\PujariService;
 use App\Models\PujariAvailability;
 use App\Models\Tax;
 use App\Services\CashfreePaymentService;
+use App\Services\Email\TransactionalEmails;
 use App\Services\Priests\PriestSlotService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -614,10 +615,15 @@ class PriestBookingController extends Controller
         array $order,
         array $successfulPayment
     ): void {
+        // Set only by the request that actually marks the booking paid: one email per booking,
+        // however many times the return page or the webhook is hit.
+        $justPaidBookingId = null;
+
         DB::transaction(function () use (
             $payment,
             $order,
-            $successfulPayment
+            $successfulPayment,
+            &$justPaidBookingId
         ) {
             // Use the same lock order as store(): priest first, then booking.
             // This serializes payment confirmation against new slot reservations.
@@ -699,7 +705,13 @@ class PriestBookingController extends Controller
                     : 'confirmed',
                 'payment_expires_at' => null,
             ]);
+
+            $justPaidBookingId = $booking->id;
         });
+
+        if ($justPaidBookingId && ($paidBooking = PriestBooking::query()->find($justPaidBookingId))) {
+            TransactionalEmails::priestBookingConfirmed($paidBooking);
+        }
     }
 
     /**

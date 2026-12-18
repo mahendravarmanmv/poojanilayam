@@ -22,10 +22,10 @@ class LegalDetails
         'grievance_officer' => [
             'name' => '[Grievance Officer Name]',
             'designation' => '[Designation]',
-            'email' => '[grievance@your-domain]',
+            'email' => SupportContact::DEFAULT_SUPPORT_ADDRESS,
             'phone' => '[Grievance Officer Phone]',
         ],
-        'privacy_email' => '[privacy@your-domain]',
+        'privacy_email' => SupportContact::DEFAULT_SUPPORT_ADDRESS,
     ];
 
     /** @return array<string, mixed> */

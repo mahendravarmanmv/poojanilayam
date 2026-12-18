@@ -1,20 +1,7 @@
 @php
-    // Contact details come from the admin's "contact" settings (the same ones the Contact page uses).
-    // Cached for 10 minutes so the footer doesn't add a query to every page; unset values are simply hidden.
-    $pgFooterContact = \Illuminate\Support\Facades\Cache::remember('footer.contact', 600, function () {
-        try {
-            return \App\Models\SystemSetting::query()
-                ->where('group', 'contact')
-                ->where('is_public', true)
-                ->where('is_active', true)
-                ->pluck('value', 'key')
-                ->only(['phone', 'email', 'hours'])
-                ->filter()
-                ->all();
-        } catch (\Throwable $e) {
-            return [];
-        }
-    });
+    // Contact details come from the admin's "contact" settings (the same ones the Contact page uses),
+    // cached for 10 minutes. The email falls back to the support inbox; unset phone / hours are simply hidden.
+    $pgFooterContact = \Illuminate\Support\Arr::only(\App\Support\SupportContact::withEmail(), ['phone', 'email', 'hours']);
 
     $pgFooterColumns = [
         'Services' => [

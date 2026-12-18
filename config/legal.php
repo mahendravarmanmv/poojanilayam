@@ -30,10 +30,10 @@ return [
     'grievance_officer' => [
         'name' => env('LEGAL_GRIEVANCE_NAME', '[Grievance Officer Name]'),
         'designation' => env('LEGAL_GRIEVANCE_DESIGNATION', '[Designation]'),
-        'email' => env('LEGAL_GRIEVANCE_EMAIL', '[grievance@your-domain]'),
+        'email' => env('LEGAL_GRIEVANCE_EMAIL', env('MAIL_SUPPORT_ADDRESS', 'info@poojago.com')),
         'phone' => env('LEGAL_GRIEVANCE_PHONE', '[Grievance Officer Phone]'),
     ],
 
     // Email for privacy and data requests (access, correction, erasure).
-    'privacy_email' => env('LEGAL_PRIVACY_EMAIL', '[privacy@your-domain]'),
+    'privacy_email' => env('LEGAL_PRIVACY_EMAIL', env('MAIL_SUPPORT_ADDRESS', 'info@poojago.com')),
 ];

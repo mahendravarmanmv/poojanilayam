@@ -8,13 +8,14 @@ use App\Models\User;
 use App\Notifications\EmailOneTimeCode;
 use App\Notifications\PasswordResetLink;
 use App\Services\Auth\CustomerRegistrar;
+use App\Services\Email\TransactionalEmails;
+use App\Support\SafeMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -237,6 +238,9 @@ public function login(Request $request): RedirectResponse
 
         $user = $verification->user_id ? User::find($verification->user_id) : null;
         if ($user) {
+            // First ever verification of a new account: send the welcome email once.
+            $isNewAccount = $data['purpose'] === 'registration' && !$user->email_verified_at && !$user->mobile_verified_at;
+
             if ($verification->channel === 'mobile') {
                 $user->forceFill(['mobile_verified_at' => now()])->save();
             } elseif ($verification->channel === 'email') {
@@ -251,6 +255,10 @@ public function login(Request $request): RedirectResponse
                 'auth_pending_purpose',
                 'auth_pending_channel',
             ]);
+
+            if ($isNewAccount) {
+                TransactionalEmails::welcome($user);
+            }
 
             return redirect()->intended(route('dashboard.index'))
                 ->with('success', 'OTP verified successfully.');
@@ -286,14 +294,10 @@ public function forgotPassword(Request $request): RedirectResponse
             ]
         );
 
-        try {
-            $user->notify(new PasswordResetLink(
-                route('auth.reset-password', ['token' => $token, 'email' => $user->email])
-            ));
-        } catch (\Throwable $e) {
-            // Mail trouble must not reveal whether the email exists or break the page.
-            Log::error('Password reset email could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
-        }
+        // Mail trouble must not reveal whether the email exists or break the page (SafeMail logs it).
+        SafeMail::notify($user, new PasswordResetLink(
+            route('auth.reset-password', ['token' => $token, 'email' => $user->email])
+        ), ['user_id' => $user->id]);
 
         if (config('app.dev_password_reset_token', false) && app()->environment(['local', 'testing'])) {
             $devResetToken = $token;
@@ -351,6 +355,8 @@ public function forgotPassword(Request $request): RedirectResponse
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         });
 
+        TransactionalEmails::passwordChanged($user, 'reset');
+
         return redirect()->route('auth.login')->with('success', 'Password reset successful. You can now login.');
     }
 
@@ -373,10 +379,6 @@ public function forgotPassword(Request $request): RedirectResponse
      */
     private function sendEmailOtp(User $user, string $otp): void
     {
-        try {
-            $user->notify(new EmailOneTimeCode($otp));
-        } catch (\Throwable $e) {
-            Log::error('Email OTP could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
-        }
+        SafeMail::notify($user, new EmailOneTimeCode($otp), ['user_id' => $user->id]);
     }
 }
