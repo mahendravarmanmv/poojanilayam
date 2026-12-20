@@ -5,7 +5,7 @@
 
 @section(
     'meta_description',
-    'Read your daily horoscope based on Vedic astrology for all 12 rashis: love, career, finance, health and family, and consult expert astrologers with Pooja Go.'
+    'Read your daily horoscope based on Vedic astrology for all 12 rashis: love, career, finance and health, and consult expert astrologers with Pooja Go.'
 )
 
 @section('content')
@@ -224,6 +224,9 @@
                     </div>
                 @endforeach
             </div>
+            <p class="as-muted small text-center mb-0 mt-4">
+                <i class="bi bi-info-circle me-1"></i>Horoscopes are traditional Vedic guidance for reflection, not a prediction or professional advice.
+            </p>
         @endif
     </div>
 </section>
@@ -235,8 +238,9 @@
 
 <section class="pb-5">
     <div class="{{ $edge }}">
-        <div class="row row-cols-2 row-cols-md-5 g-3 pg-reveal">
-            @foreach (\App\Models\DailyHoroscope::AREAS as $area => [$label, $icon])
+        {{-- Family is left out: the daily readings cover these four areas. --}}
+        <div class="row row-cols-2 row-cols-md-4 g-3 pg-reveal">
+            @foreach (\Illuminate\Support\Arr::except(\App\Models\DailyHoroscope::AREAS, ['family']) as $area => [$label, $icon])
                 <div class="col">
                     <div class="as-area text-center rounded-4 p-3 h-100">
                         <span class="as-area-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-2"><i class="bi {{ $icon }}"></i></span>

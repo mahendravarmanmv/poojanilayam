@@ -51,4 +51,14 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // AstroLogics daily horoscopes for the Astrology page (https://developers.astrologics.in).
+    // A nightly job saves them into daily_horoscopes; nothing is fetched while a visitor waits.
+    // Switched off until the key is set. Use a secret (server-side) key, never a publishable one.
+    'astrologics' => [
+        'key' => env('ASTROLOGICS_API_KEY'),
+        'base_url' => env('ASTROLOGICS_BASE_URL', 'https://api.astrologics.in'),
+        'lang' => env('ASTROLOGICS_LANG', 'en'),
+        'days' => (int) env('ASTROLOGICS_DAYS_AHEAD', 7),
+    ],
+
 ];

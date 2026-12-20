@@ -7,7 +7,7 @@
     'meta_description',
     $horoscope?->summary
         ? $sign->english_name . ' horoscope for ' . $selected->format('d F Y') . ': ' . $horoscope->summary
-        : 'Daily ' . $sign->english_name . ' (' . $sign->name . ') horoscope based on Vedic astrology: love, career, finance, health and family.'
+        : 'Daily ' . $sign->english_name . ' (' . $sign->name . ') horoscope based on Vedic astrology: love, career, finance and health.'
 )
 
 @section('content')
@@ -147,6 +147,10 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        <p class="as-muted small mb-0 mt-4">
+                            <i class="bi bi-info-circle me-1"></i>Horoscopes are traditional Vedic guidance for reflection, not a prediction or professional advice.
+                        </p>
                     </article>
                 </div>
 

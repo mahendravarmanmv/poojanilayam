@@ -19,3 +19,25 @@ Artisan::command('store:expire-unpaid-orders', function (\App\Services\Store\Sto
     ->name('store:expire-unpaid-orders')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// Astrology: save AstroLogics daily horoscopes for today and the next days into daily_horoscopes.
+// Only missing readings are added; anything written in the admin panel is left as it is.
+Artisan::command('astrology:import-horoscopes {--days= : How many days from today (1 to 14)}', function (\App\Services\Astrology\AstrologicsHoroscopeImporter $importer) {
+    if (! $importer::configured()) {
+        $this->warn('ASTROLOGICS_API_KEY is not set, so nothing was imported.');
+
+        return;
+    }
+
+    $days = $this->option('days');
+    $added = $importer->importUpcoming($days !== null ? (int) $days : null);
+    $this->info("Added {$added} horoscope reading(s).");
+})->purpose('Import daily horoscopes from the AstroLogics API');
+
+// Just after midnight, with a morning retry in case the API was down. A complete date costs no call.
+foreach (['00:10', '06:10'] as $time) {
+    \Illuminate\Support\Facades\Schedule::call(fn (\App\Services\Astrology\AstrologicsHoroscopeImporter $importer) => $importer->importUpcoming())
+        ->name('astrology:import-horoscopes ' . $time)
+        ->dailyAt($time)
+        ->withoutOverlapping();
+}
