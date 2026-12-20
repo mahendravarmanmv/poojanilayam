@@ -241,7 +241,8 @@ Route::prefix('priests')
 |--------------------------------------------------------------------------
 */
 
-/* TEMP-HIDDEN: astrology/donations : public astrology pages switched off. Remove this comment wrapper to restore.
+// Astrology pages are live by URL only: menus, footer, home page, sitemap and search
+// keep their links commented out (TEMP-HIDDEN) until Astrology is announced.
 Route::prefix('astrology')
     ->name('astrology.')
     ->group(function () {
@@ -270,7 +271,6 @@ Route::prefix('astrology')
         Route::view('/booking', 'frontend.astrology.booking')
             ->name('booking');
     });
-*/
 
 
 /*
