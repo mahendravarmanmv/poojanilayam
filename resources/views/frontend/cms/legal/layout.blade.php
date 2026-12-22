@@ -10,7 +10,7 @@
 
 @php
     $legalConfig = \App\Support\LegalDetails::all();
-    $legalUpdated = \Illuminate\Support\Carbon::parse($legalConfig['last_updated']);
+    $legalUpdated = \Illuminate\Support\Carbon::parse($legal['updated'] ?? $legalConfig['last_updated']);
     $legalUrl = route($legal['route']);
 
     // Admin "contact" settings (cached); the email falls back to the support inbox.

@@ -5,6 +5,7 @@
 
     $legal = [
         'route' => 'privacy',
+        'updated' => '2026-12-22', // Google Analytics added
         'title' => 'Privacy Policy',
         'seo_title' => 'Privacy Policy | Pooja Go – How We Protect Your Data',
         'description' => 'How Pooja Go collects, uses, shares and protects your personal data, and your rights under India\'s Digital Personal Data Protection Act, 2023.',
@@ -62,7 +63,7 @@
     <ul>
         <li><strong>Transaction records:</strong> booking, order and donation history, amounts, payment status and transaction references from our payment partner.</li>
         <li><strong>Technical data:</strong> IP address, browser and device type, pages visited, date and time of access, and security logs.</li>
-        <li><strong>Cookies:</strong> small files that keep you signed in and protect your session (see <a href="#cookies">Cookies</a>).</li>
+        <li><strong>Cookies:</strong> small files that keep you signed in, protect your session and, if visitor statistics are on, count visits (see <a href="#cookies">Cookies</a>).</li>
     </ul>
     <div class="lg-note rounded-3 p-3 d-flex gap-2">
         <i class="bi bi-heart" aria-hidden="true"></i>
@@ -107,6 +108,7 @@
                 <tr><td>Courier and delivery partners</td><td>Name, phone and delivery address</td><td>To deliver orders and prasadam</td></tr>
                 <tr><td>PayU</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
                 <tr><td>Email, SMS and messaging providers</td><td>Name, email or phone number and message</td><td>To send OTPs, confirmations and updates</td></tr>
+                <tr><td>Google (Google Analytics)</td><td>Pages visited, approximate location (city), device and browser type, and how you reached us; never your name, contact details or booking details</td><td>To count visitors and improve the website</td></tr>
                 <tr><td>Hosting and IT service providers</td><td>Data stored on our systems</td><td>To run and secure the Platform</td></tr>
             </tbody>
         </table>
@@ -125,7 +127,12 @@
         <li><strong>Security (XSRF) cookie</strong> to protect forms against cross-site request forgery; and</li>
         <li><strong>"Remember me" cookie</strong>, only if you choose to stay signed in.</li>
     </ul>
-    <p>We do not currently use advertising or third-party tracking cookies. If we add analytics or similar tools in future, we will update this policy and ask for your consent where required. You can block or delete cookies in your browser settings, but signing in and checkout will not work without essential cookies.</p>
+    <p>We also use <strong>Google Analytics</strong> to count visitors and see which pages are useful. It sets cookies whose names start with <code>_ga</code>, which last up to 2 years and give your browser a random number. We do not send Google your name, contact details, or order and booking numbers, and its advertising features are switched off. Google may process this data outside India; see <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses this data</a>.</p>
+    <div class="lg-note rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><strong>Visitor statistics:</strong> <span data-analytics-state aria-live="polite">you can switch them off for this browser at any time.</span></span>
+        <button type="button" class="btn pg-btn-outline btn-sm rounded-pill px-3" data-analytics-toggle>Turn visitor statistics off</button>
+    </div>
+    <p>We do not use advertising cookies. You can block or delete cookies in your browser settings, but signing in and checkout will not work without essential cookies.</p>
 </x-legal.section>
 
 <x-legal.section id="retention" :sections="$s">

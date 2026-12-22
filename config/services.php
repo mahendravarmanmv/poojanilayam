@@ -61,4 +61,10 @@ return [
         'days' => (int) env('ASTROLOGICS_DAYS_AHEAD', 7),
     ],
 
+    // Google Analytics 4 visitor statistics. The tag is only added when the Measurement ID (G-XXXXXXXXXX) is set.
+    // Leave it empty on local computers so test visits are not counted.
+    'google_analytics' => [
+        'measurement_id' => env('GA4_MEASUREMENT_ID'),
+    ],
+
 ];

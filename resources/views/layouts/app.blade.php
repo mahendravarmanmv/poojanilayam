@@ -28,6 +28,10 @@
         @yield('title', 'Pooja Go')
     </title>
 
+    @if ($analyticsId = \App\Support\WebsiteAnalytics::measurementId())
+    <meta name="pg-analytics" content="{{ $analyticsId }}" data-path="{{ \App\Support\WebsiteAnalytics::pagePath(request()) }}">
+    @endif
+
     @stack('head')
 
     @vite([
