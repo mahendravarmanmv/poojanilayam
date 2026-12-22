@@ -44,6 +44,7 @@ class AstrologyController extends Controller
             'signs' => $signs,
             'horoscopes' => $horoscopes,
             'publishedDays' => $publishedDays,
+            'today' => AstrologyPageContent::today(),
         ]);
     }
 
@@ -77,6 +78,7 @@ class AstrologyController extends Controller
             'selected' => $selected,
             'horoscope' => $horoscope,
             'areas' => DailyHoroscope::AREAS,
+            'today' => AstrologyPageContent::today(),
         ]);
     }
 
@@ -89,14 +91,18 @@ class AstrologyController extends Controller
             }
 
             try {
-                return Carbon::createFromFormat('!Y-m-d', $value);
+                $date = Carbon::createFromFormat('!Y-m-d', $value);
             } catch (\Throwable) {
                 return null;
             }
+
+            // Reject dates that do not exist (2026-02-30 would otherwise roll over to 2 March)
+            return $date->format('Y-m-d') === $value ? $date : null;
         };
 
-        $selected = $parse($request->query('date')) ?? today();
-        $from = $parse($request->query('from')) ?? today();
+        $today = AstrologyPageContent::today();
+        $selected = $parse($request->query('date')) ?? $today;
+        $from = $parse($request->query('from')) ?? $today->copy();
 
         // Keep the selected day visible inside the strip
         if ($selected->lt($from) || $selected->gt($from->copy()->addDays(6))) {

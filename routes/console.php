@@ -34,10 +34,11 @@ Artisan::command('astrology:import-horoscopes {--days= : How many days from toda
     $this->info("Added {$added} horoscope reading(s).");
 })->purpose('Import daily horoscopes from the AstroLogics API');
 
-// Just after midnight, with a morning retry in case the API was down. A complete date costs no call.
+// Just after midnight India time, with a morning retry in case the API was down. A complete date costs no call.
 foreach (['00:10', '06:10'] as $time) {
     \Illuminate\Support\Facades\Schedule::call(fn (\App\Services\Astrology\AstrologicsHoroscopeImporter $importer) => $importer->importUpcoming())
         ->name('astrology:import-horoscopes ' . $time)
         ->dailyAt($time)
+        ->timezone(\App\Services\Astrology\AstrologyPageContent::TIMEZONE)
         ->withoutOverlapping();
 }

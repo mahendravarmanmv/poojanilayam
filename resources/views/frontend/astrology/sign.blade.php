@@ -17,8 +17,8 @@
     $signLink = fn ($slug, $date) => route('astrology.horoscope', ['sign' => $slug, 'date' => $date->toDateString()]);
     $prevDay = $selected->copy()->subDay();
     $nextDay = $selected->copy()->addDay();
-    $canGoPrev = $prevDay->gte(today());
-    $dayLabel = $selected->isToday() ? 'Today' : ($selected->isTomorrow() ? 'Tomorrow' : $selected->format('l'));
+    $canGoPrev = $prevDay->gte($today);
+    $dayLabel = $selected->isSameDay($today) ? 'Today' : ($selected->isSameDay($today->copy()->addDay()) ? 'Tomorrow' : $selected->format('l'));
     $filledAreas = $horoscope ? collect($areas)->filter(fn ($meta, $field) => filled($horoscope->{$field})) : collect();
     $lucky = $horoscope ? array_filter([
         ['bi-123', 'Lucky number', $horoscope->lucky_number],
@@ -115,8 +115,8 @@
                 <h2 class="font-serif fw-normal pg-title fs-3 mb-2">{{ $sign->english_name }} reading coming soon</h2>
                 <p class="as-muted as-narrow mx-auto mb-4">{{ $content->get('empty_message') }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
-                    @unless ($selected->isToday())
-                        <a href="{{ $signLink($sign->slug, today()) }}" class="btn pg-btn-maroon rounded-pill px-4">See today's {{ $sign->english_name }} reading <i class="bi bi-arrow-right ms-1"></i></a>
+                    @unless ($selected->isSameDay($today))
+                        <a href="{{ $signLink($sign->slug, $today) }}" class="btn pg-btn-maroon rounded-pill px-4">See today's {{ $sign->english_name }} reading <i class="bi bi-arrow-right ms-1"></i></a>
                     @endunless
                     <a href="{{ route('astrology.index') }}#todays-horoscope" class="btn pg-btn-outline rounded-pill px-4">All signs</a>
                 </div>

@@ -3,6 +3,7 @@
 namespace App\Services\Astrology;
 
 use App\Models\SystemSetting;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Schema;
 class AstrologyPageContent
 {
     public const GROUP = 'astrology';
+
+    /** Horoscope days follow the Indian calendar day, whatever the server's timezone is. */
+    public const TIMEZONE = 'Asia/Kolkata';
 
     public const DEFAULTS = [
         'astrology.hero_eyebrow' => 'Indian Horoscope',
@@ -29,6 +33,15 @@ class AstrologyPageContent
     ];
 
     private ?array $values = null;
+
+    /**
+     * Today's date in India, as a midnight date in the app timezone, so it compares
+     * cleanly with the ?date= values parsed from the URL.
+     */
+    public static function today(): Carbon
+    {
+        return Carbon::createFromFormat('!Y-m-d', now(self::TIMEZONE)->toDateString());
+    }
 
     /** Value for a short key such as "hero_title". */
     public function get(string $key): string

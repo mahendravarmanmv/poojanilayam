@@ -49,7 +49,7 @@ class AstrologicsHoroscopeImporter
 
         $added = 0;
         for ($i = 0; $i < $days; $i++) {
-            $added += $this->importDate(today()->addDays($i));
+            $added += $this->importDate(AstrologyPageContent::today()->addDays($i));
         }
 
         return $added;

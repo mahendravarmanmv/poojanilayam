@@ -17,19 +17,20 @@
     /*
     | Date strip: ?date=YYYY-MM-DD is the selected day, ?from=YYYY-MM-DD the first day shown.
     */
-    $prevFrom = $from->copy()->subDays(7)->max(today());
+    $prevFrom = $from->copy()->subDays(7)->max($today);
     $nextFrom = $from->copy()->addDays(7);
-    $canGoPrev = $from->gt(today());
+    $canGoPrev = $from->gt($today);
 
     $dateLink = fn ($date, $start) => request()->fullUrlWithQuery([
         'date' => $date->toDateString(),
         'from' => $start->toDateString(),
     ]) . '#select-date';
 
-    $isToday = $selected->isToday();
+    $tomorrow = $today->copy()->addDay();
+    $isToday = $selected->isSameDay($today);
     $sectionTitle = $isToday
         ? $content->get('section_title')
-        : 'Horoscope for ' . ($selected->isTomorrow() ? 'Tomorrow' : $selected->format('d F'));
+        : 'Horoscope for ' . ($selected->isSameDay($tomorrow) ? 'Tomorrow' : $selected->format('d F'));
 
     $heroImage = asset(ltrim($content->get('hero_image') ?: 'images/astrology-hero.webp', '/'));
     $hasAny = $horoscopes->isNotEmpty();
@@ -120,7 +121,7 @@
 
                     <form method="GET" action="{{ request()->url() }}#select-date" class="dropdown-menu dropdown-menu-end as-pick-menu p-3">
                         <label for="pickDate" class="form-label small fw-semibold mb-1">Choose a date</label>
-                        <input type="date" id="pickDate" name="date" value="{{ $selected->toDateString() }}" min="{{ today()->toDateString() }}" class="form-control form-control-sm mb-2" required>
+                        <input type="date" id="pickDate" name="date" value="{{ $selected->toDateString() }}" min="{{ $today->toDateString() }}" class="form-control form-control-sm mb-2" required>
                         <button type="submit" class="btn pg-btn-maroon btn-sm rounded-pill w-100">View Horoscope</button>
                     </form>
                 </div>
@@ -128,7 +129,7 @@
 
             {{-- 7-day strip --}}
             <div class="d-flex align-items-center gap-2 gap-md-3">
-                <a href="{{ $canGoPrev ? $dateLink($selected, $prevFrom) : '#select-date' }}"
+                <a href="{{ $canGoPrev ? $dateLink($prevFrom, $prevFrom) : '#select-date' }}"
                    class="as-nav-btn rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 {{ $canGoPrev ? '' : 'disabled' }}"
                    aria-label="Previous days" @if (! $canGoPrev) aria-disabled="true" tabindex="-1" @endif>
                     <i class="bi bi-chevron-left"></i>
@@ -138,7 +139,7 @@
                     @foreach ($days as $day)
                         @php
                             $isSel = $day->isSameDay($selected);
-                            $label = $day->isToday() ? 'Today' : ($day->isTomorrow() ? 'Tomorrow' : $day->format('D'));
+                            $label = $day->isSameDay($today) ? 'Today' : ($day->isSameDay($tomorrow) ? 'Tomorrow' : $day->format('D'));
                             $hasData = in_array($day->toDateString(), $publishedDays, true);
                         @endphp
                         <a href="{{ $dateLink($day, $from) }}"
@@ -152,7 +153,7 @@
                     @endforeach
                 </div>
 
-                <a href="{{ $dateLink($selected, $nextFrom) }}" class="as-nav-btn rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-label="Next days">
+                <a href="{{ $dateLink($nextFrom, $nextFrom) }}" class="as-nav-btn rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-label="Next days">
                     <i class="bi bi-chevron-right"></i>
                 </a>
             </div>
