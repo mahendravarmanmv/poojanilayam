@@ -38,14 +38,17 @@ class PriestSlotService
 
     /**
      * Time ranges already taken, keyed by date: ['2026-12-14' => [['09:00:00', '12:00:00'], ...]].
+     * $exceptBookingId leaves out the visitor's own unpaid hold, so they can pick that time again.
      */
-    public function bookedRanges(PujariProfile $priest, ?int $days = null): array
+    public function bookedRanges(PujariProfile $priest, ?int $days = null, ?int $exceptBookingId = null): array
     {
         $from = self::today();
         $to = $from->copy()->addDays(($days ?? self::DAYS_AHEAD) - 1);
 
         return PriestBooking::query()
             ->where('pujari_profile_id', $priest->id)
+            ->when($exceptBookingId, fn ($query) => $query->where(fn ($other) => $other
+                ->whereKeyNot($exceptBookingId)->orWhere('booking_status', '!=', 'pending_payment')))
             ->whereBetween('booking_date', [$from->toDateString(), $to->toDateString()])
             ->where(fn ($query) => $query
                 ->whereIn('booking_status', self::HOLDING_STATUSES)

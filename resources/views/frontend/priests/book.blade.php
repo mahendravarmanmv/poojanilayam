@@ -593,7 +593,10 @@
                     Object.keys(errors).forEach(function (name) { fieldError(name, errors[name][0]); });
                     var slotError = errors.start_time || errors.availability_id || errors.booking_date;
                     if (slotError) {
-                        // The slot was just taken or has passed: refresh the times so they choose again.
+                        // The slot was just taken or has passed: take it off the list so they choose again.
+                        var gone = field('start').value.slice(0, 5);
+                        if (currentSlots[selectedDate]) currentSlots[selectedDate] = currentSlots[selectedDate].filter(function (s) { return s[1] !== gone; });
+                        useService(selectedDate);
                         throw new Error(slotError[0]);
                     }
                     throw new Error((Object.values(errors)[0] || [])[0] || result.body.message || 'Unable to create your booking. Please try again.');

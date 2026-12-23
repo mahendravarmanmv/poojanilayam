@@ -168,6 +168,7 @@ it('hides a booked time from the slots offered on the booking page', function ()
 
     $payload = priestBookingPayload($priest, $service);
     $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)->assertOk();
+    $this->flushSession(); // another visitor
 
     $html = $this->get(route('priest.book', ['slug' => $priest->slug]))->assertOk()->getContent();
     preg_match('#"' . $payload['booking_date'] . '":(\[\[.*?\]\])#', $html, $match);
@@ -221,8 +222,55 @@ it('frees the time again when PayU reports the payment failed', function () {
 
     fakePayu('failure', 3100);
     $this->get(route('priest.booking.payment.return', ['order_id' => $orderId]))
-        ->assertRedirect(route('priest.book', ['slug' => $priest->fresh()->public_slug]));
+        // The same service and date open again.
+        ->assertRedirect(route('priest.book', ['slug' => $priest->fresh()->public_slug, 'service' => $service->id, 'date' => $payload['booking_date']]));
 
     $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
     expect($booking->booking_status)->toBe('payment_failed')->and($booking->payment_status)->toBe('failed');
 });
+
+it('lets the devotee who left the payment page book the same time again', function () {
+    [$priest, $service] = bookablePriest();
+    fakePriestPayu();
+    fakePayu('not found');
+    $url = route('priest.booking.store', ['slug' => $priest->slug]);
+    $payload = priestBookingPayload($priest, $service);
+    $starts = function () use ($priest, $payload) {
+        preg_match('#"' . $payload['booking_date'] . '":(\[\[.*?\]\])#', $this->get(route('priest.book', ['slug' => $priest->slug]))->getContent(), $match);
+
+        return collect(json_decode($match[1], true))->pluck(1);
+    };
+
+    $this->postJson($url, $payload)->assertOk();
+    $first = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
+    expect($starts())->toContain('07:30');
+
+    $this->postJson($url, $payload)->assertOk();
+    expect($first->fresh()->payment_expires_at->lte(now()))->toBeTrue()
+        ->and(PriestBooking::query()->where('email', $payload['email'])->where('payment_expires_at', '>', now())->count())->toBe(1);
+
+    // Anyone else still finds the time taken.
+    $this->flushSession();
+    expect($starts())->not->toContain('07:30');
+    $this->postJson($url, priestBookingPayload($priest, $service))->assertStatus(422)->assertJsonValidationErrors('start_time');
+});
+
+it('keeps the first booking while its payment is still being processed or cannot be checked', function (string $state) {
+    [$priest, $service] = bookablePriest();
+    fakePriestPayu();
+    $url = route('priest.booking.store', ['slug' => $priest->slug]);
+    $payload = priestBookingPayload($priest, $service);
+    $this->postJson($url, $payload)->assertOk();
+
+    if ($state === 'unreachable') {
+        \Illuminate\Support\Facades\Http::fake(fn () => \Illuminate\Support\Facades\Http::response('down', 503));
+    } else {
+        fakePayu($state, 3100);
+    }
+
+    $this->postJson($url, $payload)->assertStatus(422)->assertJsonValidationErrors('start_time')
+        ->assertJsonFragment(['Your earlier payment for this time is still being processed, so please do not pay again. Check your email or try again in 15 minutes.']);
+
+    $bookings = PriestBooking::query()->where('email', $payload['email'])->get();
+    expect($bookings)->toHaveCount(1)->and($bookings[0]->payment_expires_at->isFuture())->toBeTrue();
+})->with(['pending', 'success', 'unreachable']);

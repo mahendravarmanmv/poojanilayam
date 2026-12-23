@@ -288,7 +288,7 @@ class PriestController extends Controller
 
         // One booked-range lookup, then free slots per service length, kept compact for the page:
         // { serviceId: { "2026-12-15": [[availabilityId, "06:00", "07:30"], ...] } }
-        $booked = $slotService->bookedRanges($priest);
+        $booked = $slotService->bookedRanges($priest, null, (int) $request->session()->get(PriestBookingController::HOLD_SESSION_KEY) ?: null);
         $serviceSlots = $services->mapWithKeys(fn ($service) => [
             $service['id'] => $slotService->slots($priest, $service['duration'], $booked)
                 ->groupBy('date_value')

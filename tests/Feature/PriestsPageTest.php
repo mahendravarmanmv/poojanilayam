@@ -330,3 +330,54 @@ it('hides the location filter and ignores a location in the address', function (
         ->assertSee('id="specialization"', false)
         ->assertSee('id="language"', false);
 });
+
+function priestReviewer(): User
+{
+    $user = User::query()->forceCreate([
+        'name' => 'Review Devotee', 'email' => 'rev-' . Str::lower(Str::random(8)) . '@example.test',
+        'password' => bcrypt('Secret#12345'), 'status' => 'active',
+    ]);
+    $user->forceFill(['email_verified_at' => now()])->save();
+    \App\Models\CustomerProfile::create(['user_id' => $user->id, 'customer_number' => 'CUST-RV-' . $user->id, 'profile_status' => 'complete', 'is_booking_eligible' => true]);
+
+    return $user;
+}
+
+it('brings a visitor who logs in to review back to the reviews of that priest', function () {
+    $priest = testPriest('Zr' . Str::lower(Str::random(6)));
+    $write = route('priest.reviews.write', ['slug' => $priest->slug]);
+
+    $this->get(route('priest.show', ['slug' => $priest->slug]))->assertOk()->assertSee('href="' . $write . '"', false);
+    $this->get($write)->assertRedirect(route('login'));
+    expect(session('url.intended'))->toBe($write);
+
+    $this->actingAs(priestReviewer())->get($write)
+        ->assertRedirect(route('priest.show', ['slug' => $priest->slug]) . '#reviews');
+});
+
+it('takes a priest review, marks a real booking as verified and shows a missing rating at the form', function () {
+    $priest = testPriest('Zs' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    $url = route('priest.reviews.store', ['slug' => $priest->slug]);
+    $serviceId = DB::table('pujari_services')->insertGetId(['pujari_profile_id' => $priest->id, 'service_name' => 'Homam', 'price' => 1100, 'duration_minutes' => 60, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+    // Booked while signed in, with another email typed on the form.
+    \App\Models\PriestBooking::query()->forceCreate([
+        'booking_number' => 'PRB-T-' . Str::upper(Str::random(8)), 'pujari_profile_id' => $priest->id, 'pujari_service_id' => $serviceId,
+        'pujari_availability_id' => DB::table('pujari_availabilities')->where('pujari_profile_id', $priest->id)->value('id'),
+        'booking_date' => now()->addDays(3)->toDateString(), 'start_time' => '07:00:00', 'end_time' => '08:00:00', 'duration_minutes' => 60,
+        'first_name' => 'Review', 'last_name' => 'Devotee', 'email' => 'other@example.test', 'mobile' => '9876543210',
+        'address' => '1 Test Street', 'city' => 'Hyderabad', 'state' => 'Telangana', 'pincode' => '500001',
+        'service_name' => 'Homam', 'service_amount' => 1100, 'tax_details' => [], 'tax_amount' => 0, 'total_amount' => 1100,
+        'booking_status' => 'confirmed', 'payment_status' => 'paid', 'user_id' => $user->id,
+    ]);
+
+    $this->actingAs($user)->post($url, ['review_text' => 'No stars'])
+        ->assertRedirect(route('priest.show', ['slug' => $priest->slug]) . '#reviews')
+        ->assertSessionHasErrors(['rating' => 'Please choose a rating from 1 to 5 stars.']);
+
+    $this->post($url, ['rating' => 4, 'title' => 'Good', 'review_text' => '<b>Very</b> helpful'])->assertSessionHas('review_success');
+    $review = \App\Models\Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $priest->id)->sole();
+    expect($review->status)->toBe('pending')->and($review->is_verified)->toBeTrue()->and($review->review_text)->toBe('Very helpful');
+    $this->get(route('priest.show', ['slug' => $priest->slug]))->assertDontSee('Very helpful');
+});

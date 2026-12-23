@@ -21,13 +21,17 @@ use Throwable;
 
 class PriestBookingController extends Controller
 {
+    /** Session key: the visitor's own booking that is waiting for payment. */
+    public const HOLD_SESSION_KEY = 'priest_booking_hold';
+
     /**
      * Store an independent priest booking and return the signed PayU payment form.
      */
     public function store(
         Request $request,
         string $slug,
-        PayuPaymentService $payu
+        PayuPaymentService $payu,
+        PriestBookingPayments $payments
     ) {
         $validated = $request->validate([
             'service_choice' => ['required', 'integer'],
@@ -117,6 +121,16 @@ class PriestBookingController extends Controller
             ]);
         }
 
+        // Back from PayU without paying and booking again: their first attempt must not block them.
+        $ownHold = PriestBooking::query()
+            ->whereKey((int) $request->session()->get(self::HOLD_SESSION_KEY))
+            ->where('pujari_profile_id', $priest->id)
+            ->where('booking_status', 'pending_payment')
+            ->where('payment_expires_at', '>', now())
+            ->first();
+
+        $ownPaymentRunning = $ownHold && ! $payments->releaseHold($ownHold);
+
         /*
          * Lock the priest row while checking availability and creating
          * the booking, preventing simultaneous requests from taking
@@ -130,7 +144,9 @@ class PriestBookingController extends Controller
             $start,
             $end,
             $duration,
-            $serviceAmount
+            $serviceAmount,
+            $ownHold,
+            $ownPaymentRunning
         ) {
             PujariProfile::query()
                 ->whereKey($priest->id)
@@ -231,11 +247,13 @@ class PriestBookingController extends Controller
                         });
                 })
                 ->lockForUpdate()
-                ->exists();
+                ->first(['id']);
 
             if ($overlappingBooking) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Sorry, this slot has just been booked. Please select another slot.',
+                    'start_time' => $ownPaymentRunning && $overlappingBooking->id === $ownHold->id
+                        ? 'Your earlier payment for this time is still being processed, so please do not pay again. Check your email or try again in 15 minutes.'
+                        : 'Sorry, this slot has just been booked. Please select another slot.',
                 ]);
             }
 
@@ -310,6 +328,8 @@ class PriestBookingController extends Controller
         if ($request->user() && PriestBooking::supportsUserLink()) {
             $booking->forceFill(['user_id' => $request->user()->id])->save();
         }
+
+        $request->session()->put(self::HOLD_SESSION_KEY, $booking->id);
 
         // One PayU transaction id per booking (PayU allows 25 characters).
         $gatewayOrderId = 'PRIEST_' . $booking->id . '_' . strtoupper(Str::random(8));
@@ -458,9 +478,13 @@ public function success(string $slug)
             session()->put('priest_booking_paid_number', $booking->booking_number);
         }
 
-        return redirect()->route($route, [
-            'slug' => $slug,
-        ])->with([
+        // Trying again: open the same service and date.
+        $again = $status === 'success' ? [] : [
+            'service' => $booking->pujari_service_id,
+            'date' => $booking->booking_date->toDateString(),
+        ];
+
+        return redirect()->route($route, ['slug' => $slug] + $again)->with([
             'priest_booking_payment_status' => $status,
             'priest_booking_number' => $booking->booking_number,
         ]);

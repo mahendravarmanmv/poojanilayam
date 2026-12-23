@@ -353,7 +353,7 @@
                                         <i class="bi bi-chat-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
                                         <h3 class="h6 fw-bold pd-ink mb-1">Had a ritual with {{ $firstName }}?</h3>
                                         <p class="small pd-muted mb-3">Log in to share your experience and help other devotees.</p>
-                                        <div><a href="{{ route('login') }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
+                                        <div><a href="{{ route('priest.reviews.write', ['slug' => $priest['slug']]) }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
                                     </div>
                                 @endauth
                             </div>

@@ -10,7 +10,9 @@ use App\Models\Pooja;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ReviewController extends Controller
 {
@@ -88,25 +90,29 @@ class ReviewController extends Controller
     /**
      * Review of a priest, from any signed-in customer, once per priest. It waits for
      * approval in admin > Reviews. "Verified booking" when the customer had a completed
-     * pooja with this priest, or a paid priest booking made with their email address.
+     * pooja with this priest, or a paid priest booking made
+     * while signed in or with their email address.
      */
     public function storePriest(Request $request, string $slug): RedirectResponse
     {
-        $validated = $request->validate([
+        $priest = $this->publicPriest($slug);
+        $reviewsUrl = $this->priestReviewsUrl($priest);
+        $backToReviews = redirect()->to($reviewsUrl);
+
+        $validator = Validator::make($request->all(), [
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'title' => ['nullable', 'string', 'max:150'],
             'review_text' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'rating.*' => 'Please choose a rating from 1 to 5 stars.',
         ]);
 
-        $priest = PujariProfile::findBySlugOrLegacy(
-            PujariProfile::query()
-                ->where('is_active', true)
-                ->where('profile_status', '!=', 'incomplete')
-                ->where('verification_status', 'approved'),
-            $slug
-        ) ?? abort(404);
+        // Back to the form itself, not the top of the page, so the message is seen.
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($reviewsUrl);
+        }
 
-        $backToReviews = redirect()->to(route('priest.show', ['slug' => $priest->public_slug]) . '#reviews');
+        $validated = $validator->validated();
 
         $user = $request->user();
         $customerProfile = $user->customerProfile;
@@ -132,10 +138,16 @@ class ReviewController extends Controller
             ->latest('id')
             ->first(['id']);
 
-        $priestBooked = filled($user->email) && PriestBooking::query()
+        $priestBooked = PriestBooking::query()
             ->where('pujari_profile_id', $priest->id)
-            ->where('email', $user->email)
             ->where('payment_status', 'paid')
+            ->where(function ($query) use ($user) {
+                $query->where('email', (string) $user->email);
+
+                if (PriestBooking::supportsUserLink()) {
+                    $query->orWhere('user_id', $user->id);
+                }
+            })
             ->exists();
 
         Review::create([
@@ -157,5 +169,27 @@ class ReviewController extends Controller
         ]);
 
         return $backToReviews->with('review_success', 'Thank you! Your review has been submitted and will appear once it is approved.');
+    }
+
+    /** Where "Log in to review" returns to: the review form of this priest. */
+    public function writePriest(string $slug): RedirectResponse
+    {
+        return redirect()->to($this->priestReviewsUrl($this->publicPriest($slug)));
+    }
+
+    private function publicPriest(string $slug): PujariProfile
+    {
+        return PujariProfile::findBySlugOrLegacy(
+            PujariProfile::query()
+                ->where('is_active', true)
+                ->where('profile_status', '!=', 'incomplete')
+                ->where('verification_status', 'approved'),
+            $slug
+        ) ?? abort(404);
+    }
+
+    private function priestReviewsUrl(PujariProfile $priest): string
+    {
+        return route('priest.show', ['slug' => $priest->public_slug]) . '#reviews';
     }
 }

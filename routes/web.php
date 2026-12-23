@@ -228,6 +228,11 @@ Route::prefix('priests')
         Route::get('/{slug}/poojas', [PriestController::class, 'poojas'])
             ->name('poojas');
 			
+		// "Log in to review": after signing in, back to the review form of this priest.
+		Route::get('/{slug}/reviews', [ReviewController::class, 'writePriest'])
+		->middleware('auth')
+		->name('reviews.write');
+
 		Route::post('/{slug}/reviews', [ReviewController::class, 'storePriest'])
 		->middleware('auth')
 		->name('reviews.store');

@@ -9,6 +9,7 @@ use App\Services\Email\TransactionalEmails;
 use App\Services\Payments\PayuPaymentService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 /**
  * Keeps a priest booking in step with what PayU reports for its payment. Used by the browser
@@ -45,6 +46,35 @@ class PriestBookingPayments
         }
 
         return (string) $payment->refresh()->payment_status;
+    }
+
+    /**
+     * Gives up the slot of a booking whose devotee left the payment page and is booking again.
+     * Only when PayU says no payment was made or it failed; a payment in progress keeps its slot.
+     */
+    public function releaseHold(PriestBooking $booking): bool
+    {
+        if ($booking->booking_status !== 'pending_payment') {
+            return false;
+        }
+
+        try {
+            foreach ($booking->payments()->where('gateway', 'payu')->pluck('gateway_order_id') as $orderId) {
+                if (! in_array($this->payu->verifyPayment((string) $orderId)['status'], ['not_found', 'failure'], true)) {
+                    return false;
+                }
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+
+        // Still unpaid at this moment: a webhook may have confirmed it meanwhile.
+        return (bool) PriestBooking::query()
+            ->whereKey($booking->id)
+            ->where('booking_status', 'pending_payment')
+            ->update(['payment_expires_at' => now(), 'updated_at' => now()]);
     }
 
     /** Confirm a booking only after PayU has confirmed the payment server to server. */
