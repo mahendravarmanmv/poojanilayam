@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Donation extends Model
 {
@@ -46,6 +47,20 @@ class Donation extends Model
         'cancelled_at' => 'datetime',
         'refunded_at' => 'datetime',
     ];
+
+    /** When it was paid (or started, if unpaid), in India time: used by the receipt page and the receipt email. */
+    public function receiptDate(): ?string
+    {
+        $at = $this->paid_at ?? $this->created_at;
+
+        return $at ? $at->copy()->timezone('Asia/Kolkata')->format('d M Y, h:i A') . ' IST' : null;
+    }
+
+    /** The PAN as the receipt page and emails show it, for example AB*****34F. */
+    public function maskedPan(): ?string
+    {
+        return $this->pan ? Str::mask($this->pan, '*', 2, 5) : null;
+    }
 
     public function customerProfile(): BelongsTo
     {

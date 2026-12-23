@@ -5,6 +5,7 @@ namespace App\Services\Donation;
 use App\Models\Donation;
 use App\Models\DonationPayment;
 use App\Models\DonationReceipt;
+use App\Services\Email\TransactionalEmails;
 use App\Services\Payments\PayuPaymentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -52,12 +53,12 @@ class DonationPaymentService
 
     private function markPaid(DonationPayment $payment, array $verified): void
     {
-        DB::transaction(function () use ($payment, $verified) {
+        $paidDonation = DB::transaction(function () use ($payment, $verified): ?Donation {
             $lockedPayment = DonationPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $donation = Donation::query()->whereKey($lockedPayment->donation_id)->lockForUpdate()->firstOrFail();
 
             if ($lockedPayment->payment_status === 'success') {
-                return;
+                return null;
             }
 
             $gatewayPaymentId = (string) $verified['mihpayid'];
@@ -82,7 +83,15 @@ class DonationPaymentService
             }
 
             $this->issueReceipt($donation, $gatewayPaymentId, $verified['mode']);
+
+            return $previous !== 'successful' ? $donation : null;
         });
+
+        // Only the request that made the donation paid gets it back, so the PayU return, the webhook
+        // and page refreshes send one email between them. Sent after the commit: no lock waits on mail.
+        if ($paidDonation) {
+            TransactionalEmails::donationReceived($paidDonation);
+        }
     }
 
     private function markFailed(DonationPayment $payment, array $response, string $remarks): void

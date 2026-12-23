@@ -3,6 +3,7 @@
 use App\Mail\AdminAlertMail;
 use App\Mail\BookingCancelledMail;
 use App\Mail\ContactEnquiryReceivedMail;
+use App\Mail\DonationReceiptMail;
 use App\Mail\PasswordChangedMail;
 use App\Mail\PoojaBookingConfirmedMail;
 use App\Mail\PriestBookingConfirmedMail;
@@ -14,6 +15,8 @@ use App\Models\BookingPayment;
 use App\Models\CartCheckoutSnapshot;
 use App\Models\ContactEnquiry;
 use App\Models\CustomerBookingCancellation;
+use App\Models\Donation;
+use App\Models\DonationReceipt;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Pooja;
@@ -441,6 +444,10 @@ function everyEmail(User $user): array
             $o->setRelation('items', collect([new \App\Models\OrderItem(['product_name' => 'Brass Diya', 'quantity' => 2, 'line_total' => 500])]));
             $o->setRelation('addresses', collect([new \App\Models\OrderAddress(['address_type' => 'shipping', 'name' => 'Sita', 'address_line_1' => '1 Main Road', 'city' => 'Vizag', 'state' => 'AP', 'postal_code' => '530001'])]));
         });
+    $donation = tap(new Donation(['donation_id' => 'DON-TEST-1', 'reference_id' => 'PND-TEST-1', 'amount' => 11, 'donor_name' => 'Lakshmi Devi',
+        'purpose' => 'Birthday', 'pan' => 'ABCDE1234F', 'donor_message' => 'For <b>Amma</b>', 'payment_reference' => '4039937155', 'paid_at' => now()]), function ($d) {
+            $d->setRelation('donationType', null)->setRelation('donationCampaign', null)->setRelation('receipt', new DonationReceipt(['receipt_number' => 'RCPT-TEST-1']));
+        });
     $alertRecord = new CustomerBookingCancellation(['booking_reference' => 'PRB-1', 'paid_amount' => 100, 'refund_amount' => 100, 'refund_percent' => 100, 'hours_before' => 80]);
 
     return [
@@ -455,6 +462,7 @@ function everyEmail(User $user): array
         'Store order COD' => new StoreOrderConfirmedMail($order('pending')),
         'Booking cancelled (refund)' => new BookingCancelledMail($cancellation, 'Priest', $user->name, 'Griha Pravesam'),
         'Booking cancelled (no refund)' => new BookingCancelledMail($noRefund, 'Pooja', $user->name, null),
+        'Donation receipt' => new DonationReceiptMail($donation),
         'Contact Us thank-you' => new ContactEnquiryReceivedMail(['name' => 'Asha Rao', 'reason' => 'General Enquiry', 'subject' => 'Hello <b>', 'message' => "Line 1\nLine 2"]),
         'Support ticket thank-you' => new SupportTicketReceivedMail($ticket, $user->name, 'Booking help'),
         'Team alert' => new AdminAlertMail('Alert', 'New thing', 'Something happened.', ['Key' => 'Value'], 'A note'),

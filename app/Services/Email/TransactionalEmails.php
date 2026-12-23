@@ -5,6 +5,7 @@ namespace App\Services\Email;
 use App\Mail\AdminAlertMail;
 use App\Mail\BookingCancelledMail;
 use App\Mail\ContactEnquiryReceivedMail;
+use App\Mail\DonationReceiptMail;
 use App\Mail\PasswordChangedMail;
 use App\Mail\PoojaBookingConfirmedMail;
 use App\Mail\PriestBookingConfirmedMail;
@@ -14,6 +15,7 @@ use App\Mail\TransactionalMail;
 use App\Mail\WelcomeMail;
 use App\Models\Booking;
 use App\Models\CustomerBookingCancellation;
+use App\Models\Donation;
 use App\Models\Order;
 use App\Models\PriestBooking;
 use App\Models\SupportTicket;
@@ -123,6 +125,32 @@ class TransactionalEmails
                     'Customer notes' => $order->customer_notes,
                 ],
                 note: $order->status === 'cancelled' ? 'This order had already been cancelled when the payment arrived. Review and refund if needed.' : null,
+            ), $context);
+        });
+    }
+
+    public static function donationReceived(Donation $donation): void
+    {
+        self::run('donationReceived', function () use ($donation) {
+            $donation->loadMissing(['donationType', 'donationCampaign', 'receipt', 'customerProfile.user']);
+            $context = ['donation' => $donation->donation_id];
+            $email = $donation->donor_email ?: $donation->customerProfile?->user?->email;
+
+            SafeMail::send($email, new DonationReceiptMail($donation), $context);
+
+            $details = DonationReceiptMail::details($donation);
+            unset($details['Donor']);
+
+            SafeMail::toAdmin(new AdminAlertMail(
+                subjectText: 'New donation: ' . $donation->donation_id . ' (' . TransactionalMail::money($donation->amount) . ')',
+                heading: 'New donation',
+                intro: 'A donation was paid on the website.',
+                rows: ['Amount' => TransactionalMail::money($donation->amount)] + $details + [
+                    'Donor' => self::who($donation->donor_name, $email, $donation->donor_mobile),
+                    'Anonymous' => $donation->is_anonymous ? 'Yes, do not publish the name' : null,
+                ],
+                replyToAddress: SafeMail::cleanAddress($email),
+                replyToName: $donation->donor_name,
             ), $context);
         });
     }

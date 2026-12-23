@@ -99,11 +99,11 @@
                             @endif
 
                             <dt>{{ $donation->paid_at ? 'Paid on' : 'Date' }}</dt>
-                            <dd>{{ ($donation->paid_at ?? $donation->created_at)?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} IST</dd>
+                            <dd>{{ $donation->receiptDate() }}</dd>
 
                             @if($donation->pan)
                                 <dt>PAN</dt>
-                                <dd>{{ \Illuminate\Support\Str::mask($donation->pan, '*', 2, 5) }}</dd>
+                                <dd>{{ $donation->maskedPan() }}</dd>
                             @endif
 
                             @if($donation->donor_message)
