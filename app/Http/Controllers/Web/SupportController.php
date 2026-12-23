@@ -294,7 +294,7 @@ class SupportController extends Controller
             'messages' => $ticketModel->messages->map(fn ($message) => [
                 'sender' => $message->sender_type === 'customer' ? 'You' : ($message->user?->name ?: 'Support Team'),
                 'type' => $message->sender_type === 'customer' ? 'customer' : 'support',
-                'date' => optional($message->sent_at)->format('d F Y, h:i A'),
+                'date' => $message->sent_at?->timezone('Asia/Kolkata')->format('d F Y, h:i A \I\S\T'),
                 'message' => $message->message,
             ]),
             'statusSteps' => $statusSteps,
@@ -381,7 +381,7 @@ class SupportController extends Controller
             'reference_id' => $booking?->reference_id ?: '',
             'service_name' => $booking?->templePooja?->pooja?->name ?: 'No completed service available',
             'service_type' => $booking?->service_mode ? ucwords(str_replace('_', ' ', $booking->service_mode)) : 'Pooja Service',
-            'date' => $booking ? optional($booking->completed_at ?: $booking->booking_date)->format('d F Y') : '',
+            'date' => $booking ? ($booking->completed_at ?: $booking->booking_date)?->timezone('Asia/Kolkata')->format('d F Y') : '',
             'priest' => null,
             'status' => $booking ? ucfirst($booking->status) : 'No completed booking',
         ];
@@ -507,8 +507,8 @@ class SupportController extends Controller
             'category' => $ticket->category?->name ?: 'General Support',
             'subject' => $ticket->subject,
             'reference_id' => $ticket->reference_id,
-            'created_at' => optional($ticket->created_at)->format('d F Y, h:i A'),
-            'updated_at' => optional($ticket->updated_at)->format('d F Y, h:i A'),
+            'created_at' => $ticket->created_at?->timezone('Asia/Kolkata')->format('d F Y, h:i A \I\S\T'),
+            'updated_at' => $ticket->updated_at?->timezone('Asia/Kolkata')->format('d F Y, h:i A \I\S\T'),
             'description' => $ticket->description,
             'assigned_to' => 'Pooja Go Support Team',
             'message_count' => $ticket->messages_count ?? 0,

@@ -99,7 +99,7 @@
                             @endif
 
                             <dt>{{ $donation->paid_at ? 'Paid on' : 'Date' }}</dt>
-                            <dd>{{ ($donation->paid_at ?? $donation->created_at)?->timezone(config('app.timezone'))->format('d M Y, h:i A') }}</dd>
+                            <dd>{{ ($donation->paid_at ?? $donation->created_at)?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} IST</dd>
 
                             @if($donation->pan)
                                 <dt>PAN</dt>

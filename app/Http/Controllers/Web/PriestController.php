@@ -200,8 +200,8 @@ class PriestController extends Controller
             return [
                 'name' => $name,
                 'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
-                'date' => $review->published_at?->format('d M Y'),
-                'date_iso' => $review->published_at?->toDateString(),
+                'date' => $review->published_at?->timezone('Asia/Kolkata')->format('d M Y'),
+                'date_iso' => $review->published_at?->timezone('Asia/Kolkata')->toDateString(),
                 'rating' => (int) $review->rating,
                 'title' => $review->title,
                 'text' => $review->review_text,
@@ -396,7 +396,7 @@ class PriestController extends Controller
             'experience_details' => trim((string) $priest->experience_details),
             'temple' => $temple?->name,
             'temple_slug' => $temple?->slug,
-            'member_since' => $priest->created_at?->format('Y'),
+            'member_since' => $priest->created_at?->timezone('Asia/Kolkata')->format('Y'),
         ]);
     }
 

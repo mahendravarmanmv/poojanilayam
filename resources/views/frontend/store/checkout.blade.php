@@ -180,7 +180,7 @@
                     </div>
                     @if ($selectedServiceable)
                         @php [$dMin, $dMax] = $serviceability['days']; @endphp
-                        <p class="small st-success mb-0 text-success"><i class="bi bi-truck me-1" aria-hidden="true"></i>Arrives by {{ now()->addWeekdays($dMax)->format('D, d M') }}</p>
+                        <p class="small st-success mb-0 text-success"><i class="bi bi-truck me-1" aria-hidden="true"></i>Arrives by {{ now('Asia/Kolkata')->addWeekdays($dMax)->format('D, d M') }}</p>
                     @endif
                     <div class="st-summary-total">
                         <span class="fw-semibold">Total</span>

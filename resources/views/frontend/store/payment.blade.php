@@ -25,7 +25,7 @@
                 ])
 
                 @if ($order->payment_due_at)
-                    <p class="small st-muted mt-3 mb-0">Your items are held until {{ $order->payment_due_at->timezone(config('app.timezone'))->format('h:i A') }}.</p>
+                    <p class="small st-muted mt-3 mb-0">Your items are held until {{ $order->payment_due_at->timezone('Asia/Kolkata')->format('h:i A') }} IST.</p>
                 @endif
 
                 <hr class="st-divider my-4">

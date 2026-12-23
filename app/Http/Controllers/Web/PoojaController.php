@@ -322,8 +322,8 @@ class PoojaController extends Controller
                 'rating' => (int) $review->rating,
                 'title' => $review->title,
                 'text' => $review->review_text,
-                'date' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->format('d M Y'),
-                'date_iso' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->toDateString(),
+                'date' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->timezone('Asia/Kolkata')->format('d M Y'),
+                'date_iso' => ($review->published_at ?? $review->submitted_at ?? $review->created_at)?->timezone('Asia/Kolkata')->toDateString(),
                 'verified' => (bool) $review->is_verified,
             ])
             ->all();

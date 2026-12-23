@@ -9,7 +9,7 @@
     $tiers = $pooja['tiers'] ?? [];
     $tier = $pooja['default_tier'] ?? null;
     $hasReviews = $pooja['reviews'] > 0;
-    $nextSlot = $pooja['next_slot_date'] ? \Carbon\Carbon::parse($pooja['next_slot_date']) : null;
+    $nextSlot = $pooja['next_slot_date'] ? \Carbon\Carbon::parse($pooja['next_slot_date'], 'Asia/Kolkata') : null;
     $nextSlotLabel = $nextSlot ? ($nextSlot->isToday() ? 'Today' : ($nextSlot->isTomorrow() ? 'Tomorrow' : $nextSlot->format('D, d M'))) : null;
     $bookUrl = route('pooja.book', array_filter([
         'slug' => $pooja['slug'],

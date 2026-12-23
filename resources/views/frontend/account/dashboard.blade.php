@@ -181,7 +181,7 @@
                         </span>
                         <span class="flex-grow-1 min-w-0">
                             <span class="d-block fw-semibold text-truncate">{{ $firstItem?->product_name ?? 'Order' }}{{ $order->items->count() > 1 ? ' + ' . ($order->items->count() - 1) . ' more' : '' }}</span>
-                            <span class="d-block ac-muted small">{{ $order->order_id }} · {{ ($order->placed_at ?? $order->created_at)?->format('j M Y') }}</span>
+                            <span class="d-block ac-muted small">{{ $order->order_id }} · {{ ($order->placed_at ?? $order->created_at)?->timezone('Asia/Kolkata')->format('j M Y') }}</span>
                         </span>
                         <span class="text-end flex-shrink-0">
                             <span class="d-block fw-semibold ac-num">₹{{ number_format((float) $order->total_amount, 2) }}</span>
@@ -211,7 +211,7 @@
                         <span class="ac-type-icon rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-gift" aria-hidden="true"></i></span>
                         <span class="flex-grow-1 min-w-0">
                             <span class="d-block fw-semibold text-truncate">{{ $donation->donationType?->name ?? $donation->purpose ?? 'Donation' }}</span>
-                            <span class="d-block ac-muted small">{{ ($donation->paid_at ?? $donation->created_at)?->format('j M Y') }}</span>
+                            <span class="d-block ac-muted small">{{ ($donation->paid_at ?? $donation->created_at)?->timezone('Asia/Kolkata')->format('j M Y') }}</span>
                         </span>
                         <span class="text-end flex-shrink-0">
                             <span class="d-block fw-semibold ac-num">₹{{ number_format((float) $donation->amount) }}</span>

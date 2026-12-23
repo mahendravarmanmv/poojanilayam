@@ -44,7 +44,7 @@
                 </div>
 
                 <div class="row g-3 text-center small mb-4">
-                    <div class="col-6 col-md-3"><div class="st-muted">Placed on</div><div class="fw-semibold">{{ optional($order->placed_at ?? $order->created_at)->format('d M Y') }}</div></div>
+                    <div class="col-6 col-md-3"><div class="st-muted">Placed on</div><div class="fw-semibold">{{ optional($order->placed_at ?? $order->created_at)->timezone('Asia/Kolkata')?->format('d M Y') }}</div></div>
                     <div class="col-6 col-md-3"><div class="st-muted">Payment</div><div class="fw-semibold">{{ $cod ? 'Cash on delivery' : 'Paid online' }}</div></div>
                     <div class="col-6 col-md-3"><div class="st-muted">Status</div><div class="fw-semibold">{{ $paid ? 'Paid' : 'Due on delivery' }}</div></div>
                     <div class="col-6 col-md-3"><div class="st-muted">Total</div><div class="fw-semibold">₹{{ number_format((float) $order->total_amount, 2) }}</div></div>

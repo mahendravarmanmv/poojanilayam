@@ -24,7 +24,7 @@
                 <div class="flex-grow-1">
                     <p class="ac-next-soft ac-kicker text-uppercase fw-semibold mb-1">With gratitude</p>
                     <p class="ac-next-title font-serif mb-1 ac-num">₹{{ number_format($totalGiven, 2) }}</p>
-                    <p class="ac-next-soft small mb-0">offered across {{ $paidCount }} {{ \Illuminate\Support\Str::plural('donation', $paidCount) }}{{ $firstGiven ? ' since ' . \Illuminate\Support\Carbon::parse($firstGiven)->format('F Y') : '' }}. Thank you for your seva.</p>
+                    <p class="ac-next-soft small mb-0">offered across {{ $paidCount }} {{ \Illuminate\Support\Str::plural('donation', $paidCount) }}{{ $firstGiven ? ' since ' . \Illuminate\Support\Carbon::parse($firstGiven)->timezone('Asia/Kolkata')->format('F Y') : '' }}. Thank you for your seva.</p>
                 </div>
             </div>
         </section>

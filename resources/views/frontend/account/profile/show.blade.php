@@ -27,7 +27,7 @@
                     @endif
                 </span>
                 <h2 class="font-serif ac-h2 mb-1">{{ $account->displayName() }}</h2>
-                <p class="ac-muted small mb-3">Devotee since {{ $user->created_at?->format('F Y') ?? '—' }}</p>
+                <p class="ac-muted small mb-3">Devotee since {{ $user->created_at?->timezone('Asia/Kolkata')->format('F Y') ?? '—' }}</p>
                 @if ($user->customerProfile?->customer_number)
                     <p class="small mb-3"><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">ID {{ $user->customerProfile->customer_number }}</span></p>
                 @endif

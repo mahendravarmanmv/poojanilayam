@@ -102,8 +102,8 @@ class StoreCatalogController extends Controller
                 'name' => self::reviewerName($review->customerProfile?->user?->name),
                 'rating' => (int) $review->rating,
                 'title' => $review->title,
-                'date' => optional($review->published_at)->format('d M Y'),
-                'date_iso' => optional($review->published_at)->toDateString(),
+                'date' => $review->published_at?->timezone('Asia/Kolkata')->format('d M Y'),
+                'date_iso' => $review->published_at?->timezone('Asia/Kolkata')->toDateString(),
                 'comment' => $review->review_text ?? '',
                 'verified' => (bool) $review->is_verified,
             ]);
@@ -169,7 +169,7 @@ class StoreCatalogController extends Controller
             'message' => $result['message'],
             'cod_available' => $result['serviceable'] && $result['cod_available'],
             'estimate' => $result['serviceable'] && $max > 0
-                ? 'Usually delivered by ' . now()->addWeekdays($max)->format('D, d M') . ($min > 0 && $min !== $max ? " ({$min}–{$max} business days)" : '')
+                ? 'Usually delivered by ' . now('Asia/Kolkata')->addWeekdays($max)->format('D, d M') . ($min > 0 && $min !== $max ? " ({$min}–{$max} business days)" : '')
                 : null,
         ], $result['serviceable'] ? 200 : 422);
     }

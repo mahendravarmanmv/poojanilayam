@@ -16,7 +16,7 @@
                     <p class="st-muted mb-0">
                         @if ($canRetry)
                             No money has been taken for this order. Your items are held
-                            @if ($order->payment_due_at) until {{ $order->payment_due_at->format('h:i A') }}@endif
+                            @if ($order->payment_due_at) until {{ $order->payment_due_at->timezone('Asia/Kolkata')->format('h:i A \I\S\T') }}@endif
                             , so you can try again.
                         @else
                             The payment window has passed and the items were released. If money left your account, it will be refunded automatically by your bank or PayU within 5–7 business days.
