@@ -17,7 +17,8 @@
 .pg-auth-body { max-width: 540px; }
 .pg-auth-body--compact { max-width: 600px; }
 .pg-auth-body--compact .pg-auth-title { font-size: 1.75rem; }
-.pg-auth-body--compact .input-group { min-height: 2.75rem; }
+.pg-auth-body--compact .input-group { min-height: 2.625rem; }
+.pg-auth-body--compact .btn-lg { min-height: 2.75rem; padding-block: .375rem; } /* same height as the devotee/priest buttons */
 
 /* ---------- Brand panel (lg+) ---------- */
 .pg-auth-aside { color: rgba(251, 241, 220, .86); }

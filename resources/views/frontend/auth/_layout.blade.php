@@ -71,7 +71,7 @@
                         <div class="col-lg-7 bg-white">
                             <div @class(['mx-auto pg-auth-body', 'pg-auth-body--compact p-3 px-sm-4' => $authCompact, 'px-3 py-4 p-sm-5' => ! $authCompact])>
                                 @if ($authCompact)
-                                <h1 class="font-serif fw-bold pg-auth-title text-center mb-2">@yield('auth_heading')</h1>
+                                <h1 class="font-serif fw-bold pg-auth-title text-center mb-3">@yield('auth_heading')</h1>
                                 @else
                                 <div class="text-center mb-4">
                                     <span class="pg-auth-medal rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true">

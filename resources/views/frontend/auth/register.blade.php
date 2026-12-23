@@ -10,7 +10,7 @@
 @section('auth_form')
     @include('frontend.auth._messages', ['fields' => ['name', 'email', 'mobile', 'password']])
     {{-- Who is registering? Priests have their own form. --}}
-    <nav class="row g-2 mb-2" aria-label="Register as">
+    <nav class="row g-2 mb-3" aria-label="Register as">
         <div class="col-6">
             <span class="pg-auth-choice is-active d-flex align-items-center justify-content-center gap-1 h-100 rounded-3 p-2 text-nowrap fw-semibold" aria-current="page">
                 <i class="bi bi-person-heart" aria-hidden="true"></i>I am a devotee
