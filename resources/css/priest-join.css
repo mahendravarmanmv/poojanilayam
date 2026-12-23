@@ -38,6 +38,11 @@
 .pj-card { border: 1px solid rgba(233, 196, 106, .5); box-shadow: 0 34px 60px -36px rgba(46, 7, 4, .9); }
 .pj-card .pp-portrait-wrap { max-width: 190px; padding-block: 3.25rem; }
 .pj-card .pp-site-om { font-size: 3.6rem; }
+/* The rising Om symbols stay beside the lotus, never behind the words */
+.pj-card .pp-oms { max-height: 310px; }
+.pj-card .pp-oms span:nth-child(n) { left: 4%; right: auto; font-size: 1.5rem; }
+.pj-card .pp-oms span:nth-child(even) { left: auto; right: 4%; }
+.pj-card .pp-oms span:nth-child(n + 5) { display: none; }
 
 /* What happens next: cards in kumkum red, saffron and tulsi green, with a garland, a turning lotus and a mandala */
 .pj-next {

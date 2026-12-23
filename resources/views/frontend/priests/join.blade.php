@@ -98,10 +98,8 @@
                         </div>
                     @else
                         <div class="text-center mb-4">
-                            <span class="pg-kicker">For priests, pandits and purohits</span>
-                            <h1 class="font-serif ct-h2 mb-2">Join as a Priest</h1>
-                            <p class="pd-muted col-md-10 mx-auto mb-2">Register free, set your own prices and let devotees find and book you online. It takes three short steps.</p>
-                            <p class="small pd-muted mb-0">Fields marked <span class="text-danger">*</span> are needed.</p>
+                            <h1 class="font-serif ct-h2 mb-1">Join as a Priest</h1>
+                            <p class="pd-muted mb-0">Register free in three short steps.</p>
                         </div>
 
                         <ol class="pj-steps list-unstyled row g-0 text-center small mb-4 mb-md-5 d-none" data-pj-steps>
@@ -237,6 +235,7 @@
                                 </div>
                             </fieldset>
 
+                            <p class="small pd-muted mt-4 mb-0"><span class="text-danger">*</span> Needed</p>
                             <div class="d-flex justify-content-between gap-2">
                                 <button type="button" class="btn pg-btn-outline btn-lg rounded-pill px-4 d-none" data-pj-back>
                                     <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back
