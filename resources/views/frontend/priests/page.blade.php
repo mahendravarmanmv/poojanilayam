@@ -111,15 +111,15 @@
 
                     <p class="pp-lead mb-4 mx-auto mx-md-0">{{ $lead }}</p>
 
-                    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-center justify-content-md-start gap-2 gap-sm-3">
+                    <div class="d-flex flex-column flex-sm-row flex-sm-wrap align-items-stretch align-items-sm-center justify-content-center justify-content-md-start gap-2 gap-sm-3">
                         @if ($hasServices)
-                            <a href="{{ $bookUrl }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 text-nowrap position-relative overflow-hidden" rel="nofollow">
+                            <a href="{{ $bookUrl }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 text-nowrap flex-shrink-0 position-relative overflow-hidden" rel="nofollow">
                                 <i class="bi bi-calendar2-check me-1" aria-hidden="true"></i> Book a Pooja
                             </a>
                         @else
                             <a href="{{ route('support.contact') }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">Ask to book</a>
                         @endif
-                        <a href="{{ $whatsappUrl }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4 text-nowrap" target="_blank" rel="noopener nofollow">
+                        <a href="{{ $whatsappUrl }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4 text-nowrap flex-shrink-0" target="_blank" rel="noopener nofollow">
                             <i class="bi bi-whatsapp me-1" aria-hidden="true"></i> Share on WhatsApp
                         </a>
                     </div>
