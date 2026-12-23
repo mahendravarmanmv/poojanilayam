@@ -22,7 +22,7 @@
         content="@yield('meta_description', 'Pooja Go - Bringing devotion closer to your home.')"
     >
 	
-	<link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+	<link rel="icon" type="image/png" href="{{ asset('images/favicon-192.png') }}" sizes="192x192">
 
     <title>
         @yield('title', 'Pooja Go')

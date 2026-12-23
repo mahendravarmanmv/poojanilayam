@@ -80,15 +80,17 @@
             <div class="row g-4 g-lg-5 align-items-center flex-md-row-reverse">
                 <div class="col-12 col-md-5">
                     <div class="pp-portrait-wrap position-relative mx-auto">
-                        <svg class="pp-site-mandala position-absolute top-50 start-50 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
-                        <div class="pp-arch position-relative overflow-hidden">
-                            <div class="ratio pp-ratio-portrait">
+                        <div class="pp-site-mandala position-absolute top-50 start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
+                        <div class="pp-lotus position-absolute top-50 start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                        <div class="pp-lotus pp-lotus-front position-absolute top-50 start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                        <div class="pp-medal position-relative overflow-hidden rounded-circle mx-auto">
+                            <div class="ratio ratio-1x1 rounded-circle overflow-hidden">
                                 @if ($photo)
-                                    <img src="{{ $photo }}" class="w-100 h-100 object-fit-cover" alt="{{ $priest['name'] }}" width="480" height="600" fetchpriority="high">
+                                    <img src="{{ $photo }}" class="pp-rel-img w-100 h-100 object-fit-cover" alt="{{ $priest['name'] }}" width="480" height="480" fetchpriority="high">
                                 @else
                                     <div class="pp-monogram-box d-flex align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
                                         <svg class="pp-site-seal position-absolute pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
-                                        <span class="pp-site-om position-relative text-center lh-1"><span class="d-block" lang="sa">ॐ</span><span class="pp-site-mono font-serif d-block mt-3">{{ $initials }}</span></span>
+                                        <span class="pp-site-om position-relative text-center lh-1"><span class="d-block" lang="sa">ॐ</span><span class="pp-site-mono font-serif d-block mt-2">{{ $initials }}</span></span>
                                     </div>
                                 @endif
                             </div>
@@ -99,7 +101,7 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-md-7 text-center text-md-start">
+                <div class="col-12 col-md-7 pe-md-5 text-center text-md-start">
                     <p class="pp-shloka pp-gold mb-3" lang="sa">॥ श्री गणेशाय नमः ॥</p>
                     <h1 class="pp-name pp-site-name font-serif fw-bold mb-3">{{ $priest['name'] }}</h1>
 
@@ -239,7 +241,7 @@
     {{-- ============================ How booking works ============================ --}}
     @if ($hasServices)
         <section class="pp-site-section pp-site-dark position-relative overflow-hidden" aria-labelledby="ppStepsTitle">
-            <svg class="pp-site-mandala pp-site-mandala-side position-absolute top-50 start-0 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
+            <div class="pp-site-mandala pp-site-mandala-side position-absolute top-50 start-0 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
             <div class="container position-relative">
                 @include('frontend.priests._heading', ['id' => 'ppStepsTitle', 'label' => 'Simple and secure', 'title' => 'How to book', 'light' => true])
                 <ol class="list-unstyled row g-4 mb-0">
@@ -292,7 +294,7 @@
 
     {{-- ============================ Closing call + footer ============================ --}}
     <footer class="pp-site-foot pp-site-dark position-relative overflow-hidden">
-        <svg class="pp-site-mandala pp-site-mandala-foot position-absolute start-50 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
+        <div class="pp-site-mandala pp-site-mandala-foot position-absolute start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
         <div class="container position-relative pp-site-section text-center">
             <img src="{{ asset('images/icons/diya-icon.webp') }}" class="pp-site-diya mb-3" alt="" loading="lazy" width="72" height="72">
             <h2 class="pp-site-title font-serif fw-bold text-white mb-2">Planning a pooja at home?</h2>

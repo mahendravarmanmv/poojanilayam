@@ -1,5 +1,6 @@
-{{-- Gold line-art mandala, drawn once and reused with <use href="#ppMandala">. --}}
-<svg class="d-none" aria-hidden="true" focusable="false">
+{{-- Gold line-art mandala and the golden lotus around the portrait, drawn once and reused with <use>.
+     Zero-sized instead of d-none: a gradient inside a hidden svg does not paint in every browser. --}}
+<svg class="position-absolute" width="0" height="0" aria-hidden="true" focusable="false">
     <symbol id="ppMandala" viewBox="-200 -200 400 400">
         <g fill="none" stroke="currentColor" stroke-width="1">
             <circle r="198"/><circle r="192" stroke-dasharray="1 7" stroke-width="3" stroke-linecap="round"/><circle r="150"/><circle r="104"/><circle r="99"/><circle r="58"/>
@@ -13,5 +14,17 @@
                 <path transform="rotate({{ $i * 30 }})" d="M0 -58 C-19 -70 -15 -86 0 -98 C15 -86 19 -70 0 -58Z"/>
             @endfor
         </g>
+    </symbol>
+    <linearGradient id="ppPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff1c9"/><stop offset=".35" stop-color="#e9c46a"/><stop offset="1" stop-color="#8a4a14"/>
+    </linearGradient>
+    <symbol id="ppLotus" viewBox="-200 -200 400 400">
+        @for ($i = 0; $i < 16; $i++)
+            <g transform="rotate({{ $i * 22.5 }})" stroke="#6b1a10" stroke-width="1.5">
+                <path fill="url(#ppPetal)" d="M0 -112 C-46 -132 -30 -172 0 -196 C30 -172 46 -132 0 -112Z"/>
+                <path fill="currentColor" fill-opacity=".5" d="M0 -112 C-46 -132 -30 -172 0 -196 C30 -172 46 -132 0 -112Z"/>
+                <path fill="none" stroke="#fffbe9" stroke-opacity=".55" d="M-19 -146C-17 -162 -10 -176 0 -186C10 -176 17 -162 19 -146"/>
+            </g>
+        @endfor
     </symbol>
 </svg>

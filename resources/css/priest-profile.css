@@ -106,15 +106,22 @@
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='34' fill='none' stroke='%23e9c46a' stroke-opacity='.75'%3E%3Cpath d='M0 1Q28 17 56 1'/%3E%3Cpath d='M14 6C9 14 10 20 14 26C18 20 19 14 14 6ZM42 6C37 14 38 20 42 26C46 20 47 14 42 6ZM28 9C22 18 23 25 28 32C33 25 34 18 28 9ZM28 13V27M14 10V22M42 10V22' fill='%23e9c46a' fill-opacity='.2'/%3E%3Ccircle cx='0' cy='3' r='3.5' fill='%23e9c46a'/%3E%3Ccircle cx='56' cy='3' r='3.5' fill='%23e9c46a'/%3E%3C/svg%3E") repeat-x center top;
 }
 .pp-shloka { font-size: 1.1rem; letter-spacing: .04em; }
-.pp-site-name { color: transparent; background: linear-gradient(100deg, #fff6dc, var(--pg-gold-400) 45%, #fff1c9 75%, var(--pg-gold-400)); background-clip: text; font-size: clamp(2.3rem, 5.4vw, 4.4rem); line-height: 1.12; }
-.pp-site .pp-portrait-wrap { max-width: 370px; }
-.pp-site-mandala { width: 175%; max-width: none; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .34; translate: -50% -50%; animation: pp-turn 160s linear infinite; }
+.pp-site-name { color: transparent; background: linear-gradient(100deg, #fff6dc, var(--pg-gold-400) 45%, #fff1c9 75%, var(--pg-gold-400)); background-clip: text; font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.15; }
+/* Portrait: the photo at the heart of a golden lotus. The petals open once, then the two rows turn
+   against each other while light runs round the rim. Only rotate/scale move, so it stays off the main thread. */
+.pp-site .pp-portrait-wrap { max-width: min(380px, 31vw); padding-block: 2.5rem; }
+.pp-lotus { width: 128%; max-width: none; aspect-ratio: 1; translate: -50% -50%; color: var(--pg-maroon-800); animation: pp-turn 70s linear infinite, pp-bloom 1.4s cubic-bezier(.2, .9, .3, 1.15) both; }
+.pp-lotus-front { width: 112%; color: transparent; animation-direction: reverse, normal; animation-duration: 50s, 1s; }
+.pp-medal { width: 86%; padding: 7px; background: var(--pg-gold-600); box-shadow: 0 0 0 6px var(--pg-maroon-900), 0 0 46px 8px rgba(233, 196, 106, .45); }
+.pp-medal::before { content: ""; position: absolute; inset: 0; background: conic-gradient(var(--pg-gold-600), #fffbe9 12%, var(--pg-gold-600) 26% 50%, #fffbe9 62%, var(--pg-gold-600) 76%); animation: pp-turn 5s linear infinite; }
+.pp-site-mandala { width: 138%; max-width: none; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .34; translate: -50% -50%; animation: pp-turn 160s linear infinite; }
 .pp-site-mandala-side { width: 560px; opacity: .14; }
 .pp-site-mandala-foot { width: 760px; top: 45%; opacity: .12; }
 .pp-site-seal { width: 82%; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .55; }
 .pp-site-om { color: var(--pg-gold-400); font-size: 5.5rem; }
 .pp-site-mono { color: var(--pg-gold-200); font-size: 1.6rem; letter-spacing: .3em; text-indent: .3em; }
 @keyframes pp-turn { to { rotate: 360deg; } }
+@keyframes pp-bloom { from { scale: .55; } }
 
 .pp-site-words { max-width: 46rem; line-height: 1.8; }
 .pp-site-quote { color: var(--pg-maroon-800); font-size: clamp(1.2rem, 2.3vw, 1.6rem); line-height: 1.6; }
@@ -171,13 +178,13 @@
 }
 
 @media (max-width: 767.98px) {
-    .pp-site .pp-portrait-wrap { max-width: 250px; }
+    .pp-site .pp-portrait-wrap { max-width: min(270px, 68vw); }
     .pp-site-om { font-size: 4rem; }
     .pp-site-mono { font-size: 1.2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pp-site-mandala { animation: none; }
+    .pp-site-mandala, .pp-lotus, .pp-medal::before { animation: none; }
     .pp-service { transition: none; }
     .pp-done-seal { animation: none; }
 }
