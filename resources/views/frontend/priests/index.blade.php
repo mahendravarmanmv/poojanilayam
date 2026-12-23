@@ -288,6 +288,27 @@
 
 
 {{-- ============================================================
+     INVITATION FOR PRIESTS (registration page: /join-as-priest)
+============================================================ --}}
+<section class="pb-5">
+    <div class="{{ $edge }}">
+        <div class="pj-invite bg-white rounded-4 p-3 p-sm-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-person-plus-fill" aria-hidden="true"></i></span>
+                <div>
+                    <h2 class="font-serif h4 mb-1 pj-ink">Are you a priest? Join Pooja Go</h2>
+                    <p class="small text-secondary mb-0">Register free and let devotees find and book you for their poojas.</p>
+                </div>
+            </div>
+            <a href="{{ route('priest.join') }}" class="btn pg-btn-maroon rounded-pill px-4 ms-md-auto flex-shrink-0">
+                Register as a priest <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+
+{{-- ============================================================
      HOW IT WORKS
 ============================================================ --}}
 <section class="pr-how py-5">

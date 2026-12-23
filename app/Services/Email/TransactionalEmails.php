@@ -9,6 +9,7 @@ use App\Mail\DonationReceiptMail;
 use App\Mail\PasswordChangedMail;
 use App\Mail\PoojaBookingConfirmedMail;
 use App\Mail\PriestBookingConfirmedMail;
+use App\Mail\PriestRegistrationReceivedMail;
 use App\Mail\StoreOrderConfirmedMail;
 use App\Mail\SupportTicketReceivedMail;
 use App\Mail\TransactionalMail;
@@ -18,6 +19,7 @@ use App\Models\CustomerBookingCancellation;
 use App\Models\Donation;
 use App\Models\Order;
 use App\Models\PriestBooking;
+use App\Models\PujariProfile;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Support\SafeMail;
@@ -212,6 +214,30 @@ class TransactionalEmails
     }
 
     /** Building or sending an email must never break the flow that triggered it. */
+    /** A priest registered at /join-as-priest: thank-you to the priest, and an alert so the team can call and approve. */
+    public static function priestRegistered(PujariProfile $priest): void
+    {
+        self::run('priestRegistered', function () use ($priest) {
+            $priest->loadMissing(['user', 'experiences', 'languages.language', 'services']);
+            $context = ['priest' => $priest->pujari_number];
+            $email = $priest->user?->email;
+
+            SafeMail::send($email, new PriestRegistrationReceivedMail($priest), $context);
+
+            SafeMail::toAdmin(new AdminAlertMail(
+                subjectText: 'New priest registration: ' . $priest->display_name,
+                heading: 'New priest registration',
+                intro: $priest->display_name . ' registered on the website and is waiting for approval.',
+                rows: ['Name' => $priest->display_name, 'Email' => $email]
+                    + PriestRegistrationReceivedMail::details($priest)
+                    + ['About' => $priest->bio],
+                note: 'Hidden from the website until you approve it: admin panel, Priests, Manage Priests.',
+                replyToAddress: SafeMail::cleanAddress($email),
+                replyToName: $priest->display_name,
+            ), $context);
+        });
+    }
+
     private static function run(string $email, \Closure $build): void
     {
         try {

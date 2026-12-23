@@ -1,0 +1,24 @@
+/* ==========================================================================
+   Priest registration page (/join-as-priest) and its invitation card on /priests.
+   Layout and spacing are Bootstrap classes in the view. Inputs, cards and the
+   success box reuse .ct-* (contact.css); the hero reuses .pp-* / .lg-*.
+   ========================================================================== */
+
+.pj-ink { color: var(--pg-maroon-800); }
+.pj-invite { border: 1px solid rgba(200, 150, 46, .4); box-shadow: 0 24px 48px -40px rgba(46, 7, 4, .6); }
+.pj-medal { width: 48px; height: 48px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); font-size: 1.25rem; }
+#join-form { scroll-margin-top: calc(var(--pg-header-h, 82px) + 1rem); }
+
+/* Step indicator: done = gold, current = maroon */
+.pj-steps { --pj-line: rgba(200, 150, 46, .35); }
+.pj-step { color: #8a6f62; border-top: 3px solid var(--pj-line); }
+.pj-step.is-done { color: var(--pg-maroon-800); border-color: var(--pg-gold-600); }
+.pj-step.is-current { color: var(--pg-maroon-800); border-color: var(--pg-maroon-700); font-weight: 600; }
+
+/* Language choices */
+.pj-choice { color: var(--pg-maroon-800); background: #fffdf8; border: 1px solid rgba(200, 150, 46, .4); cursor: pointer; }
+.btn-check:checked + .pj-choice { color: #fff; background: var(--pg-maroon-700); border-color: var(--pg-maroon-700); }
+.btn-check:focus-visible + .pj-choice { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .55); }
+
+.pj-service { background: #fffaf2; border: 1px solid rgba(200, 150, 46, .3); }
+.pj-photo { width: 84px; height: 84px; color: var(--pg-gold-600); background: var(--pg-cream); border: 1px solid rgba(200, 150, 46, .4); font-size: 2rem; }

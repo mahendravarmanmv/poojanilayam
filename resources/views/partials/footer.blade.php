@@ -13,6 +13,7 @@
         'Company' => [
             ['About Us', route('about')],
             ['Donations', route('donation.index')],
+            ['Join as a Priest', route('priest.join')],
         ],
         'Support' => [
             ['Contact Us', route('support.contact')],

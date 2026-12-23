@@ -91,4 +91,5 @@
 @section('auth_footer')
     Already have an account?
     <a href="{{ route('auth.login') }}" class="pg-auth-link fw-semibold">Login</a>
+    <span class="d-block mt-2">Are you a priest? <a href="{{ route('priest.join') }}" class="pg-auth-link fw-semibold">Register here</a></span>
 @endsection

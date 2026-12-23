@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\PoojaController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\DigitalPoojaController;
 use App\Http\Controllers\Web\PriestController;
+use App\Http\Controllers\Web\PriestRegistrationController;
 use App\Http\Controllers\Web\PriestWishlistController;
 use App\Http\Controllers\Web\PoojaWishlistController;
 use App\Http\Controllers\Web\TempleController;
@@ -194,6 +195,12 @@ Route::prefix('temples')
 | Priests / Pandits
 |--------------------------------------------------------------------------
 */
+
+// Priests register themselves here; this short link is also shared with them directly.
+Route::get('/join-as-priest', [PriestRegistrationController::class, 'create'])->name('priest.join');
+Route::post('/join-as-priest', [PriestRegistrationController::class, 'store'])
+    ->middleware('throttle:6,1,priest-join')
+    ->name('priest.join.store');
 
 Route::prefix('priests')
     ->name('priest.')

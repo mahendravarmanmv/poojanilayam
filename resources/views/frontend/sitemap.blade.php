@@ -61,6 +61,7 @@
                         <ul class="list-unstyled mb-0">
                             <li class="mb-2"><a href="{{ route('temple.index') }}" class="text-pn-brown">Temples</a></li>
                             <li class="mb-2"><a href="{{ route('priest.index') }}" class="text-pn-brown">Priests</a></li>
+                            <li class="mb-2"><a href="{{ route('priest.join') }}" class="text-pn-brown">Join as a Priest</a></li>
                             <li><a href="{{ route('temple.show', ['slug' => 'sri-venkateswara-temple']) }}" class="text-pn-brown">Temple Details</a></li>
                         </ul>
                     </div>

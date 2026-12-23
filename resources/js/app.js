@@ -4,6 +4,7 @@ import './auth';
 import './legal';
 import './account';
 import './contact';
+import './priest-join';
 import './analytics';
 
 /* Pooja Go - Phase 4 frontend listing interactions */
