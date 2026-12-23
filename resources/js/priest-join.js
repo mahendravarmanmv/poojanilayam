@@ -51,6 +51,7 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
     const clear = ({ target }) => {
         if (languages.contains(target)) languagesError.classList.remove('d-block');
         if (target.type !== 'file' && target.classList.contains('is-invalid') && target.checkValidity()) target.classList.remove('is-invalid');
+        if (!form.querySelector('.is-invalid') && !languagesError.classList.contains('d-block')) errorBox.classList.add('d-none');
     };
     form.addEventListener('input', clear);
     form.addEventListener('change', clear);
@@ -80,6 +81,28 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
         add.focus();
     });
 
+    // ---------- Live profile card ----------
+    const card = document.querySelector('[data-pj-card]');
+    const cardPhoto = card.querySelector('[data-pj-card-photo]');
+    const emptyCardPhoto = cardPhoto.innerHTML;
+    const put = (key, value) => {
+        const target = card.querySelector(`[data-pj-card-${key}]`);
+        target.dataset.empty ??= target.textContent;
+        target.textContent = value || target.dataset.empty;
+    };
+    const updateCard = () => {
+        const value = (name) => form.elements[name].value.trim();
+        const years = value('experience_years');
+        put('name', value('name'));
+        put('title', value('specialization'));
+        put('place', value('location'));
+        put('years', years && `${years} ${years === '1' ? 'year' : 'years'}`);
+        put('languages', [...languages.querySelectorAll(':checked')].map((box) => box.nextElementSibling.textContent).join(', '));
+    };
+    form.addEventListener('input', updateCard);
+    form.addEventListener('change', updateCard);
+    updateCard();
+
     // ---------- Photo ----------
     const photo = form.querySelector('input[type="file"]');
     const preview = form.querySelector('[data-pj-preview]');
@@ -93,6 +116,7 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
         preview.innerHTML = emptyPreview;
+        cardPhoto.innerHTML = emptyCardPhoto;
         if (!file) return;
 
         const image = new Image();
@@ -111,6 +135,7 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
         }
         if (photo.files[0] !== file) return; // another photo was chosen meanwhile
         preview.replaceChildren(image);
+        cardPhoto.replaceChildren(image.cloneNode());
 
         const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
         if (scale === 1 && file.size < 1_000_000) return;

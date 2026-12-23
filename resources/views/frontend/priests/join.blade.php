@@ -77,19 +77,28 @@
 <div class="pd-page ct-page">
 
     {{-- ============================ HERO ============================ --}}
-    <section class="pp-hero position-relative overflow-hidden">
-        <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
-        <div class="container position-relative py-4 py-md-5">
-            <span class="lg-eyebrow d-inline-flex align-items-center gap-2 rounded-pill small fw-semibold text-uppercase mb-3">
-                <i class="bi bi-person-badge" aria-hidden="true"></i> For priests
-            </span>
-            <h1 class="font-serif ct-title mb-3">Join <span class="ct-title-accent">Pooja Go</span> as a priest</h1>
-            <p class="pp-lead mb-4">Tell us about yourself and the poojas you perform. Devotees can then find you and book you online.</p>
-            <ul class="list-unstyled d-flex flex-wrap gap-2 small mb-0">
-                <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-gift pp-gold" aria-hidden="true"></i> Free to register</li>
-                <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-currency-rupee pp-gold" aria-hidden="true"></i> You tell us your prices</li>
-                <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-list-check pp-gold" aria-hidden="true"></i> Three short steps</li>
-            </ul>
+    <section class="pp-hero pj-hero position-relative overflow-hidden">
+        <picture>
+            <source media="(min-width: 768px)" srcset="{{ asset('images/home/join-hero.webp') }}" width="1600" height="620">
+            <img src="{{ asset('images/home/join-hero-sm.webp') }}" width="760" height="560" class="pj-hero-photo position-absolute top-0 start-0 w-100 object-fit-cover" alt="" fetchpriority="high">
+        </picture>
+        <div class="pj-hero-shade position-absolute top-0 start-0 w-100 h-100" aria-hidden="true"></div>
+        <div class="container position-relative pj-hero-body d-flex flex-column justify-content-end justify-content-md-center">
+            <div>
+                <span class="lg-eyebrow d-inline-flex align-items-center gap-2 rounded-pill small fw-semibold text-uppercase mb-3">
+                    <i class="bi bi-flower1" aria-hidden="true"></i> For priests, pandits and purohits
+                </span>
+                <h1 class="font-serif ct-title mb-3">Join as a priest,<br> <span class="ct-title-accent">serve more devotees</span></h1>
+                <p class="pp-lead mb-4">Pooja Go shows devotees who you are and the poojas you perform, and lets them book you online.</p>
+                <ul class="list-unstyled d-flex flex-wrap gap-2 small mb-4">
+                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-gift pp-gold" aria-hidden="true"></i> Free to register</li>
+                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-currency-rupee pp-gold" aria-hidden="true"></i> You tell us your prices</li>
+                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-globe2 pp-gold" aria-hidden="true"></i> Your own page to share</li>
+                </ul>
+                @unless ($registeredName)
+                    <a href="#join-form" class="btn pg-btn-gold btn-lg position-relative overflow-hidden rounded-pill px-4">Start registration <i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
+                @endunless
+            </div>
         </div>
     </section>
 
@@ -102,22 +111,29 @@
 
                     @if ($registeredName)
                         {{-- ---------- Thank you ---------- --}}
-                        <div class="text-center py-3 py-md-4" role="status">
-                            <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center mb-3"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
-                            <h2 class="font-serif ct-h2 mb-2 text-break">Thank you, {{ $registeredName }}</h2>
-                            <p class="pd-muted mb-4">We have received your details. Our team will call you to check them, and your profile appears on Pooja Go once it is approved.</p>
+                        <div class="text-center py-3 py-md-5" role="status">
+                            <span class="pj-seal rounded-circle d-inline-flex align-items-center justify-content-center mb-4"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                            <span class="pg-kicker d-block">Namaste</span>
+                            <h2 class="font-serif ct-h2 mb-3 text-break">Thank you, {{ $registeredName }}</h2>
+                            <p class="pd-muted col-md-10 mx-auto mb-4">We have received your details. Our team will call you to check them, and your profile appears on Pooja Go once it is approved.</p>
                             <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
                                 <a href="{{ route('priest.index') }}" class="btn pg-btn-maroon rounded-pill px-4">See our priests</a>
                                 <a href="{{ route('home') }}" class="btn pg-btn-outline rounded-pill px-4">Go to home page</a>
                             </div>
                         </div>
                     @else
-                        <h2 class="font-serif ct-h2 mb-2">Priest registration</h2>
-                        <p class="pd-muted mb-4">Fields marked <span class="text-danger">*</span> are needed.</p>
+                        <div class="text-center mb-4">
+                            <span class="pg-kicker">Three short steps</span>
+                            <h2 class="font-serif ct-h2 mb-1">Priest registration</h2>
+                            <p class="small pd-muted mb-0">Fields marked <span class="text-danger">*</span> are needed.</p>
+                        </div>
 
-                        <ol class="pj-steps list-unstyled row g-2 small mb-4 d-none" data-pj-steps>
-                            @foreach (['About you', 'Your experience', 'Your poojas'] as $pjLabel)
-                                <li class="col-4"><span class="pj-step d-block pt-2" data-pj-step-label>{{ $loop->iteration }}. {{ $pjLabel }}</span></li>
+                        <ol class="pj-steps list-unstyled row g-0 text-center small mb-4 mb-md-5 d-none" data-pj-steps>
+                            @foreach ([['bi-person', 'About you'], ['bi-award', 'Experience'], ['bi-fire', 'Your poojas']] as [$pjIcon, $pjLabel])
+                                <li class="col-4 pj-step position-relative" data-pj-step-label>
+                                    <span class="pj-step-medal position-relative rounded-circle d-inline-flex align-items-center justify-content-center mb-2"><i class="bi {{ $pjIcon }}" aria-hidden="true"></i></span>
+                                    <span class="d-block">{{ $pjLabel }}</span>
+                                </li>
                             @endforeach
                         </ol>
 
@@ -137,7 +153,7 @@
 
                             {{-- ---------- Step 1 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
-                                <legend class="ct-step fw-semibold mb-3" tabindex="-1">About you</legend>
+                                <legend class="pj-legend font-serif mb-3" tabindex="-1">About you</legend>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="joinName" class="form-label">Full name <span class="text-danger" aria-hidden="true">*</span></label>
@@ -175,7 +191,7 @@
 
                             {{-- ---------- Step 2 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
-                                <legend class="ct-step fw-semibold mb-3" tabindex="-1">Your experience</legend>
+                                <legend class="pj-legend font-serif mb-3" tabindex="-1">Your experience</legend>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="joinYears" class="form-label">Years of experience <span class="text-danger" aria-hidden="true">*</span></label>
@@ -212,7 +228,7 @@
 
                             {{-- ---------- Step 3 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
-                                <legend class="ct-step fw-semibold mb-1" tabindex="-1">Your poojas</legend>
+                                <legend class="pj-legend font-serif mb-1" tabindex="-1">Your poojas</legend>
                                 <p class="small pd-muted mb-3">Add the poojas you perform, with your price and how long each one takes. Our team can change these for you later.</p>
 
                                 @if ($pjErrors->has('services'))
@@ -259,36 +275,64 @@
                     </div>
                 </div>
 
-                {{-- ---------- What happens next ---------- --}}
+                {{-- ---------- The priest's own profile, filled in while they type ---------- --}}
                 <div class="col-lg-4">
                     <div class="ct-aside d-grid gap-4">
-                        <div class="lg-contact rounded-4 p-3 p-sm-4">
-                            <h2 class="font-serif h4 text-white mb-3">What happens next</h2>
-                            <ol class="list-unstyled d-grid gap-3 mb-0">
-                                @foreach ([
-                                    ['bi-pencil-square', 'You register', 'Fill in the three steps. It takes a few minutes.'],
-                                    ['bi-telephone', 'We call you', 'Our team checks your details and prices with you.'],
-                                    ['bi-patch-check', 'Your profile goes live', 'Once approved, devotees can find you and book you.'],
-                                ] as [$pjIcon, $pjHeading, $pjText])
-                                    <li class="d-flex gap-3">
-                                        <span class="ct-tip-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $pjIcon }}" aria-hidden="true"></i></span>
-                                        <div>
-                                            <h3 class="h6 fw-semibold text-white mb-1">{{ $pjHeading }}</h3>
-                                            <p class="small pp-soft mb-0">{{ $pjText }}</p>
+                        @unless ($registeredName)
+                            <div class="pj-card pp-hero position-relative overflow-hidden rounded-4 p-4 text-center" data-pj-card>
+                                <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
+                                <div class="position-relative">
+                                    <p class="lg-kicker small fw-semibold text-uppercase mb-3">How devotees will see you</p>
+                                    <div class="pj-card-photo mx-auto mb-4">
+                                        <div class="pp-arch pp-ratio-portrait ratio overflow-hidden">
+                                            <div class="pp-monogram-box d-flex align-items-center justify-content-center" data-pj-card-photo><span class="pj-om font-serif" aria-hidden="true">ॐ</span></div>
                                         </div>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </div>
-                        <div class="ct-card bg-white rounded-4 p-3 p-sm-4">
-                            <h2 class="h6 fw-semibold ct-ink mb-1">Need help with the form?</h2>
-                            <p class="small pd-muted mb-3">Call us and we will help you register.</p>
-                            <a href="tel:{{ $pjPhoneLink }}" class="btn pg-btn-outline btn-sm rounded-pill px-3"><i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ $support['phone'] }}</a>
+                                    </div>
+                                    <p class="font-serif h4 text-white text-break mb-1" data-pj-card-name>Your name</p>
+                                    <p class="pp-gold small fw-semibold text-break mb-3" data-pj-card-title>Your specialization</p>
+                                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                                        <span class="pp-chip rounded-pill"><i class="bi bi-award me-1" aria-hidden="true"></i><span data-pj-card-years>Experience</span></span>
+                                        <span class="pp-chip rounded-pill text-break"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i><span data-pj-card-place>City</span></span>
+                                        <span class="pp-chip rounded-pill"><i class="bi bi-translate me-1" aria-hidden="true"></i><span data-pj-card-languages>Languages</span></span>
+                                    </div>
+                                    <p class="small pp-soft border-top border-warning border-opacity-25 pt-3 mt-4 mb-0">Once approved, you also get your own page on Pooja Go to share with devotees.</p>
+                                </div>
+                            </div>
+                        @endunless
+                        <div class="ct-card bg-white rounded-4 p-3 p-sm-4 d-flex align-items-center gap-3">
+                            <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-telephone-fill" aria-hidden="true"></i></span>
+                            <div>
+                                <h2 class="h6 fw-semibold ct-ink mb-0">Need help with the form?</h2>
+                                <a href="tel:{{ $pjPhoneLink }}" class="pd-link fs-5">{{ $support['phone'] }}</a>
+                            </div>
                         </div>
                     </div>
                 </div>
 
             </div>
+
+            {{-- ---------- What happens next ---------- --}}
+            <div class="text-center mt-5 mb-4">
+                <span class="pg-kicker">What happens next</span>
+                <h2 class="font-serif ct-h2 mb-0">From this form to your first booking</h2>
+            </div>
+            <ol class="list-unstyled row g-3 g-md-4 mb-0">
+                @foreach ([
+                    ['bi-pencil-square', 'You register', 'Fill in the three steps. It takes a few minutes.'],
+                    ['bi-telephone', 'We call you', 'Our team checks your details and prices with you.'],
+                    ['bi-patch-check', 'Your profile goes live', 'Once approved, devotees can find you and book you.'],
+                ] as [$pjIcon, $pjHeading, $pjText])
+                    <li class="col-md-4">
+                        <div class="ct-card bg-white rounded-4 h-100 p-3 p-md-4 d-flex flex-md-column align-items-center text-md-center gap-3">
+                            <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $pjIcon }}" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 class="font-serif h5 ct-ink mb-1">{{ $pjHeading }}</h3>
+                                <p class="small pd-muted mb-0">{{ $pjText }}</p>
+                            </div>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
         </div>
     </section>
 </div>

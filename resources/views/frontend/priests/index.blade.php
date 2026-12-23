@@ -292,17 +292,20 @@
 ============================================================ --}}
 <section class="pb-5">
     <div class="{{ $edge }}">
-        <div class="pj-invite bg-white rounded-4 p-3 p-sm-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-person-plus-fill" aria-hidden="true"></i></span>
-                <div>
-                    <h2 class="font-serif h4 mb-1 pj-ink">Are you a priest? Join Pooja Go</h2>
-                    <p class="small text-secondary mb-0">Register free and let devotees find and book you for their poojas.</p>
+        <div class="pj-invite position-relative overflow-hidden rounded-4 px-3 px-sm-4 px-lg-5 pt-4 pb-0 pb-md-0">
+            <div class="row align-items-center g-3">
+                <div class="col-md-8 pb-md-4">
+                    <span class="pg-kicker">For priests</span>
+                    <h2 class="font-serif h2 mb-2 pj-ink">Are you a priest? Join Pooja Go</h2>
+                    <p class="pj-ink opacity-75 mb-3">Register free and let devotees find and book you for their poojas.</p>
+                    <a href="{{ route('priest.join') }}" class="btn pg-btn-maroon rounded-pill px-4">
+                        Register as a priest <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <div class="col-md-4 text-center">
+                    <img src="{{ asset('images/menu/priests-havan.webp') }}" width="300" height="261" class="pj-invite-art img-fluid" alt="" loading="lazy">
                 </div>
             </div>
-            <a href="{{ route('priest.join') }}" class="btn pg-btn-maroon rounded-pill px-4 ms-md-auto flex-shrink-0">
-                Register as a priest <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
         </div>
     </div>
 </section>
