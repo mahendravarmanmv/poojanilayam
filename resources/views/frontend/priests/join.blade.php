@@ -75,6 +75,7 @@
 
 @section('content')
 <div class="pd-page ct-page">
+    @include('frontend.priests._mandala')
 
     <section class="py-4 py-md-5">
         <div class="container">
@@ -255,7 +256,6 @@
                     <div class="ct-aside d-grid gap-4">
                         @unless ($registeredName)
                             <div class="pj-card pp-hero position-relative overflow-hidden rounded-4 p-4 text-center" data-pj-card>
-                                @include('frontend.priests._mandala')
                                 @include('frontend.priests._oms')
                                 <div class="position-relative">
                                     <p class="lg-kicker small fw-semibold text-uppercase mb-3">How devotees will see you</p>
@@ -288,20 +288,32 @@
             {{-- ---------- What happens next ---------- --}}
             <div class="text-center mt-5 mb-4">
                 <span class="pg-kicker">What happens next</span>
-                <h2 class="font-serif ct-h2 mb-0">From this form to your first booking</h2>
+                <h2 class="font-serif ct-h2 mb-2">From this form to your first booking</h2>
+                <div class="pp-lotus-line d-flex align-items-center justify-content-center gap-3 pd-gold" aria-hidden="true"><i class="bi bi-flower1"></i></div>
             </div>
             <ol class="list-unstyled row g-3 g-md-4 mb-0">
                 @foreach ([
-                    ['bi-pencil-square', 'You register', 'Fill in the three steps. It takes a few minutes.'],
-                    ['bi-telephone', 'We call you', 'Our team checks your details and prices with you.'],
-                    ['bi-patch-check', 'Your profile goes live', 'Once approved, devotees can find you and book you.'],
-                ] as [$pjIcon, $pjHeading, $pjText])
+                    ['kumkum', 'bi-pencil-square', 'शुभारम्भः', 'You register', 'Fill in the three steps. It takes a few minutes.'],
+                    ['saffron', 'bi-telephone', 'संवादः', 'We call you', 'Our team checks your details and prices with you.'],
+                    ['tulsi', 'bi-patch-check', 'शुभमस्तु', 'Your profile goes live', 'Once approved, devotees can find you and book you.'],
+                ] as [$pjTone, $pjIcon, $pjBlessing, $pjHeading, $pjText])
                     <li class="col-md-4">
-                        <div class="ct-card bg-white rounded-4 h-100 p-3 p-md-4 d-flex flex-md-column align-items-center text-md-center gap-3">
-                            <span class="pj-medal rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $pjIcon }}" aria-hidden="true"></i></span>
-                            <div>
-                                <h3 class="font-serif h5 ct-ink mb-1">{{ $pjHeading }}</h3>
-                                <p class="small pd-muted mb-0">{{ $pjText }}</p>
+                        <div class="pj-next pj-next-{{ $pjTone }} pj-card pp-hero position-relative overflow-hidden rounded-4 h-100 px-3 px-lg-4 pb-4">
+                            <div class="pp-toran position-absolute top-0 start-0 w-100 pe-none" aria-hidden="true"></div>
+                            <div class="pj-next-mandala pp-gold position-absolute pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
+                            <div class="position-relative d-flex flex-md-column align-items-center text-md-center gap-4">
+                                <div class="pj-next-lotus position-relative flex-shrink-0 d-flex align-items-center justify-content-center" aria-hidden="true">
+                                    <div class="pp-lotus position-absolute top-50 start-50"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                                    <div class="pp-lotus pp-lotus-front position-absolute top-50 start-50"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                                    <div class="pp-medal position-relative overflow-hidden rounded-circle">
+                                        <div class="ratio ratio-1x1 rounded-circle overflow-hidden"><div class="pp-monogram-box pp-gold d-flex align-items-center justify-content-center"><i class="bi {{ $pjIcon }} lh-1"></i></div></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="pj-next-blessing mb-1" lang="sa">॥ {{ $pjBlessing }} ॥</p>
+                                    <h3 class="font-serif h4 text-white mb-2">{{ $loop->iteration }}. {{ $pjHeading }}</h3>
+                                    <p class="pj-next-text mb-0">{{ $pjText }}</p>
+                                </div>
                             </div>
                         </div>
                     </li>

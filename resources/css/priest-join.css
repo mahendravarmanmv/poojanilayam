@@ -39,6 +39,27 @@
 .pj-card .pp-portrait-wrap { max-width: 190px; padding-block: 3.25rem; }
 .pj-card .pp-site-om { font-size: 3.6rem; }
 
+/* What happens next: cards in kumkum red, saffron and tulsi green, with a garland, a turning lotus and a mandala */
+.pj-next {
+    --pj-tone: #a3171a; --pj-deep: #4f0509;
+    padding-top: 3.75rem;
+    background: radial-gradient(circle at 50% 28%, rgba(255, 225, 150, .3), transparent 58%), linear-gradient(160deg, var(--pj-tone), var(--pj-deep));
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+.pj-next-saffron { --pj-tone: #bb520a; --pj-deep: #6b2503; }
+.pj-next-tulsi { --pj-tone: #0d6440; --pj-deep: #03291b; }
+.pj-next-blessing { color: var(--pg-gold-200); }
+.pj-next-text { color: #fff6e0; }
+.pj-next:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--pg-gold-400), 0 38px 60px -34px rgba(46, 7, 4, .95); }
+.pj-next-lotus { width: 92px; aspect-ratio: 1; margin: .5rem .75rem; }
+.pj-next-lotus .pp-medal { padding: 4px; box-shadow: 0 0 0 3px var(--pg-maroon-900), 0 0 26px 4px rgba(233, 196, 106, .4); }
+.pj-next-lotus i { font-size: 1.8rem; }
+.pj-next-mandala { width: 260px; height: 260px; right: -90px; bottom: -110px; opacity: .3; }
+@media (min-width: 992px) {
+    .pj-next-lotus { width: 124px; margin: 1.25rem 0; }
+    .pj-next-lotus i { font-size: 2.4rem; }
+}
+
 /* Language choices */
 .pj-choice { color: var(--pg-maroon-800); background: #fffdf8; border: 1px solid rgba(200, 150, 46, .4); cursor: pointer; }
 .btn-check:checked + .pj-choice { color: #fff; background: var(--pg-maroon-700); border-color: var(--pg-maroon-700); }
