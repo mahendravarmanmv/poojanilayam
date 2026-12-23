@@ -744,7 +744,7 @@ class PoojaController extends Controller
 
         // Known fallback from the deployed admin upload folder.
         $fallback = 'images/poojas/pooja_6_primary_1792339607.jpg';
-        return is_file(public_path($fallback)) ? $fallback : '';
+        return is_file(public_path($fallback)) ? asset($fallback) : '';
     }
 
     private function categoryIcon(string $slug): string

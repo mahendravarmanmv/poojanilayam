@@ -6,7 +6,7 @@
     @foreach ($payuForm['fields'] as $name => $value)
         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
     @endforeach
-    <button type="submit" class="{{ $buttonClass ?? 'btn btn-pn-primary btn-lg w-100 rounded-3' }}">
+    <button type="submit" class="{{ $buttonClass ?? 'btn btn-pn btn-lg w-100 rounded-pill' }}">
         <i class="bi bi-lock-fill me-2" aria-hidden="true"></i>{{ $buttonLabel ?? 'Pay Now' }}
     </button>
 </form>

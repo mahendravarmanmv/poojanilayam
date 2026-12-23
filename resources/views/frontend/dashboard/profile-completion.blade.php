@@ -7,7 +7,7 @@
             <h1 class="h3 mb-1">Profile Completion</h1>
             <p class="text-muted mb-0">Complete the required details before making a booking.</p>
         </div>
-        <a href="{{ route('dashboard.profile.edit') }}" class="btn btn-primary">Edit Profile</a>
+        <a href="{{ route('dashboard.profile.edit') }}" class="btn btn-pn rounded-pill flex-shrink-0">Edit Profile</a>
     </div>
 
     @include('frontend.auth._messages')
@@ -41,7 +41,7 @@
 
             <form method="POST" action="{{ route('dashboard.profile-completion.refresh') }}" class="mt-3">
                 @csrf
-                <button type="submit" class="btn btn-outline-primary">Refresh Profile Status</button>
+                <button type="submit" class="btn btn-pn-outline rounded-pill">Refresh Profile Status</button>
             </form>
         </div>
     </div>

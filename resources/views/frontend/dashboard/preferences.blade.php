@@ -119,7 +119,7 @@
                 </div>
 
                 <div class="d-flex justify-content-end">
-                    <button type="submit" class="btn btn-primary px-4">Save Preferences</button>
+                    <button type="submit" class="btn btn-pn rounded-pill px-4">Save Preferences</button>
                 </div>
             </form>
         </div>
