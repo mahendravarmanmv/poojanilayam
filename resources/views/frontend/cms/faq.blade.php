@@ -48,13 +48,11 @@
             'icon' => 'bi-building'
         ],
 
-        /* TEMP-HIDDEN: astrology/donations
         [
             'key' => 'astrology',
             'title' => 'Astrology',
             'icon' => 'bi-moon-stars'
         ],
-        */
 
         [
             'key' => 'store',
@@ -62,13 +60,11 @@
             'icon' => 'bi-bag'
         ],
 
-        /* TEMP-HIDDEN: astrology/donations
         [
             'key' => 'donation',
             'title' => 'Donations',
             'icon' => 'bi-heart'
         ],
-        */
 
         [
             'key' => 'support',
@@ -249,7 +245,6 @@
         |--------------------------------------------------------------------------
         */
 
-        /* TEMP-HIDDEN: astrology/donations
         [
             'category' => 'astrology',
 
@@ -274,7 +269,6 @@
                 available slot, complete payment and attend the
                 consultation.'
         ],
-        */
 
 
         /*
@@ -324,7 +318,6 @@
         |--------------------------------------------------------------------------
         */
 
-        /* TEMP-HIDDEN: astrology/donations
         [
             'category' => 'donation',
 
@@ -347,7 +340,6 @@
                 'Donation receipts are included in the documented
                 Donations module and donation workflow.'
         ],
-        */
 
 
         /*

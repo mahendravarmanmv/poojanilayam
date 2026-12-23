@@ -316,14 +316,12 @@
                         </a>
 
 
-                        {{-- TEMP-HIDDEN: astrology/donations
                         <a
                             href="{{ route('astrology.index') }}"
                             class="coming-soon-service-link"
                         >
                             Astrology
                         </a>
-                        --}}
 
 
                         <a
@@ -334,14 +332,12 @@
                         </a>
 
 
-                        {{-- TEMP-HIDDEN: astrology/donations
                         <a
                             href="{{ route('donation.index') }}"
                             class="coming-soon-service-link"
                         >
                             Donations
                         </a>
-                        --}}
 
                     </div>
 

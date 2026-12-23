@@ -10,12 +10,8 @@
 
 @php
     $ctUrl = route('support.contact');
-    // TEMP-HIDDEN: astrology/donations : original line kept below
-    // $ctTitle = 'Contact Pooja Go | Pooja, Priest, Astrology & Store Support';
-    $ctTitle = 'Contact Pooja Go | Pooja, Priest & Store Support';
-    // TEMP-HIDDEN: astrology/donations : original line kept below
-    // $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings, astrology, donations and store orders. Call, email or send an enquiry and we reply within 24 hours.';
-    $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings and store orders. Call, email or send an enquiry and we reply within 24 hours.';
+    $ctTitle = 'Contact Pooja Go | Pooja, Priest, Astrology & Store Support';
+    $ctDescription = 'Contact Pooja Go for help with pooja and priest bookings, astrology, donations and store orders. Call, email or send an enquiry and we reply within 24 hours.';
     $ctPhoneLink = preg_replace('/[^0-9+]/', '', $contactInfo['phone']);
 
     // Enquiry-type tiles: icon, tint and a short hint for each topic.

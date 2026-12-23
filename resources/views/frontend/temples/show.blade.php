@@ -1134,11 +1134,10 @@
 
     <div class="container">
 
-        {{-- TEMP-HIDDEN: astrology/donations : set row-cols-md-2 back to row-cols-md-3 when the donation card is restored --}}
         <div
             class="row
                    row-cols-1
-                   row-cols-md-2
+                   row-cols-md-3
                    g-4"
         >
 
@@ -1278,7 +1277,6 @@
             </div>
 
 
-            {{-- TEMP-HIDDEN: astrology/donations : "Support Temple" donation card
             <div class="col">
 
                 <a
@@ -1345,7 +1343,6 @@
                 </a>
 
             </div>
-            --}}
 
         </div>
 

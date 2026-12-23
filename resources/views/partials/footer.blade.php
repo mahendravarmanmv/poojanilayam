@@ -7,14 +7,12 @@
         'Services' => [
             ['Poojas', route('pooja.index')],
             ['Priests', route('priest.index')],
-            // TEMP-HIDDEN: astrology/donations
-            // ['Astrology', route('astrology.index')],
+            ['Astrology', route('astrology.index')],
             ['Store', route('store.index')],
         ],
         'Company' => [
             ['About Us', route('about')],
-            // TEMP-HIDDEN: astrology/donations
-            // ['Donations', route('donation.index')],
+            ['Donations', route('donation.index')],
         ],
         'Support' => [
             ['Contact Us', route('support.contact')],

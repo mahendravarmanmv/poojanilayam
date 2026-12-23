@@ -778,24 +778,20 @@
                             'title' => 'Digital Pooja'
                         ],
 
-                        {{-- TEMP-HIDDEN: astrology/donations
                         [
                             'icon' => 'bi-moon-stars',
                             'title' => 'Astrology'
                         ],
-                        --}}
 
                         [
                             'icon' => 'bi-shop',
                             'title' => 'Pooja Store'
                         ],
 
-                        {{-- TEMP-HIDDEN: astrology/donations
                         [
                             'icon' => 'bi-gift',
                             'title' => 'Donations'
                         ],
-                        --}}
 
                         [
                             'icon' => 'bi-headset',

@@ -119,26 +119,18 @@
                         <button type="button" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold" onclick="window.print()">
                             <i class="bi bi-printer"></i> Print receipt
                         </button>
-                        {{-- TEMP-HIDDEN: astrology/donations
                         <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to donations</a>
-                        --}}
-                        <a href="{{ route('home') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to home</a>
                     @elseif($state === 'failed')
-                        {{-- TEMP-HIDDEN: astrology/donations
                         <a href="{{ route('donation.donate', ['donation_type_id' => $donation->donation_type_id, 'amount' => (int) $donation->amount]) }}"
                            class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">
                             <i class="bi bi-arrow-repeat"></i> Try again
                         </a>
-                        --}}
                         <a href="{{ route('support.contact') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Contact support</a>
                     @else
                         <a href="{{ request()->fullUrl() }}" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">
                             <i class="bi bi-arrow-clockwise"></i> Check status again
                         </a>
-                        {{-- TEMP-HIDDEN: astrology/donations
                         <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to donations</a>
-                        --}}
-                        <a href="{{ route('home') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to home</a>
                     @endif
                 </div>
 

@@ -507,9 +507,7 @@
 
                                 <option>Events</option>
 
-                                {{-- TEMP-HIDDEN: astrology/donations
                                 <option>Donations</option>
-                                --}}
 
                                 <option>Gallery</option>
 

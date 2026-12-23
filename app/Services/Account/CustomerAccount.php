@@ -301,9 +301,7 @@ class CustomerAccount
             'paid' => (bool) $b->payment_confirmed_at,
             'created' => $b->created_at?->timestamp ?? 0,
             'pay_url' => null,
-            // TEMP-HIDDEN: astrology/donations : original line kept below; restore it when the astrology routes come back
-            // 'again_url' => route('astrology.index'),
-            'again_url' => \Illuminate\Support\Facades\Route::has('astrology.index') ? route('astrology.index') : null,
+            'again_url' => route('astrology.index'),
         ]);
     }
 
