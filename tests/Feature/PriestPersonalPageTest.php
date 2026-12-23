@@ -120,3 +120,14 @@ it('reports the page name to Analytics', function () {
 
     expect(WebsiteAnalytics::pagePath($request))->toBe('/karthiksharma');
 });
+
+it('shows neighbouring days with the same hours as one line', function () {
+    $day = '6:00 AM - 12:00 PM';
+    $group = fn (array $hours) => \App\Services\Priests\PriestProfilePage::groupHours($hours);
+
+    expect($group([['Monday', $day], ['Tuesday', $day], ['Thursday', $day], ['Friday', '4:00 PM - 9:00 PM']]))
+        ->toBe([['Monday – Tuesday', $day], ['Thursday', $day], ['Friday', '4:00 PM - 9:00 PM']])
+        ->and($group(array_map(fn ($name) => [$name, $day], ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])))
+        ->toBe([['Every day', $day]])
+        ->and($group([]))->toBe([]);
+});

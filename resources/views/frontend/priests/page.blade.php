@@ -71,20 +71,24 @@
         </div>
     </header>
 
+    @include('frontend.priests._mandala')
+
     {{-- ============================ Hero ============================ --}}
     <section class="pp-hero position-relative overflow-hidden">
-        <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
-        <div class="container position-relative pt-4 pt-lg-5 pb-5">
+        <div class="pp-toran position-absolute top-0 start-0 w-100 pe-none" aria-hidden="true"></div>
+        <div class="container position-relative pp-site-hero">
             <div class="row g-4 g-lg-5 align-items-center flex-md-row-reverse">
                 <div class="col-12 col-md-5">
                     <div class="pp-portrait-wrap position-relative mx-auto">
+                        <svg class="pp-site-mandala position-absolute top-50 start-50 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
                         <div class="pp-arch position-relative overflow-hidden">
                             <div class="ratio pp-ratio-portrait">
                                 @if ($photo)
                                     <img src="{{ $photo }}" class="w-100 h-100 object-fit-cover" alt="{{ $priest['name'] }}" width="480" height="600" fetchpriority="high">
                                 @else
                                     <div class="pp-monogram-box d-flex align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
-                                        <span class="pp-monogram font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials }}</span>
+                                        <svg class="pp-site-seal position-absolute pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
+                                        <span class="pp-site-om position-relative text-center lh-1"><span class="d-block" lang="sa">ॐ</span><span class="pp-site-mono font-serif d-block mt-3">{{ $initials }}</span></span>
                                     </div>
                                 @endif
                             </div>
@@ -96,8 +100,8 @@
                 </div>
 
                 <div class="col-12 col-md-7 text-center text-md-start">
-                    <span class="pp-gold font-serif fst-italic d-block mb-2">Namaste, welcome</span>
-                    <h1 class="pp-name font-serif fw-bold mb-2">{{ $priest['name'] }}</h1>
+                    <p class="pp-shloka pp-gold mb-3" lang="sa">॥ श्री गणेशाय नमः ॥</p>
+                    <h1 class="pp-name pp-site-name font-serif fw-bold mb-3">{{ $priest['name'] }}</h1>
 
                     <ul class="list-unstyled d-flex flex-wrap justify-content-center justify-content-md-start column-gap-3 row-gap-1 mb-3 pp-soft">
                         <li><i class="bi bi-flower2 me-1 pp-gold" aria-hidden="true"></i>{{ $priest['title'] }}</li>
@@ -154,116 +158,144 @@
         </div>
     </div>
 
-    <div class="container py-5">
+    {{-- ============================ About ============================ --}}
+    <section id="ppAbout" class="pd-section pp-site-section" aria-labelledby="ppAboutTitle">
+        <div class="container">
+            @include('frontend.priests._heading', ['id' => 'ppAboutTitle', 'label' => 'About me', 'title' => 'Meet ' . $priest['name']])
 
-        {{-- About --}}
-        <section id="ppAbout" class="pd-section mb-5" aria-labelledby="ppAboutTitle">
-            <div class="row g-4 g-lg-5">
-                <div class="col-12 col-lg-7">
-                    <span class="pg-kicker">About me</span>
-                    <h2 id="ppAboutTitle" class="pd-h2 font-serif fw-bold mb-2">Meet {{ $priest['name'] }}</h2>
-                    <div class="pg-rule mb-4" aria-hidden="true"></div>
-                    <div class="pd-prose">
-                        @forelse ($bioParagraphs as $paragraph)
-                            <p>{!! nl2br(e($paragraph)) !!}</p>
-                        @empty
-                            <p>{{ $priest['name'] }} is a verified Vedic priest on Pooja Go{{ $priest['experience'] ? ' with ' . $priest['experience'] . ' of practice' : '' }}. Every ritual is performed with the proper vidhi and the sankalpam in your family's name and gotram.</p>
-                        @endforelse
-                        @if ($priest['experience_details'] !== '')
-                            <p>{!! nl2br(e($priest['experience_details'])) !!}</p>
-                        @endif
+            <div class="pp-site-words mx-auto text-center mb-4 mb-lg-5">
+                @forelse ($bioParagraphs as $paragraph)
+                    <p class="{{ $loop->first && mb_strlen($paragraph) <= 320 ? 'pp-site-quote font-serif' : '' }}">{!! nl2br(e($paragraph)) !!}</p>
+                @empty
+                    <p class="pp-site-quote font-serif">Every ritual is performed with the proper vidhi, and with the sankalpam in your family's name and gotram.</p>
+                @endforelse
+                @if ($priest['experience_details'] !== '')
+                    <p class="mb-0">{!! nl2br(e($priest['experience_details'])) !!}</p>
+                @endif
+            </div>
+
+            <div class="row g-3 g-lg-4 justify-content-center">
+                @if ($priest['specializations'])
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="pp-tile h-100 rounded-4 p-4 text-center">
+                            <span class="pp-tile-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true"><i class="bi bi-fire"></i></span>
+                            <h3 class="h5 font-serif fw-bold pd-ink mb-3">Specializes in</h3>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                @foreach ($priest['specializations'] as $specialization)
+                                    <span class="pd-chip rounded-pill">{{ $specialization }}</span>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
-                </div>
+                @endif
+                @if ($priest['languages'])
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="pp-tile h-100 rounded-4 p-4 text-center">
+                            <span class="pp-tile-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true"><i class="bi bi-translate"></i></span>
+                            <h3 class="h5 font-serif fw-bold pd-ink mb-3">Languages</h3>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                @foreach ($priest['languages'] as $language)
+                                    <span class="pd-chip rounded-pill">{{ $language }}</span>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @endif
+                @if ($weeklyHours)
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="pp-tile h-100 rounded-4 p-4 text-center">
+                            <span class="pp-tile-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+                            <h3 class="h5 font-serif fw-bold pd-ink mb-3">Hours</h3>
+                            <dl class="mb-0 small">
+                                @foreach (\App\Services\Priests\PriestProfilePage::groupHours($weeklyHours) as [$days, $hours])
+                                    <dt class="pd-ink">{{ $days }}</dt>
+                                    <dd class="pd-muted {{ $loop->last ? 'mb-0' : 'mb-2' }}">{!! implode('<br>', array_map('e', explode(', ', $hours))) !!}</dd>
+                                @endforeach
+                            </dl>
+                        </div>
+                    </div>
+                @endif
+                @if ($priest['temple'])
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="pp-tile h-100 rounded-4 p-4 text-center">
+                            <span class="pp-tile-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true"><i class="bi bi-bank"></i></span>
+                            <h3 class="h5 font-serif fw-bold pd-ink mb-3">Serves at</h3>
+                            <p class="mb-0">{{ $priest['temple'] }}</p>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
 
-                <div class="col-12 col-lg-5">
-                    <div class="pd-card-box rounded-4 p-3 p-sm-4 vstack gap-4">
-                        @if ($priest['specializations'])
-                            <div>
-                                <h3 class="h6 fw-bold pd-ink mb-2"><i class="bi bi-fire pd-gold me-2" aria-hidden="true"></i>Specializes in</h3>
-                                <div class="d-flex flex-wrap gap-2">
-                                    @foreach ($priest['specializations'] as $specialization)
-                                        <span class="pd-chip rounded-pill">{{ $specialization }}</span>
-                                    @endforeach
+    {{-- ============================ Services ============================ --}}
+    <section id="ppServices" class="pd-section pp-site-section pp-site-cream" aria-labelledby="ppServicesTitle">
+        <div class="container">
+            @include('frontend.priests._heading', ['id' => 'ppServicesTitle', 'label' => 'Poojas & rituals', 'title' => $hasServices ? 'Services and prices' : 'Poojas for your family'])
+            @include('frontend.priests._services')
+        </div>
+    </section>
+
+    {{-- ============================ How booking works ============================ --}}
+    @if ($hasServices)
+        <section class="pp-site-section pp-site-dark position-relative overflow-hidden" aria-labelledby="ppStepsTitle">
+            <svg class="pp-site-mandala pp-site-mandala-side position-absolute top-50 start-0 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
+            <div class="container position-relative">
+                @include('frontend.priests._heading', ['id' => 'ppStepsTitle', 'label' => 'Simple and secure', 'title' => 'How to book', 'light' => true])
+                <ol class="list-unstyled row g-4 mb-0">
+                    @foreach ([
+                        ['bi-flower2', 'Choose your pooja', 'See what is included, how long it takes and the exact price.'],
+                        ['bi-calendar2-heart', 'Pick a date and time', 'Only open times are shown, so there is no waiting for a reply.'],
+                        ['bi-house-heart', 'Pooja at your home', 'Pay securely online and get an instant confirmation by email.'],
+                    ] as [$icon, $step, $text])
+                        <li class="col-12 col-md-4">
+                            <div class="d-flex d-md-block align-items-center text-md-center gap-3">
+                                <span class="pp-step-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 mb-md-3" aria-hidden="true"><i class="bi {{ $icon }}"></i></span>
+                                <div>
+                                    <h3 class="h5 font-serif fw-bold text-white mb-1">{{ $loop->iteration }}. {{ $step }}</h3>
+                                    <p class="pp-soft mb-0">{{ $text }}</p>
                                 </div>
                             </div>
-                        @endif
-                        @if ($priest['languages'])
-                            <div>
-                                <h3 class="h6 fw-bold pd-ink mb-2"><i class="bi bi-translate pd-gold me-2" aria-hidden="true"></i>Languages</h3>
-                                <div class="d-flex flex-wrap gap-2">
-                                    @foreach ($priest['languages'] as $language)
-                                        <span class="pd-chip rounded-pill">{{ $language }}</span>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-                        @if ($priest['temple'])
-                            <div>
-                                <h3 class="h6 fw-bold pd-ink mb-1"><i class="bi bi-bank pd-gold me-2" aria-hidden="true"></i>Serves at</h3>
-                                <p class="mb-0">{{ $priest['temple'] }}</p>
-                            </div>
-                        @endif
-                        @if ($weeklyHours)
-                            <div>
-                                <h3 class="h6 fw-bold pd-ink mb-2"><i class="bi bi-clock-history pd-gold me-2" aria-hidden="true"></i>Weekly hours <span class="pd-muted fw-normal small">(IST)</span></h3>
-                                <ul class="list-unstyled small mb-0 vstack gap-2">
-                                    @foreach ($weeklyHours as [$day, $hours])
-                                        <li class="d-flex justify-content-between gap-3">
-                                            <span class="fw-semibold pd-ink">{{ $day }}</span>
-                                            <span class="pd-muted text-end">{{ $hours }}</span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
-                        @if (! $priest['specializations'] && ! $priest['languages'] && ! $priest['temple'] && ! $weeklyHours)
-                            <p class="mb-0"><i class="bi bi-patch-check pd-gold me-2" aria-hidden="true"></i>Verified by PoojaGo{{ $priest['member_since'] ? ', member since ' . $priest['member_since'] : '' }}</p>
-                        @endif
-                    </div>
-                </div>
+                        </li>
+                    @endforeach
+                </ol>
             </div>
         </section>
 
-        {{-- Services --}}
-        <section id="ppServices" class="pd-section mb-5" aria-labelledby="ppServicesTitle">
-            <span class="pg-kicker">Poojas &amp; rituals</span>
-            <h2 id="ppServicesTitle" class="pd-h2 font-serif fw-bold mb-2">Services and prices</h2>
-            <div class="pg-rule mb-4" aria-hidden="true"></div>
-            @include('frontend.priests._services')
+        {{-- ============================ Open dates ============================ --}}
+        <section id="availability" class="pd-section pp-site-section" aria-labelledby="ppAvailTitle">
+            <div class="container">
+                @include('frontend.priests._heading', ['id' => 'ppAvailTitle', 'label' => 'Plan your ritual', 'title' => 'Open dates in the next two weeks'])
+                <div class="pp-site-dates mx-auto">
+                    @include('frontend.priests._availability')
+                </div>
+            </div>
         </section>
+    @endif
 
-        {{-- Open dates --}}
-        @if ($hasServices)
-            <section id="availability" class="pd-section {{ $hasReviews ? 'mb-5' : '' }}" aria-labelledby="ppAvailTitle">
-                <span class="pg-kicker">Plan your ritual</span>
-                <h2 id="ppAvailTitle" class="pd-h2 font-serif fw-bold mb-2">Open dates in the next two weeks</h2>
-                <div class="pg-rule mb-4" aria-hidden="true"></div>
-                @include('frontend.priests._availability')
-            </section>
-        @endif
-
-        {{-- Reviews --}}
-        @if ($hasReviews)
-            <section id="reviews" class="pd-section" aria-labelledby="ppReviewsTitle">
-                <span class="pg-kicker">Devotee experiences</span>
-                <h2 id="ppReviewsTitle" class="pd-h2 font-serif fw-bold mb-2">Reviews &amp; ratings</h2>
-                <div class="pg-rule mb-4" aria-hidden="true"></div>
+    {{-- ============================ Reviews ============================ --}}
+    @if ($hasReviews)
+        <section id="reviews" class="pd-section pp-site-section pp-site-cream" aria-labelledby="ppReviewsTitle">
+            <div class="container">
+                @include('frontend.priests._heading', ['id' => 'ppReviewsTitle', 'label' => 'Devotee experiences', 'title' => 'Reviews & ratings'])
                 <div class="row g-4 align-items-start">
                     <div class="col-12 col-lg-4">
                         @include('frontend.priests._score')
                     </div>
-                    <div class="col-12 col-lg-8">
+                    <div class="col-12 col-lg-8 pp-site-reviews">
                         @include('frontend.priests._review-list')
                     </div>
                 </div>
-            </section>
-        @endif
-    </div>
+            </div>
+        </section>
+    @endif
 
     {{-- ============================ Closing call + footer ============================ --}}
-    <footer class="pp-site-foot">
-        <div class="container py-5 text-center">
-            <h2 class="font-serif fw-bold text-white mb-2">Planning a pooja at home?</h2>
+    <footer class="pp-site-foot pp-site-dark position-relative overflow-hidden">
+        <svg class="pp-site-mandala pp-site-mandala-foot position-absolute start-50 pe-none" aria-hidden="true"><use href="#ppMandala"/></svg>
+        <div class="container position-relative pp-site-section text-center">
+            <img src="{{ asset('images/icons/diya-icon.webp') }}" class="pp-site-diya mb-3" alt="" loading="lazy" width="72" height="72">
+            <h2 class="pp-site-title font-serif fw-bold text-white mb-2">Planning a pooja at home?</h2>
             <p class="pp-soft mb-4">Book {{ $priest['name'] }} online, with secure payment through PoojaGo.</p>
             <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 gap-sm-3 mb-3">
                 <a href="{{ $hasServices ? $bookUrl : route('support.contact') }}" class="btn pg-btn-gold rounded-pill px-4 position-relative overflow-hidden" rel="nofollow">{{ $hasServices ? 'Choose a date' : 'Ask to book' }}</a>
@@ -271,7 +303,7 @@
             </div>
             <p class="small mb-0 text-break"><a href="{{ $personalUrl }}" class="pp-gold">{{ $shortAddress }}</a></p>
         </div>
-        <div class="pp-site-foot-line">
+        <div class="pp-site-foot-line position-relative">
             <div class="container py-3 d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 small">
                 <a href="{{ route('home') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none pp-soft">
                     Personal page on <img src="{{ asset('images/logo-white-small.webp') }}" alt="Pooja Go" class="pp-site-logo" width="102" height="34">

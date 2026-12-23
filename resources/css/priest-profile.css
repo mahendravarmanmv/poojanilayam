@@ -6,6 +6,9 @@
    the stats strip, service cards and the confirmation seal.
    ========================================================================== */
 
+/* The date strip borrows its colours from the booking page. */
+.pp-page { --bk-ink: #3d2a24; --bk-muted: #7a6358; --bk-line: rgba(200, 150, 46, .3); --bk-cream: #fdf6ea; }
+
 /* ---------- Profile hero ---------- */
 .pp-hero {
     color: var(--pg-cream);
@@ -79,7 +82,7 @@
 /* ---------- Personal page (/karthiksharma): own header and footer ---------- */
 .pp-site { --pg-header-h: 61px; }
 .pp-site .pd-section, .pp-site #availability, .pp-site #reviews { scroll-margin-top: calc(var(--pg-header-h) + 1.5rem); }
-.pp-site-bar, .pp-site-foot { background: var(--pg-maroon-900); }
+.pp-site-bar { background: var(--pg-maroon-900); }
 .pp-site-bar { border-bottom: 1px solid rgba(233, 196, 106, .4); }
 .pp-site-face { width: 44px; height: 44px; object-position: top; border: 1px solid var(--pg-gold-400); }
 .pp-site-initials { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600)); }
@@ -88,6 +91,40 @@
 .pp-site-share { width: 40px; height: 40px; }
 .pp-site-foot-line { border-top: 1px solid rgba(233, 196, 106, .25); }
 .pp-site-logo { height: 34px; width: auto; }
+
+.pp-site-section { padding-block: clamp(3rem, 7vw, 5.5rem); }
+.pp-site-cream { background: linear-gradient(180deg, #fdf6ea, #fbf1dc); border-block: 1px solid rgba(200, 150, 46, .22); }
+.pp-site-dark { background: radial-gradient(ellipse 60% 90% at 50% 0%, rgba(168, 73, 46, .45), transparent 70%), linear-gradient(120deg, var(--pg-maroon-900), var(--pg-maroon-800) 50%, var(--pg-maroon-900)); }
+.pp-site-title { color: var(--pg-maroon-800); font-size: clamp(1.65rem, 3.6vw, 2.6rem); line-height: 1.15; }
+.pp-lotus-line::before, .pp-lotus-line::after { content: ""; width: 72px; height: 1px; background: linear-gradient(90deg, transparent, var(--pg-gold-600)); }
+.pp-lotus-line::after { transform: scaleX(-1); }
+
+/* Hero: garland along the top, gold name, mandala halo turning slowly behind the portrait */
+.pp-site-hero { padding-top: clamp(3.25rem, 6vw, 5.5rem); padding-bottom: clamp(4.5rem, 8vw, 7rem); }
+.pp-toran {
+    height: 34px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='34' fill='none' stroke='%23e9c46a' stroke-opacity='.75'%3E%3Cpath d='M0 1Q28 17 56 1'/%3E%3Cpath d='M14 6C9 14 10 20 14 26C18 20 19 14 14 6ZM42 6C37 14 38 20 42 26C46 20 47 14 42 6ZM28 9C22 18 23 25 28 32C33 25 34 18 28 9ZM28 13V27M14 10V22M42 10V22' fill='%23e9c46a' fill-opacity='.2'/%3E%3Ccircle cx='0' cy='3' r='3.5' fill='%23e9c46a'/%3E%3Ccircle cx='56' cy='3' r='3.5' fill='%23e9c46a'/%3E%3C/svg%3E") repeat-x center top;
+}
+.pp-shloka { font-size: 1.1rem; letter-spacing: .04em; }
+.pp-site-name { color: transparent; background: linear-gradient(100deg, #fff6dc, var(--pg-gold-400) 45%, #fff1c9 75%, var(--pg-gold-400)); background-clip: text; font-size: clamp(2.3rem, 5.4vw, 4.4rem); line-height: 1.12; }
+.pp-site .pp-portrait-wrap { max-width: 370px; }
+.pp-site-mandala { width: 175%; max-width: none; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .34; translate: -50% -50%; animation: pp-turn 160s linear infinite; }
+.pp-site-mandala-side { width: 560px; opacity: .14; }
+.pp-site-mandala-foot { width: 760px; top: 45%; opacity: .12; }
+.pp-site-seal { width: 82%; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .55; }
+.pp-site-om { color: var(--pg-gold-400); font-size: 5.5rem; }
+.pp-site-mono { color: var(--pg-gold-200); font-size: 1.6rem; letter-spacing: .3em; text-indent: .3em; }
+@keyframes pp-turn { to { rotate: 360deg; } }
+
+.pp-site-words { max-width: 46rem; line-height: 1.8; }
+.pp-site-quote { color: var(--pg-maroon-800); font-size: clamp(1.2rem, 2.3vw, 1.6rem); line-height: 1.6; }
+.pp-tile { background: linear-gradient(180deg, #fff, #fdf8ee); border: 1px solid rgba(200, 150, 46, .35); border-top: 3px solid var(--pg-gold-400); box-shadow: 0 24px 44px -36px rgba(46, 7, 4, .7); }
+.pp-tile-icon, .pp-step-icon { width: 60px; height: 60px; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--pg-gold-400); font-size: 1.5rem; }
+.pp-step-icon { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600)); box-shadow: 0 0 0 5px rgba(233, 196, 106, .18); }
+.pp-site-dates { max-width: 1000px; }
+.pp-site-dates .bk-date { box-shadow: 0 12px 22px -18px rgba(46, 7, 4, .6); }
+.pp-site-reviews > .mt-4:first-child { margin-top: 0 !important; }
+.pp-site-diya { width: 72px; height: auto; }
 
 /* ---------- Booking page: service choice radio card ---------- */
 .pp-svc-desc { color: #7a6358; }
@@ -133,7 +170,14 @@
     .pp-service-price { font-size: 1.2rem; }
 }
 
+@media (max-width: 767.98px) {
+    .pp-site .pp-portrait-wrap { max-width: 250px; }
+    .pp-site-om { font-size: 4rem; }
+    .pp-site-mono { font-size: 1.2rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .pp-site-mandala { animation: none; }
     .pp-service { transition: none; }
     .pp-done-seal { animation: none; }
 }

@@ -55,6 +55,35 @@ class PriestProfilePage
         return $path ? (filter_var($path, FILTER_VALIDATE_URL) ? $path : asset($path)) : null;
     }
 
+    /** Neighbouring days with the same hours become one line: [['Monday – Saturday', '6:00 AM - 12:00 PM'], ...]. */
+    public static function groupHours(array $weeklyHours): array
+    {
+        $week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        $groups = [];
+
+        foreach ($weeklyHours as [$day, $hours]) {
+            $last = array_key_last($groups);
+            $follows = $last !== null
+                && $groups[$last]['hours'] === $hours
+                && array_search($day, $week, true) === array_search($groups[$last]['to'], $week, true) + 1;
+
+            if ($follows) {
+                $groups[$last]['to'] = $day;
+            } else {
+                $groups[] = ['from' => $day, 'to' => $day, 'hours' => $hours];
+            }
+        }
+
+        return array_map(fn ($g) => [
+            match (true) {
+                $g['from'] === 'Monday' && $g['to'] === 'Sunday' => 'Every day',
+                $g['from'] === $g['to'] => $g['from'],
+                default => $g['from'] . ' – ' . $g['to'],
+            },
+            $g['hours'],
+        ], $groups);
+    }
+
     /** Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), same rule as the listing. */
     private static function initials(string $name): string
     {
