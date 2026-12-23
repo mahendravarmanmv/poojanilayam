@@ -181,9 +181,8 @@ Route::prefix('temples')
         Route::get('/{slug}/poojas', [TempleController::class, 'poojas'])
             ->name('poojas');
 
-        // TEMP-HIDDEN: astrology/donations
-        // Route::get('/{slug}/donations', [TempleController::class, 'donations'])
-        //     ->name('donations');
+        Route::get('/{slug}/donations', [TempleController::class, 'donations'])
+            ->name('donations');
 
         Route::get('/{slug}/timings', [TempleController::class, 'timings'])
             ->name('timings');
@@ -241,8 +240,6 @@ Route::prefix('priests')
 |--------------------------------------------------------------------------
 */
 
-// Astrology pages are live by URL only: menus, footer, home page, sitemap and search
-// keep their links commented out (TEMP-HIDDEN) until Astrology is announced.
 Route::prefix('astrology')
     ->name('astrology.')
     ->group(function () {
@@ -351,22 +348,6 @@ Route::prefix('orders')
 |--------------------------------------------------------------------------
 */
 
-// TEMP-HIDDEN: astrology/donations : the public donation pages are switched off (commented out below).
-// The payment return URL and its thank-you page stay live so that a donation paid just before the switch-off is still
-// recorded (PayU webhooks go to the shared /payments/payu/webhook). Delete this small group when the full group below is restored.
-Route::prefix('donations')
-    ->name('donation.')
-    ->controller(DonationController::class)
-    ->group(function () {
-        // The payment return redirects here, so the thank-you page stays too.
-        Route::get('/success', 'success')
-            ->name('success');
-
-        Route::get('/payment/return', 'paymentReturn')
-            ->name('payment.return');
-    });
-
-/* TEMP-HIDDEN: astrology/donations : full public donations route group. Remove this comment wrapper (and the small group above) to restore.
 Route::prefix('donations')
     ->name('donation.')
     ->controller(DonationController::class)
@@ -398,7 +379,6 @@ Route::prefix('donations')
             ->where('slug', '[A-Za-z0-9-]+')
             ->name('show');
     });
-*/
 
 
 

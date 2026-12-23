@@ -2,12 +2,9 @@
 
 @section('title', 'Pooja Go | Modern Divine')
 
-{{-- TEMP-HIDDEN: astrology/donations : original description was
-    'Discover authentic poojas, sacred temples, trusted priests, digital spiritual services, astrology and pooja samagri with Pooja Go.'
---}}
 @section(
     'meta_description',
-    'Discover authentic poojas, sacred temples, trusted priests, digital spiritual services and pooja samagri with Pooja Go.'
+    'Discover authentic poojas, sacred temples, trusted priests, digital spiritual services, astrology and pooja samagri with Pooja Go.'
 )
 
 @section('content')
@@ -87,8 +84,7 @@
     $quickLinks = [
         ['label' => 'Pooja', 'icon' => 'pooja', 'url' => route('pooja.index')],
         ['label' => 'Priest', 'icon' => 'priest', 'url' => route('priest.index')],
-        // TEMP-HIDDEN: astrology/donations
-        // ['label' => 'Astrology', 'icon' => 'astrology', 'url' => route('astrology.index')],
+        ['label' => 'Astrology', 'icon' => 'astrology', 'url' => route('astrology.index')],
         ['label' => 'Store', 'icon' => 'store', 'url' => route('store.index')],
     ];
 
@@ -148,7 +144,7 @@
 
                 {{-- Quick Navigation --}}
                 <nav class="pg-quick rounded-4 p-2 pg-fade-up pg-d-5" aria-label="Quick links">
-                    {{-- Column count follows the number of links, so hiding or restoring one keeps the bar even. --}}
+                    {{-- Column count follows the number of links, so the bar stays even. --}}
                     <div class="row row-cols-{{ count($quickLinks) }} g-1 g-sm-2">
                         @foreach ($quickLinks as $link)
                             {{-- divider line between items so each reads as its own button --}}
@@ -517,10 +513,9 @@
 </section> --}}
 
 
-{{-- TEMP-HIDDEN: astrology/donations : Explore Astrology section hidden. Remove this comment wrapper to restore.
-============================================================
+{{-- ============================================================
      ASTROLOGY
-============================================================
+============================================================ --}}
 
 <section class="py-5 pg-section-maroon position-relative overflow-hidden">
     <div class="{{ $edge }} py-lg-4 position-relative">
@@ -551,7 +546,6 @@
         </div>
     </div>
 </section>
---}}
 
 
 {{-- ============================================================
@@ -680,11 +674,9 @@
                 <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold rounded-pill px-4 py-2 position-relative overflow-hidden">
                     Explore Poojas <i class="bi bi-arrow-right ms-1"></i>
                 </a>
-                {{-- TEMP-HIDDEN: astrology/donations
                 <a href="{{ route('donation.index') }}" class="btn pg-btn-ghost rounded-pill px-4 py-2">
                     Make a Donation
                 </a>
-                --}}
             </div>
         </div>
     </div>

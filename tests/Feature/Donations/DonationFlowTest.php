@@ -33,7 +33,7 @@ function donationPayload(array $overrides = []): array
     ], $overrides);
 }
 
-/** Through the donate form (needs the public donation routes, TEMP-HIDDEN for now). */
+/** Through the donate form. */
 function startDonation(array $overrides = []): Donation
 {
     $response = test()->postJson(route('donation.submit'), donationPayload($overrides))

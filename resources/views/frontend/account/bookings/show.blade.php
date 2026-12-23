@@ -147,10 +147,7 @@
                     @if ($priestUrl)
                         <a href="{{ $priestUrl }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-person-heart me-1" aria-hidden="true"></i>View priest profile</a>
                     @endif
-                    {{-- TEMP-HIDDEN: astrology/donations : guard added so a missing again_url hides the button --}}
-                    @if ($booking['again_url'])
-                        <a href="{{ $booking['again_url'] }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Book again</a>
-                    @endif
+                    <a href="{{ $booking['again_url'] }}" class="btn ac-btn-outline rounded-pill"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Book again</a>
                     @if ($cancelQuote && $cancelQuote['allowed'])
                         <button type="button" class="btn ac-btn-cancel rounded-pill" data-bs-toggle="modal" data-bs-target="#acCancelModal"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel booking</button>
                     @endif

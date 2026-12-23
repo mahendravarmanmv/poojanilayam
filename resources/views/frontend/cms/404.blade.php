@@ -321,8 +321,7 @@
                     <div
                         class="row
                                row-cols-2
-                               {{-- TEMP-HIDDEN: astrology/donations : was row-cols-md-3 with 6 links --}}
-                               row-cols-md-2
+                               row-cols-md-3
                                g-2
                                g-md-3"
                     >
@@ -347,13 +346,11 @@
                                 'url' => '/temples'
                             ],
 
-                            {{-- TEMP-HIDDEN: astrology/donations
                             [
                                 'icon' => 'bi-moon-stars',
                                 'title' => 'Astrology',
                                 'url' => '/astrology'
                             ],
-                            --}}
 
                             [
                                 'icon' => 'bi-shop',
@@ -361,13 +358,11 @@
                                 'url' => '/shop'
                             ],
 
-                            {{-- TEMP-HIDDEN: astrology/donations
                             [
                                 'icon' => 'bi-gift',
                                 'title' => 'Donations',
                                 'url' => '/donations'
                             ]
-                            --}}
 
                         ] as $destination)
 
