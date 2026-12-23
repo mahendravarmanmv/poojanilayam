@@ -46,7 +46,11 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
             <span><i class="bi bi-flower2 me-1"></i>Authentic Vedic rituals</span>
             <span><i class="bi bi-shield-lock-fill me-1"></i>Secure payments</span>
         </div>
+        @guest
+        <span>Are you a priest? <a href="{{ route('priest.join') }}" class="pg-topbar-link fw-semibold ms-1">Join as a Priest <i class="bi bi-arrow-right" aria-hidden="true"></i></a></span>
+        @else
         <span class="fst-italic opacity-75">Your Divine Pooja Partner</span>
+        @endguest
     </div>
 </div>
 

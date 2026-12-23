@@ -105,8 +105,6 @@
     .pg-hero-title .pg-gold-text { white-space: nowrap; }
 }
 .pg-hero-lead { color: rgba(251, 241, 220, .85); font-size: 1.05rem; max-width: 34rem; }
-.pg-hero-join { color: var(--pg-gold-400); }
-.pg-hero-join:hover, .pg-hero-join:focus-visible { color: #fff; }
 
 .pg-trust-icon {
     width: 40px; height: 40px;
