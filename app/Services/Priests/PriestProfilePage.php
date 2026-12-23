@@ -125,7 +125,7 @@ class PriestProfilePage
             $priest['languages'] ? ['bi-translate', (string) count($priest['languages']), Str::plural('Language', count($priest['languages']))] : null,
             $priest['reviews'] > 0
                 ? ['bi-star-fill', number_format($priest['rating_value'], 1), $priest['reviews'] . ' ' . Str::plural('review', $priest['reviews'])]
-                : ['bi-patch-check', 'Verified', 'Background checked'],
+                : ['bi-patch-check', 'Verified', 'by PoojaGo'],
         ]));
     }
 
