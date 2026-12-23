@@ -16,7 +16,7 @@
         <span class="pg-google-text">{{ $from === 'register' ? 'Sign up with Google' : 'Continue with Google' }}</span>
     </a>
 
-    <div class="d-flex align-items-center gap-3 {{ $from === 'register' ? 'my-2' : 'my-4' }}" role="separator">
+    <div class="d-flex align-items-center gap-3 {{ $from === 'register' ? 'my-2' : 'my-3' }}" role="separator">
         <span class="pg-google-rule flex-grow-1"></span>
         <span class="pg-auth-eyebrow text-uppercase fw-semibold small text-nowrap">or</span>
         <span class="pg-google-rule pg-google-rule--end flex-grow-1"></span>

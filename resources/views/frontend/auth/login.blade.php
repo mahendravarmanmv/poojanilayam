@@ -3,10 +3,8 @@
 @section('title', 'Login to Your Account | Pooja Go')
 @section('meta_description', 'Login to Pooja Go to book poojas and Vedic priests, track your store orders and donations, and manage your devotional services in one place.')
 
-@section('auth_icon', 'bi-person-circle')
-@section('auth_eyebrow', 'Welcome back')
+@section('auth_compact', '1')
 @section('auth_heading', 'Login to Pooja Go')
-@section('auth_subtitle', 'Continue your spiritual journey with us.')
 
 @section('auth_form')
     @include('frontend.auth._messages', ['fields' => ['identifier', 'password']])
@@ -16,12 +14,12 @@
         @csrf
 
         <div class="mb-3">
-            <label for="identifier" class="form-label fw-semibold small pg-auth-label">Email or mobile number</label>
-            <div class="input-group input-group-lg has-validation">
+            <label for="identifier" class="form-label fw-semibold small mb-1 pg-auth-label">Email or mobile number</label>
+            <div class="input-group has-validation">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                 <input type="text" id="identifier" name="identifier" value="{{ old('identifier') }}"
                        class="form-control @error('identifier') is-invalid @enderror"
-                       placeholder="you@example.com or 98xxxxxxxx" autocomplete="username" maxlength="191" required autofocus
+                       placeholder="Email or 10-digit number" autocomplete="username" maxlength="191" required autofocus
                        @error('identifier') aria-describedby="identifierError" @enderror>
                 @error('identifier')<div id="identifierError" class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
@@ -29,10 +27,10 @@
 
         <div class="mb-3">
             <div class="d-flex justify-content-between align-items-baseline">
-                <label for="password" class="form-label fw-semibold small pg-auth-label">Password</label>
+                <label for="password" class="form-label fw-semibold small mb-1 pg-auth-label">Password</label>
                 <a href="{{ route('auth.forgot-password') }}" class="small pg-auth-link">Forgot password?</a>
             </div>
-            <div class="input-group input-group-lg has-validation">
+            <div class="input-group has-validation">
                 <span class="input-group-text"><i class="bi bi-lock"></i></span>
                 <input type="password" id="password" name="password"
                        class="form-control @error('password') is-invalid @enderror"
@@ -45,7 +43,7 @@
             </div>
         </div>
 
-        <div class="form-check mb-4">
+        <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="remember" value="1" id="remember" @checked(old('remember'))>
             <label class="form-check-label small" for="remember">Keep me signed in</label>
         </div>

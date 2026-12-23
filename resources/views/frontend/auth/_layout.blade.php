@@ -29,7 +29,7 @@
                     <div class="row g-0">
 
                         {{-- Brand panel (large screens) --}}
-                        <aside class="pg-auth-aside col-lg-5 d-none d-lg-flex flex-column justify-content-between position-relative p-5" aria-label="Why Pooja Go">
+                        <aside @class(['pg-auth-aside col-lg-5 d-none d-lg-flex flex-column justify-content-between position-relative', 'p-4' => $authCompact, 'p-5' => ! $authCompact]) aria-label="Why Pooja Go">
                             <div class="position-relative">
                                 <span class="pg-auth-aside-eyebrow d-inline-flex align-items-center gap-2 text-uppercase fw-semibold small">
                                     <i class="bi bi-flower1"></i> Pooja Go
@@ -42,7 +42,7 @@
                                 </p>
                             </div>
 
-                            <ul class="list-unstyled position-relative d-grid gap-3 my-5">
+                            <ul @class(['list-unstyled position-relative d-grid', 'gap-2 my-4' => $authCompact, 'gap-3 my-5' => ! $authCompact])>
                                 <li class="d-flex align-items-center gap-3">
                                     <span class="pg-auth-aside-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-patch-check"></i></span>
                                     <span>Verified Vedic priests</span>
@@ -68,8 +68,8 @@
                         </aside>
 
                         {{-- Form panel --}}
-                        <div class="col-lg-7 bg-white">
-                            <div @class(['mx-auto pg-auth-body', 'pg-auth-body--compact p-3 px-sm-4' => $authCompact, 'px-3 py-4 p-sm-5' => ! $authCompact])>
+                        <div @class(['col-lg-7 bg-white', 'd-flex align-items-center' => $authCompact])>
+                            <div @class(['mx-auto pg-auth-body', 'pg-auth-body--compact w-100 p-3 px-sm-4' => $authCompact, 'px-3 py-4 p-sm-5' => ! $authCompact])>
                                 @if ($authCompact)
                                 <h1 class="font-serif fw-bold pg-auth-title text-center mb-3">@yield('auth_heading')</h1>
                                 @else
