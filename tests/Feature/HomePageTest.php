@@ -23,5 +23,6 @@ it('renders the home page with its sections and working links', function () {
         ->assertSee('href="' . route('astrology.index') . '"', false)
         ->assertSee('href="' . route('store.index') . '"', false)
         ->assertSee('href="' . route('donation.index') . '"', false)
-        ->assertSee('href="' . route('astrology.kundli') . '"', false);
+        // TEMP-HIDDEN: astrology-unfinished : was ->assertSee('href="' . route('astrology.kundli') . '"', false);
+        ->assertDontSee('/astrology/kundli', false);
 });

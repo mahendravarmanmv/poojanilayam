@@ -3,9 +3,10 @@
 
 @section('title', $content->get('hero_title') . ' | Astrology | Pooja Go')
 
+{{-- TEMP-HIDDEN: astrology-unfinished : the description ended "love, career, finance and health, and consult expert astrologers with Pooja Go." --}}
 @section(
     'meta_description',
-    'Read your daily horoscope based on Vedic astrology for all 12 rashis: love, career, finance and health, and consult expert astrologers with Pooja Go.'
+    'Read your daily horoscope based on Vedic astrology for all 12 rashis: love, career, finance and health, updated every day by Pooja Go.'
 )
 
 @section('content')
@@ -77,9 +78,11 @@
                     <a href="#todays-horoscope" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden">
                         {{ $content->get('hero_button_text') }} <i class="bi bi-arrow-down-short ms-1"></i>
                     </a>
+                    {{-- TEMP-HIDDEN: astrology-unfinished
                     <a href="{{ route('astrology.booking') }}" class="btn pg-btn-ghost btn-lg rounded-pill px-4">
                         Talk to an Astrologer
                     </a>
+                    --}}
                 </div>
 
                 <ul class="list-unstyled d-flex flex-wrap gap-3 gap-sm-4 mb-0 pg-fade-up pg-d-4">
@@ -193,7 +196,9 @@
                     @unless ($isToday)
                         <a href="{{ route('astrology.index') }}#select-date" class="btn pg-btn-maroon rounded-pill px-4">See today's horoscope <i class="bi bi-arrow-right ms-1"></i></a>
                     @endunless
+                    {{-- TEMP-HIDDEN: astrology-unfinished
                     <a href="{{ route('astrology.booking') }}" class="btn pg-btn-outline rounded-pill px-4">Consult an Astrologer</a>
+                    --}}
                 </div>
             </div>
         @else
@@ -259,6 +264,7 @@
      EXPERT ASTROLOGERS CTA
 ============================================================ --}}
 
+{{-- TEMP-HIDDEN: astrology-unfinished : remove this wrapper to restore the section.
 <section class="pb-5">
     <div class="{{ $edge }}">
         <div class="as-cta rounded-4 overflow-hidden position-relative pg-reveal">
@@ -283,6 +289,7 @@
         </div>
     </div>
 </section>
+--}}
 
 @endsection
 

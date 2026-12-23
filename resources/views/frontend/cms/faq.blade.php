@@ -252,11 +252,14 @@
                 'What astrology services are available?',
 
             'answer' =>
-                'The documented astrology module includes Horoscope,
-                Kundli, Match Making, Numerology, Palm Reading and
-                Vastu Consultation.'
+                // TEMP-HIDDEN: astrology-unfinished : answer was 'The documented astrology module includes Horoscope,
+                // Kundli, Match Making, Numerology, Palm Reading and Vastu Consultation.'
+                'You can read a free daily horoscope for all 12 rashis on the
+                Astrology page, with guidance on love, career, finance and
+                health.'
         ],
 
+        /* TEMP-HIDDEN: astrology-unfinished
         [
             'category' => 'astrology',
 
@@ -269,6 +272,7 @@
                 available slot, complete payment and attend the
                 consultation.'
         ],
+        */
 
 
         /*

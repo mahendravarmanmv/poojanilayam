@@ -35,7 +35,9 @@
         ],
         [
             'title' => 'Astrology',
-            'text' => 'Read your daily horoscope and ask for guidance on kundli, match-making, numerology, palm reading and vastu.',
+            // TEMP-HIDDEN: astrology-unfinished : original line kept below
+            // 'text' => 'Read your daily horoscope and ask for guidance on kundli, match-making, numerology, palm reading and vastu.',
+            'text' => 'Read the daily horoscope for your rashi, with guidance on love, career, finance and health.',
             'route' => 'astrology.index',
             'cta' => 'Visit astrology',
             'img' => 'images/menu/astrology-zodiac.webp',

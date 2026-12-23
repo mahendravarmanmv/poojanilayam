@@ -250,23 +250,29 @@ Route::prefix('astrology')
         Route::get('/horoscope', [\App\Http\Controllers\Web\AstrologyController::class, 'horoscope'])
             ->name('horoscope');
 
-        Route::view('/kundli', 'frontend.astrology.kundli')
-            ->name('kundli');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/kundli', 'frontend.astrology.kundli')
+        //     ->name('kundli');
 
-        Route::view('/match-making', 'frontend.astrology.match-making')
-            ->name('match-making');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/match-making', 'frontend.astrology.match-making')
+        //     ->name('match-making');
 
-        Route::view('/numerology', 'frontend.astrology.numerology')
-            ->name('numerology');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/numerology', 'frontend.astrology.numerology')
+        //     ->name('numerology');
 
-        Route::view('/palm-reading', 'frontend.astrology.palm-reading')
-            ->name('palm-reading');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/palm-reading', 'frontend.astrology.palm-reading')
+        //     ->name('palm-reading');
 
-        Route::view('/vastu-consultation', 'frontend.astrology.vastu-consultation')
-            ->name('vastu');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/vastu-consultation', 'frontend.astrology.vastu-consultation')
+        //     ->name('vastu');
 
-        Route::view('/booking', 'frontend.astrology.booking')
-            ->name('booking');
+        // TEMP-HIDDEN: astrology-unfinished
+        // Route::view('/booking', 'frontend.astrology.booking')
+        //     ->name('booking');
     });
 
 
