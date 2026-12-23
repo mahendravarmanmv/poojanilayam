@@ -6,6 +6,7 @@
 
 /* ---------- Buttons ---------- */
 .pg-btn-gold {
+    position: relative; overflow: hidden; /* keeps the light sweep inside the button */
     color: var(--pg-maroon-900);
     font-weight: 600;
     background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
