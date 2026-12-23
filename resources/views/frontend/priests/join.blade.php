@@ -280,13 +280,12 @@
                     <div class="ct-aside d-grid gap-4">
                         @unless ($registeredName)
                             <div class="pj-card pp-hero position-relative overflow-hidden rounded-4 p-4 text-center" data-pj-card>
-                                <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
+                                @include('frontend.priests._mandala')
+                                @include('frontend.priests._oms')
                                 <div class="position-relative">
                                     <p class="lg-kicker small fw-semibold text-uppercase mb-3">How devotees will see you</p>
-                                    <div class="pj-card-photo mx-auto mb-4">
-                                        <div class="pp-arch pp-ratio-portrait ratio overflow-hidden">
-                                            <div class="pp-monogram-box d-flex align-items-center justify-content-center" data-pj-card-photo><span class="pj-om font-serif" aria-hidden="true">ॐ</span></div>
-                                        </div>
+                                    <div class="pp-portrait-wrap position-relative mx-auto">
+                                        @include('frontend.priests._portrait', ['name' => 'Your photo', 'photo' => null])
                                     </div>
                                     <p class="font-serif h4 text-white text-break mb-1" data-pj-card-name>Your name</p>
                                     <p class="pp-gold small fw-semibold text-break mb-3" data-pj-card-title>Your specialization</p>

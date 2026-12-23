@@ -83,7 +83,7 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
 
     // ---------- Live profile card ----------
     const card = document.querySelector('[data-pj-card]');
-    const cardPhoto = card.querySelector('[data-pj-card-photo]');
+    const cardPhoto = card.querySelector('[data-pp-portrait]');
     const emptyCardPhoto = cardPhoto.innerHTML;
     const put = (key, value) => {
         const target = card.querySelector(`[data-pj-card-${key}]`);

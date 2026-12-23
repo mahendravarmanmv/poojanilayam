@@ -28,9 +28,10 @@
 <div class="pd-page pp-page" data-pd-page>
 
     {{-- ============================ HERO ============================ --}}
+    @include('frontend.priests._mandala')
     <section class="pp-hero position-relative overflow-hidden">
-        <div class="pp-hero-glow position-absolute top-0 end-0 pe-none" aria-hidden="true"></div>
-        <div class="container position-relative pt-4 pt-lg-5 pb-5">
+        @include('frontend.priests._oms')
+        <div class="container position-relative pp-site-hero">
 
             @if (session('success'))
                 <div class="alert pd-flash d-flex align-items-center gap-2 rounded-pill py-2 px-3 small mb-4" role="status">
@@ -39,20 +40,10 @@
             @endif
 
             <div class="row g-4 g-lg-5 align-items-center">
-                {{-- Portrait in a gold temple-arch frame --}}
-                <div class="col-12 col-md-5 col-lg-4">
+                {{-- Portrait in the golden lotus, as on the personal page --}}
+                <div class="col-12 col-md-5">
                     <div class="pp-portrait-wrap position-relative mx-auto">
-                        <div class="pp-arch position-relative overflow-hidden">
-                            <div class="ratio pp-ratio-portrait">
-                                @if ($photo)
-                                    <img src="{{ $photo }}" class="w-100 h-100 object-fit-cover" alt="{{ $priest['name'] }}" width="480" height="600" fetchpriority="high">
-                                @else
-                                    <div class="pp-monogram-box d-flex align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
-                                        <span class="pp-monogram font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials }}</span>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
+                        @include('frontend.priests._portrait', ['name' => $priest['name']])
 
                         <div class="position-absolute top-0 end-0 d-flex flex-column gap-2 pp-tools">
                             @auth
@@ -84,7 +75,7 @@
                 </div>
 
                 {{-- Summary --}}
-                <div class="col-12 col-md-7 col-lg-8 text-center text-md-start">
+                <div class="col-12 col-md-7 text-center text-md-start">
                     <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-3">
                         <span class="bk-badge badge rounded-pill text-uppercase">{{ $priest['title'] }}</span>
                         @if ($nextSlot)

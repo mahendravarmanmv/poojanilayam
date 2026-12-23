@@ -49,7 +49,7 @@ it('renders the registration page with SEO tags and no inline styles', function 
 
 it('links to the registration page from the priests page, footer and sign-up page', function () {
     expect(substr_count($this->get(route('priest.index'))->assertOk()->getContent(), route('priest.join')))->toBeGreaterThanOrEqual(2);
-    $this->get(route('auth.register'))->assertOk()->assertSee('Are you a priest?');
+    $this->get(route('auth.register'))->assertOk()->assertSee('I am a priest');
 });
 
 it('saves a registration as pending, with services, and emails the priest and the team', function () {
@@ -155,4 +155,15 @@ it('refuses a file that is not a photo', function () {
 it('quietly drops spam that fills the hidden field', function () {
     $this->post(route('priest.join.store'), joinPayload(['website' => 'http://spam.test']))->assertRedirect();
     expect(joinedPriest())->toBeNull();
+});
+
+it('offers Login, Register and priest registration on the home page to visitors only', function () {
+    $user = User::query()->create(['name' => 'Zq Devotee', 'email' => 'zqdevotee@example.test', 'password' => bcrypt('secret-pass-1'), 'status' => 'active']);
+
+    $this->get('/')->assertOk()
+        ->assertSee('Join as a Priest')->assertSee('I am a devotee')->assertSee('I am a priest')
+        ->assertSee(route('auth.login'))->assertSee(route('auth.register'))->assertSee(route('priest.join'));
+
+    // Signed-in people keep their account menu.
+    $this->actingAs($user)->get('/')->assertOk()->assertDontSee('I am a devotee')->assertSee('Zq');
 });

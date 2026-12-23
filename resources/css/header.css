@@ -18,6 +18,9 @@
 }
 .pg-topbar i { color: var(--pg-gold-400); }
 
+.pg-topbar-link { color: var(--pg-gold-200); text-decoration: none; }
+.pg-topbar-link:hover, .pg-topbar-link:focus-visible { color: #fff; }
+
 /* Bar */
 .pg-header {
     background:

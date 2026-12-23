@@ -136,6 +136,10 @@
 					</a>
                 </div>
 
+                <p class="pg-hero-lead small mb-4 pg-fade-up pg-d-3">
+                    Are you a priest? <a href="{{ route('priest.join') }}" class="pg-hero-join fw-semibold text-nowrap">Join as a Priest <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </p>
+
                 {{-- Benefits --}}
                 <ul class="list-unstyled row row-cols-2 row-cols-sm-4 g-3 mb-4 pg-fade-up pg-d-4">
                     @foreach ([['bi-shield-fill-check', 'Authentic'], ['bi-people-fill', 'Trusted Priests'], ['bi-flower1', 'Safe & Secure'], ['bi-headset', '24/7 Support']] as [$icon, $label])
@@ -429,6 +433,15 @@
                 </div>
             @endif
         </div>
+    </div>
+</section>
+
+
+{{-- INVITATION FOR PRIESTS (registration page: /join-as-priest) --}}
+
+<section class="py-5">
+    <div class="{{ $edge }}">
+        @include('frontend.priests._invite')
     </div>
 </section>
 

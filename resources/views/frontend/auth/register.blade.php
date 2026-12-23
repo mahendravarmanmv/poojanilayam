@@ -11,6 +11,20 @@
 
 @section('auth_form')
     @include('frontend.auth._messages', ['fields' => ['name', 'email', 'mobile', 'password']])
+    {{-- Who is registering? Priests have their own form. --}}
+    <nav class="row g-2 mb-4" aria-label="Register as">
+        <div class="col-6">
+            <span class="pg-auth-choice is-active d-flex flex-column align-items-center h-100 rounded-4 p-3 text-center" aria-current="page">
+                <i class="bi bi-person-heart fs-3 lh-1 mb-2" aria-hidden="true"></i><span class="fw-semibold">I am a devotee</span><span class="small">Book poojas and priests</span>
+            </span>
+        </div>
+        <div class="col-6">
+            <a href="{{ route('priest.join') }}" class="pg-auth-choice d-flex flex-column align-items-center h-100 rounded-4 p-3 text-center text-decoration-none">
+                <i class="bi bi-person-badge fs-3 lh-1 mb-2" aria-hidden="true"></i><span class="fw-semibold">I am a priest</span><span class="small">Join and get bookings</span>
+            </a>
+        </div>
+    </nav>
+
     @include('frontend.auth._google', ['from' => 'register'])
 
     <form method="POST" action="{{ route('auth.register.store') }}" class="pg-auth-form" data-pg-auth-form novalidate>
@@ -91,5 +105,4 @@
 @section('auth_footer')
     Already have an account?
     <a href="{{ route('auth.login') }}" class="pg-auth-link fw-semibold">Login</a>
-    <span class="d-block mt-2">Are you a priest? <a href="{{ route('priest.join') }}" class="pg-auth-link fw-semibold">Register here</a></span>
 @endsection

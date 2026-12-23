@@ -27,6 +27,17 @@ $headerUserName = auth()->check() ? (auth()->user()->name ?: 'Devotee') : null;
 $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserName), 0, 1)) : null;
 @endphp
 
+{{-- Phones: Login and Register stay one tap away, above the bar (scrolls away) --}}
+@guest
+<nav class="pg-topbar d-md-none" aria-label="Account">
+    <div class="{{ $headerContainer }} d-flex justify-content-between">
+        <a href="{{ route('auth.login') }}" class="pg-topbar-link py-2"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>Login</a>
+        <a href="{{ route('auth.register') }}" class="pg-topbar-link py-2"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Register</a>
+        <a href="{{ route('priest.join') }}" class="pg-topbar-link py-2"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>Join as a Priest</a>
+    </div>
+</nav>
+@endguest
+
 {{-- Slim trust strip (desktop only, scrolls away) --}}
 <div class="pg-topbar d-none d-lg-block small">
     <div class="{{ $headerContainer }} d-flex justify-content-between align-items-center py-1">
@@ -58,6 +69,9 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                     <i class="bi bi-bag"></i>
                     <span data-cart-count class="pg-badge position-absolute badge rounded-pill">{{ $headerCartCount }}</span>
                 </a>
+                @guest
+                <div class="d-none d-md-flex align-items-center gap-2">@include('partials.header-guest')</div>
+                @endguest
                 <button class="pg-icon-btn pg-toggler rounded-circle d-inline-flex align-items-center justify-content-center"
                     type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="Open menu">
                     <i class="bi bi-list fs-4"></i>
@@ -148,9 +162,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                         </div>
                     </div>
                     @else
-                    <a href="{{ route('auth.login') }}" class="btn pg-login-btn border-0 rounded-pill fw-semibold px-4 py-2 position-relative overflow-hidden">
-                        <i class="bi bi-person-circle me-1"></i> Login
-                    </a>
+                    @include('partials.header-guest')
                     @endauth
                 </div>
             </div>
@@ -183,7 +195,11 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                 <div class="bg-white rounded-4 shadow-sm p-3 text-center">
                     <div class="fw-semibold mb-1">Namaste <span aria-hidden="true">🙏</span></div>
                     <div class="small text-secondary mb-3">Sign in to book poojas and track your orders</div>
-                    <a href="{{ route('auth.login') }}" class="btn pg-btn-maroon w-100 rounded-pill py-2">Login / Register</a>
+                    <div class="row g-2">
+                        <div class="col-6"><a href="{{ route('auth.login') }}" class="btn pg-btn-maroon w-100 rounded-pill py-2">Login</a></div>
+                        <div class="col-6"><a href="{{ route('auth.register') }}" class="btn pg-btn-gold w-100 rounded-pill py-2">Register</a></div>
+                        <div class="col-12"><a href="{{ route('priest.join') }}" class="pg-auth-link small fw-semibold d-inline-block py-1"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>Are you a priest? Join as a Priest</a></div>
+                    </div>
                 </div>
                 @endauth
             </div>

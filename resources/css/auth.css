@@ -61,6 +61,12 @@
 .pg-auth-rule--end { transform: scaleX(-1); }
 .pg-auth-title { color: var(--pg-maroon-800); font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.35rem); }
 
+/* ---------- Devotee or priest ---------- */
+.pg-auth-choice { color: var(--pg-maroon-800); background: #fffdf8; border: 1px solid rgba(200, 150, 46, .4); transition: border-color .2s ease, box-shadow .2s ease; }
+.pg-auth-choice i { color: var(--pg-gold-600); }
+a.pg-auth-choice:hover, a.pg-auth-choice:focus-visible { color: var(--pg-maroon-800); border-color: var(--pg-gold-600); box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .3); }
+.pg-auth-choice.is-active { background: #fdf3dc; border: 2px solid var(--pg-gold-600); }
+
 /* ---------- Form ---------- */
 .pg-auth-label { color: #4a3a30; }
 .pg-auth-form .input-group-text {

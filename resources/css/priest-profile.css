@@ -2,7 +2,7 @@
    Priest profile (/priests/{slug}), Book Priest (/priests/{slug}/book) and
    the booking confirmation. These pages reuse the pooja page widgets
    (pd-* from pooja-detail.css, bk-* from pooja-booking.css); this file only
-   holds what is new for priests: the maroon hero with the arch portrait,
+   holds what is new for priests: the maroon hero with the lotus portrait,
    the stats strip, service cards and the confirmation seal.
    ========================================================================== */
 
@@ -34,20 +34,7 @@
 .pp-live { color: #9be3b7; }
 .pp-chip { padding: .3rem .85rem; color: var(--pg-gold-200); background: rgba(255, 255, 255, .06); border: 1px solid rgba(233, 196, 106, .4); font-size: .8rem; font-weight: 600; }
 
-/* Portrait: temple-arch frame with a double gold ring */
-.pp-portrait-wrap { max-width: 340px; padding-bottom: 1.25rem; }
-.pp-arch {
-    border-radius: 999px 999px 1.5rem 1.5rem;
-    background: var(--pg-maroon-800);
-    box-shadow:
-        0 0 0 2px var(--pg-gold-400),
-        0 0 0 8px rgba(46, 7, 4, .6),
-        0 0 0 9px rgba(233, 196, 106, .45),
-        0 40px 70px -30px rgba(0, 0, 0, .8);
-}
-.pp-ratio-portrait { --bs-aspect-ratio: 125%; }
 .pp-monogram-box { width: 100%; height: 100%; background: radial-gradient(circle at 50% 35%, #7d1f14, var(--pg-maroon-900)); }
-.pp-monogram { width: 120px; height: 120px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600)); font-size: 2.6rem; }
 .pp-tools { z-index: 2; margin-top: 18%; }
 .pp-seal {
     bottom: 0;
@@ -109,7 +96,7 @@
 .pp-site-name { color: transparent; background: linear-gradient(100deg, #fff6dc, var(--pg-gold-400) 45%, #fff1c9 75%, var(--pg-gold-400)); background-clip: text; font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.15; }
 /* Portrait: the photo at the heart of a golden lotus. The petals open once, then the two rows turn
    against each other while light runs round the rim. Only rotate/scale move, so it stays off the main thread. */
-.pp-site .pp-portrait-wrap { max-width: min(380px, 31vw); padding-block: 2.5rem; }
+.pp-portrait-wrap { max-width: min(380px, 31vw); padding-block: 2.5rem; }
 .pp-lotus { width: 128%; max-width: none; aspect-ratio: 1; translate: -50% -50%; color: var(--pg-maroon-800); animation: pp-turn 70s linear infinite, pp-bloom 1.4s cubic-bezier(.2, .9, .3, 1.15) both; }
 .pp-lotus-front { width: 112%; color: transparent; animation-direction: reverse, normal; animation-duration: 50s, 1s; }
 .pp-medal { width: 86%; padding: 7px; background: var(--pg-gold-600); box-shadow: 0 0 0 6px var(--pg-maroon-900), 0 0 46px 8px rgba(233, 196, 106, .45); }
@@ -170,7 +157,6 @@
 
 /* ---------- Tablets and phones ---------- */
 @media (max-width: 767.98px) {
-    .pp-portrait-wrap { max-width: 250px; }
     .pp-tools { margin-top: 12%; }
     .pp-stats-wrap { margin-top: -1.75rem; }
     .pp-stat:nth-child(3) { border-left: 0; }
@@ -178,8 +164,6 @@
     .pp-hero-glow { width: 420px; height: 420px; }
 }
 @media (max-width: 575.98px) {
-    .pp-portrait-wrap { max-width: 210px; }
-    .pp-monogram { width: 90px; height: 90px; font-size: 2rem; }
     .pp-lead { font-size: .98rem; }
     .pp-stat-value { font-size: 1.3rem; }
     .pp-seal { font-size: .76rem; padding: .4rem .9rem; }
@@ -187,7 +171,7 @@
 }
 
 @media (max-width: 767.98px) {
-    .pp-site .pp-portrait-wrap { max-width: min(270px, 68vw); }
+    .pp-portrait-wrap { max-width: min(270px, 68vw); }
     .pp-site-om { font-size: 4rem; }
     .pp-site-mono { font-size: 1.2rem; }
 }

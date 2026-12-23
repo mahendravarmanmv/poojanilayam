@@ -47,8 +47,8 @@
 
 /* Live profile card */
 .pj-card { border: 1px solid rgba(233, 196, 106, .5); box-shadow: 0 34px 60px -36px rgba(46, 7, 4, .9); }
-.pj-card-photo { width: 168px; padding-top: 9px; }
-.pj-om { color: var(--pg-gold-400); font-size: 4rem; }
+.pj-card .pp-portrait-wrap { max-width: 190px; padding-block: 3.25rem; }
+.pj-card .pp-site-om { font-size: 3.6rem; }
 
 /* Language choices */
 .pj-choice { color: var(--pg-maroon-800); background: #fffdf8; border: 1px solid rgba(200, 150, 46, .4); cursor: pointer; }
