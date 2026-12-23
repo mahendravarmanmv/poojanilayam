@@ -74,13 +74,16 @@
                             <i class="bi bi-stars text-pn-primary me-2"></i>Astrology
                         </h2>
                         <ul class="list-unstyled mb-0">
-                            <li class="mb-2"><a href="{{ route('astrology.index') }}" class="text-pn-brown">Astrology Services</a></li>
+                            <li class="mb-2"><a href="{{ route('astrology.index') }}" class="text-pn-brown">Astrology</a></li>
+                            {{-- TEMP-HIDDEN: astrology-unfinished
                             <li class="mb-2"><a href="{{ route('astrology.horoscope') }}" class="text-pn-brown">Horoscope</a></li>
                             <li class="mb-2"><a href="{{ route('astrology.kundli') }}" class="text-pn-brown">Kundli</a></li>
                             <li class="mb-2"><a href="{{ route('astrology.match-making') }}" class="text-pn-brown">Match Making</a></li>
                             <li class="mb-2"><a href="{{ route('astrology.numerology') }}" class="text-pn-brown">Numerology</a></li>
                             <li class="mb-2"><a href="{{ route('astrology.palm-reading') }}" class="text-pn-brown">Palm Reading</a></li>
                             <li><a href="{{ route('astrology.vastu') }}" class="text-pn-brown">Vastu Consultation</a></li>
+                            --}}
+                            <li><a href="{{ route('astrology.index') }}#todays-horoscope" class="text-pn-brown">Today's Horoscope</a></li>
                         </ul>
                     </div>
                 </div>

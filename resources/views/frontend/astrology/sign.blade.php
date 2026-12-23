@@ -179,11 +179,13 @@
                         </p>
                     </div>
 
+                    {{-- TEMP-HIDDEN: astrology-unfinished
                     <div class="as-cta rounded-4 p-4 position-relative overflow-hidden">
                         <span class="pg-kicker pg-kicker-light">Need personal guidance?</span>
                         <p class="pg-hero-lead small mb-3 mt-1">Speak with an expert astrologer about your own birth chart.</p>
                         <a href="{{ route('astrology.booking') }}" class="btn pg-btn-gold rounded-pill px-4 position-relative overflow-hidden">{{ $content->get('cta_button_text') }} <i class="bi bi-arrow-right ms-1"></i></a>
                     </div>
+                    --}}
                 </aside>
             </div>
         @endif

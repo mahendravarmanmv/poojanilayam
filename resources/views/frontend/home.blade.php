@@ -11,13 +11,19 @@
 
 @php
 
-    $astrologyServices = [
-        'Horoscope',
-        'Kundli',
-        'Match Making',
-        'Numerology',
-        'Palm Reading',
-        'Vastu'
+    // TEMP-HIDDEN: astrology-unfinished : the six-tile list is kept below. To restore, swap the lists back, then follow the
+    // matching note in the Explore Astrology section.
+    // $astrologyServices = [
+    //     'Horoscope',
+    //     'Kundli',
+    //     'Match Making',
+    //     'Numerology',
+    //     'Palm Reading',
+    //     'Vastu'
+    // ];
+    $astrologyTiles = [
+        ["Today's Horoscope", 'bi-moon-stars', route('astrology.index') . '#todays-horoscope'],
+        ['Choose Your Day', 'bi-calendar2-heart', route('astrology.index') . '#select-date'],
     ];
 
     $testimonials = [
@@ -524,11 +530,13 @@
             <h2 class="pg-title font-serif text-white mb-0">Explore Astrology</h2>
             <div class="pg-rule mx-auto mt-3"></div>
             <p class="text-white-50 col-lg-6 mx-auto mt-3 mb-0">
-                Discover traditional astrology services for
-                guidance, clarity and meaningful decisions.
+                {{-- TEMP-HIDDEN: astrology-unfinished : was "Discover traditional astrology services for guidance, clarity and meaningful decisions." --}}
+                Read today's Vedic horoscope for your rashi:
+                love, career, finance and health.
             </p>
         </div>
 
+        {{-- TEMP-HIDDEN: astrology-unfinished : original six-tile layout. To restore, remove this wrapper and delete the two-tile row below.
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3">
             @foreach($astrologyServices as $service)
                 <div class="col pg-reveal">
@@ -540,6 +548,19 @@
                             <i class="bi {{ $astrologyIcons[Str::slug($service)] ?? 'bi-stars' }}"></i>
                         </span>
                         <span class="fw-semibold">{{ $service }}</span>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+        --}}
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 justify-content-center">
+            @foreach ($astrologyTiles as [$label, $icon, $url])
+                <div class="col pg-reveal">
+                    <a href="{{ $url }}" class="pg-astro d-flex flex-column align-items-center justify-content-center text-center rounded-4 h-100 p-4 text-decoration-none">
+                        <span class="pg-astro-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                            <i class="bi {{ $icon }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="fw-semibold">{{ $label }}</span>
                     </a>
                 </div>
             @endforeach
