@@ -191,22 +191,25 @@
                 <div class="col-9 col-sm-6 col-lg-3">
                     <article class="card pg-card pg-card-compact h-100 border-0 rounded-4 overflow-hidden position-relative">
 
-                        <div class="pg-card-media ratio ratio-4x3 overflow-hidden">
-                            <img
-                                src="{{ $pooja['image'] ?: asset('images/home/ganapathi.jpg') }}"
-                                alt="{{ $pooja['name'] }}"
-                                class="object-fit-cover"
-                                loading="lazy"
-                                onerror="this.onerror=null;this.src='{{ asset('images/home/ganapathi.jpg') }}'"
-                            >
+                        {{-- Photo inset with white space around it, same as the Poojas page --}}
+                        <div class="pj-media position-relative overflow-hidden">
+                            <div class="pg-card-media ratio ratio-4x3 overflow-hidden">
+                                <img
+                                    src="{{ $pooja['image'] ?: asset('images/home/ganapathi.jpg') }}"
+                                    alt="{{ $pooja['name'] }}"
+                                    class="object-fit-cover"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='{{ asset('images/home/ganapathi.jpg') }}'"
+                                >
+                            </div>
+
+                            <span class="pg-chip fw-semibold z-2 position-absolute top-0 start-0 m-2 badge rounded-pill">{{ $pooja['category'] }}</span>
+
+                            {{-- Wishlist Icon --}}
+                            <span class="position-absolute top-0 end-0 m-2 rounded-circle pg-heart z-2 d-inline-flex align-items-center justify-content-center">
+                                <i class="bi bi-heart"></i>
+                            </span>
                         </div>
-
-                        <span class="pg-chip fw-semibold z-2 position-absolute top-0 start-0 m-3 badge rounded-pill">{{ $pooja['category'] }}</span>
-
-                        {{-- Wishlist Icon --}}
-                        <span class="position-absolute top-0 end-0 m-3 rounded-circle pg-heart z-2 d-inline-flex align-items-center justify-content-center">
-                            <i class="bi bi-heart"></i>
-                        </span>
 
                         <div class="card-body p-3 p-md-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-3 small text-secondary mb-1 mb-md-2">
@@ -330,6 +333,7 @@
 ============================================================ --}}
 
 <section class="py-5 pg-section-cream">
+    @include('frontend.priests._mandala')
     <div class="{{ $edge }} py-lg-3">
 
         <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4 pg-reveal">
@@ -350,25 +354,29 @@
                         <div class="pg-priest-band"></div>
 
                         <div class="card-body px-3 pb-3 px-md-4 pb-md-4 pt-0 d-flex flex-column">
-                            {{-- Circular Photo --}}
-                            <div class="pg-priest-photo position-relative mx-auto mb-2 mb-md-3">
-                                <div class="ratio ratio-1x1 rounded-circle overflow-hidden bg-pn-cream">
-                                    @if (!empty($priest['image']))
-                                        <img
-                                            src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
-                                            class="object-fit-cover"
-                                            alt="{{ $priest['name'] }}"
-                                            loading="lazy"
-                                        >
-                                    @else
-                                        <div class="d-flex align-items-center justify-content-center pg-priest-placeholder" aria-label="Priest photo unavailable">
-                                            <i class="bi bi-person fs-1"></i>
-                                        </div>
-                                    @endif
+                            {{-- Round photo in the golden lotus, as on the priests' personal pages --}}
+                            <div class="pg-priest-photo position-relative mx-auto">
+                                <div class="pp-lotus position-absolute top-50 start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                                <div class="pp-lotus pp-lotus-front position-absolute top-50 start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppLotus"/></svg></div>
+                                <div class="pp-medal position-relative overflow-hidden rounded-circle mx-auto">
+                                    <div class="ratio ratio-1x1 rounded-circle overflow-hidden bg-pn-cream">
+                                        @if (!empty($priest['image']))
+                                            <img
+                                                src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
+                                                class="object-fit-cover"
+                                                alt="{{ $priest['name'] }}"
+                                                loading="lazy"
+                                            >
+                                        @else
+                                            <div class="d-flex align-items-center justify-content-center pg-priest-placeholder" aria-label="Priest photo unavailable">
+                                                <i class="bi bi-person fs-1"></i>
+                                            </div>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 {{-- Verified tick --}}
-                                <span class="position-absolute bottom-0 end-0 badge rounded-circle bg-success border border-3 border-white p-2 lh-1" title="Verified">
+                                <span class="position-absolute bottom-0 end-0 me-2 badge rounded-circle bg-success border border-3 border-white p-2 lh-1" title="Verified">
                                     <i class="bi bi-check-lg"></i>
                                     <span class="visually-hidden">Verified</span>
                                 </span>

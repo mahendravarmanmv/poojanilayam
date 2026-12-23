@@ -213,13 +213,15 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
 
 /* Priests */
 .pg-priest-band {
-    height: 72px;
+    height: 92px;
     background:
         radial-gradient(ellipse 60% 120% at 50% 0%, rgba(233, 196, 106, .3), transparent 70%),
         linear-gradient(100deg, var(--pg-maroon-900), var(--pg-maroon-700), var(--pg-maroon-900));
 }
-.pg-priest-photo { width: 116px; margin-top: -56px; }
-.pg-priest-photo .ratio { border: 4px solid #fff; box-shadow: 0 0 0 2px var(--pg-gold-400), 0 10px 24px -10px rgba(46, 7, 4, .6); }
+/* Small version of the lotus portrait (.pp-lotus, .pp-medal in priest-profile.css), centred on the band's lower edge */
+.pg-priest-photo { width: 132px; margin-top: -57px; margin-bottom: 36px; }
+.pg-priest-photo .pp-medal { padding: 4px; box-shadow: 0 0 0 3px var(--pg-maroon-900), 0 0 22px 4px rgba(233, 196, 106, .4); }
+.pg-js-reveal .pg-reveal:not(.is-visible) .pp-lotus { animation-play-state: paused; } /* petals open when the row scrolls into view */
 .pg-priest-placeholder { color: var(--pg-maroon-700); background: #fbf1dc; }
 .pg-speciality { color: var(--pg-gold-600); font-size: .72rem; letter-spacing: .08em; }
 .pg-pill { color: var(--pg-maroon-700); background: #fbf1dc; border: 1px solid rgba(200, 150, 46, .3); }
@@ -230,8 +232,8 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
     .pg-card-compact .pg-clamp-3 { display: none; } /* pooja cards match the priest cards' height */
     .pg-hero-cta .btn { --bs-btn-font-size: 1rem; --bs-btn-padding-y: .7rem; } /* both hero buttons fit on one row */
     .pg-card-compact .pg-arrow-btn { width: 38px; height: 38px; }
-    .pg-card-compact .pg-priest-band { height: 52px; }
-    .pg-card-compact .pg-priest-photo { width: 88px; margin-top: -44px; }
+    .pg-card-compact .pg-priest-band { height: 70px; }
+    .pg-card-compact .pg-priest-photo { width: 100px; margin-top: -43px; margin-bottom: 26px; }
 }
 
 /* How it works */
