@@ -1,7 +1,8 @@
 {{--
     Shared shell for the sign-in pages (login, register, forgot/reset password, OTP, verify email).
     Child views fill: auth_icon, auth_eyebrow, auth_heading, auth_subtitle, auth_form, auth_footer.
-    Optional: auth_robots (defaults to "index, follow"), auth_aside_heading, auth_aside_text.
+    Optional: auth_robots (defaults to "index, follow"), auth_aside_heading, auth_aside_text,
+    auth_compact (heading only and tighter spacing, so a long form starts high on the page).
     Styles: resources/css/auth.css. Behaviour (password eye, strength meter, busy button): resources/js/auth.js.
 --}}
 @extends('layouts.app')
@@ -19,8 +20,9 @@
 @endpush
 
 @section('content')
-<section class="pg-auth position-relative overflow-hidden py-4 py-md-5">
-    <div class="container position-relative py-lg-3">
+@php $authCompact = View::hasSection('auth_compact'); @endphp
+<section @class(['pg-auth position-relative overflow-hidden', 'pt-2 pb-4' => $authCompact, 'py-4 py-md-5' => ! $authCompact])>
+    <div @class(['container position-relative', 'py-lg-3' => ! $authCompact])>
         <div class="row justify-content-center">
             <div class="col-12 col-lg-11 col-xl-10">
                 <div class="pg-auth-card card border-0 rounded-4 overflow-hidden">
@@ -67,7 +69,10 @@
 
                         {{-- Form panel --}}
                         <div class="col-lg-7 bg-white">
-                            <div class="px-3 py-4 p-sm-5 mx-auto pg-auth-body">
+                            <div @class(['mx-auto pg-auth-body', 'pg-auth-body--compact p-3 px-sm-4' => $authCompact, 'px-3 py-4 p-sm-5' => ! $authCompact])>
+                                @if ($authCompact)
+                                <h1 class="font-serif fw-bold pg-auth-title text-center mb-2">@yield('auth_heading')</h1>
+                                @else
                                 <div class="text-center mb-4">
                                     <span class="pg-auth-medal rounded-circle d-inline-flex align-items-center justify-content-center mb-3" aria-hidden="true">
                                         <i class="bi @yield('auth_icon', 'bi-person')"></i>
@@ -80,11 +85,12 @@
                                     <h1 class="font-serif fw-bold pg-auth-title mb-2">@yield('auth_heading')</h1>
                                     <p class="text-secondary mb-0">@yield('auth_subtitle')</p>
                                 </div>
+                                @endif
 
                                 @yield('auth_form')
 
                                 @hasSection('auth_footer')
-                                    <div class="text-center mt-4 pt-3 border-top small text-secondary">
+                                    <div @class(['text-center border-top small text-secondary', 'mt-3 pt-2' => $authCompact, 'mt-4 pt-3' => ! $authCompact])>
                                         @yield('auth_footer')
                                     </div>
                                 @endif

@@ -15,6 +15,9 @@
     box-shadow: 0 30px 60px -30px rgba(46, 7, 4, .45), 0 2px 6px rgba(46, 7, 4, .06);
 }
 .pg-auth-body { max-width: 540px; }
+.pg-auth-body--compact { max-width: 600px; }
+.pg-auth-body--compact .pg-auth-title { font-size: 1.75rem; }
+.pg-auth-body--compact .input-group { min-height: 2.75rem; }
 
 /* ---------- Brand panel (lg+) ---------- */
 .pg-auth-aside { color: rgba(251, 241, 220, .86); }
