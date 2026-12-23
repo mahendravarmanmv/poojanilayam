@@ -287,7 +287,7 @@
 .pj-pages .page-link {
     min-width: 42px; height: 42px;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 999px !important;
+    border-radius: .625rem !important;
     color: var(--pg-maroon-700);
     border: 1px solid rgba(200, 150, 46, .4);
     background: #fff;

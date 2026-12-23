@@ -686,7 +686,7 @@
 .st-page .st-searchbar .form-control {
     height: 3.5rem;
     padding-left: 3.4rem;
-    border-radius: 999px;
+    border-radius: .875rem;
     border: 1px solid rgba(200, 150, 46, .35);
     background: #fff;
     font-size: 1rem;
@@ -799,7 +799,7 @@
 .st-product-actions .st-btn-primary {
     position: relative;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: .625rem;
     --bs-btn-color: var(--pg-maroon-700);
     --bs-btn-bg: #fff;
     --bs-btn-border-color: rgba(106, 22, 14, .35);
@@ -826,7 +826,7 @@
     transform: skewX(-20deg);
 }
 .st-product-card:hover .st-product-actions .st-btn-primary::before { animation: st-shine .9s ease .1s; }
-.st-product-actions .st-btn-outline { border-radius: 999px; }
+.st-product-actions .st-btn-outline { border-radius: .625rem; }
 
 /* List layout */
 .st-grid.is-list > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }

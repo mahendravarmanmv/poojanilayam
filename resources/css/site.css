@@ -78,6 +78,8 @@ iframe {
     border-color: #880C0A !important;;
 }
 /*  Buttons */
+/* Buttons and the search fields beside them are gently rounded, not pills. Chips, badges and round icon buttons keep their own shape. */
+.btn.rounded-pill, .don-btn.rounded-pill, .st-filter-btn.rounded-pill, .form-control.rounded-pill, .form-select.rounded-pill { border-radius: .625rem !important; }
 /* Same maroon-and-gold look as the login page button (.pg-btn-maroon), so primary buttons match everywhere */
 .btn-pn {
     --bs-btn-color: #fff;

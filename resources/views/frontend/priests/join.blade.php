@@ -77,16 +77,16 @@
 <div class="pd-page ct-page">
     @include('frontend.priests._mandala')
 
-    <section class="py-4 py-md-5">
+    <section class="pt-3 pt-md-4 pb-4 pb-md-5">
         <div class="container">
             <div class="row g-4 g-xl-5">
 
                 <div class="col-lg-8">
-                    <div id="join-form" class="ct-card bg-white rounded-4 p-3 p-sm-4 p-lg-5">
+                    <div id="join-form" class="pj-form ct-card rounded-4 overflow-hidden">
 
                     @if ($registeredName)
                         {{-- ---------- Thank you ---------- --}}
-                        <div class="text-center py-3 py-md-5" role="status">
+                        <div class="text-center px-3 py-4 p-md-5" role="status">
                             <span class="pj-seal rounded-circle d-inline-flex align-items-center justify-content-center mb-4"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
                             <span class="pg-kicker d-block">Namaste</span>
                             <h1 class="font-serif ct-h2 mb-3 text-break">Thank you, {{ $registeredName }}</h1>
@@ -97,12 +97,15 @@
                             </div>
                         </div>
                     @else
-                        <div class="text-center mb-4">
-                            <h1 class="font-serif ct-h2 mb-1">Join as a Priest</h1>
-                            <p class="pd-muted mb-0">Register free in three short steps.</p>
-                        </div>
+                        {{-- Maroon band: title and steps --}}
+                        <div class="pj-band pp-hero position-relative overflow-hidden text-center px-3 py-3">
+                            <div class="pj-band-mandala pp-gold position-absolute top-50 start-0 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
+                            <div class="pj-band-mandala pj-band-mandala-end pp-gold position-absolute top-50 start-100 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
+                            <div class="position-relative">
+                            <h1 class="pj-band-title font-serif mb-0">Join as a Priest</h1>
+                            <p class="pp-soft mb-0">Register free in three short steps.</p>
 
-                        <ol class="pj-steps list-unstyled row g-0 text-center small mb-4 mb-md-5 d-none" data-pj-steps>
+                        <ol class="pj-steps list-unstyled row g-0 text-center small mt-3 mb-0 d-none" data-pj-steps>
                             @foreach ([['bi-person', 'About you'], ['bi-award', 'Experience'], ['bi-fire', 'Your poojas']] as [$pjIcon, $pjLabel])
                                 <li class="col-4 pj-step position-relative" data-pj-step-label>
                                     <span class="pj-step-medal position-relative rounded-circle d-inline-flex align-items-center justify-content-center mb-2"><i class="bi {{ $pjIcon }}" aria-hidden="true"></i></span>
@@ -110,7 +113,10 @@
                                 </li>
                             @endforeach
                         </ol>
+                            </div>
+                        </div>
 
+                        <div class="p-3 p-sm-4 px-lg-5">
                         <div id="joinError" @class(['alert alert-danger d-flex align-items-start gap-2 rounded-4 small', 'd-none' => ! $pjErrors->any()]) role="alert">
                             <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
                             <span>Please check the highlighted fields.@if ($pjErrors->any()) If you had chosen a photo, please choose it again.@endif</span>
@@ -127,31 +133,43 @@
 
                             {{-- ---------- Step 1 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
-                                <legend class="pj-legend font-serif mb-3" tabindex="-1">About you</legend>
+                                <legend class="pj-legend font-serif mb-0" tabindex="-1">About you</legend>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="joinName" class="form-label">Full name <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="text" id="joinName" name="name" value="{{ old('name') }}" minlength="3" maxlength="150" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('name')]) placeholder="e.g. Karthik Sharma" autocomplete="name" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('name') ?: 'Please enter your full name.' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                                            <input type="text" id="joinName" name="name" value="{{ old('name') }}" minlength="3" maxlength="150" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('name')]) placeholder="e.g. Karthik Sharma" autocomplete="name" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('name') ?: 'Please enter your full name.' }}</div>
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="joinMobile" class="form-label">Mobile number <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="tel" id="joinMobile" name="mobile" value="{{ old('mobile') }}" maxlength="16" pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('mobile')]) placeholder="10-digit mobile number" autocomplete="tel" inputmode="tel" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('mobile') ?: 'Please enter a valid 10-digit mobile number.' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-telephone"></i></span>
+                                            <input type="tel" id="joinMobile" name="mobile" value="{{ old('mobile') }}" maxlength="16" pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('mobile')]) placeholder="10-digit mobile number" autocomplete="tel" inputmode="tel" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('mobile') ?: 'Please enter a valid 10-digit mobile number.' }}</div>
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="joinEmail" class="form-label">Email <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="email" id="joinEmail" name="email" value="{{ old('email') }}" maxlength="191" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('email')]) placeholder="you@example.com" autocomplete="email" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('email') ?: 'Please enter a valid email address.' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                                            <input type="email" id="joinEmail" name="email" value="{{ old('email') }}" maxlength="191" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('email')]) placeholder="you@example.com" autocomplete="email" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('email') ?: 'Please enter a valid email address.' }}</div>
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="joinLocation" class="form-label">City or area <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="text" id="joinLocation" name="location" value="{{ old('location') }}" maxlength="150" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('location')]) placeholder="e.g. Kukatpally, Hyderabad" autocomplete="address-level2" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('location') ?: 'Please enter your city or area.' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+                                            <input type="text" id="joinLocation" name="location" value="{{ old('location') }}" maxlength="150" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('location')]) placeholder="e.g. Hyderabad" autocomplete="address-level2" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('location') ?: 'Please enter your city or area.' }}</div>
+                                        </div>
                                     </div>
                                     <div class="col-12">
                                         <label for="joinPhoto" class="form-label">Your photo <span class="fw-normal pd-muted">(optional)</span></label>
-                                        <div class="d-flex align-items-center gap-3">
+                                        <div class="pj-photo-box d-flex align-items-center gap-3 rounded-4 p-3">
                                             <span class="pj-photo rounded-circle overflow-hidden d-inline-flex align-items-center justify-content-center flex-shrink-0" data-pj-preview><i class="bi bi-person" aria-hidden="true"></i></span>
                                             <div class="flex-grow-1 pd-minw-0">
                                                 <input type="file" id="joinPhoto" name="photo" accept="image/jpeg,image/png,image/webp" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('photo')]) aria-describedby="joinPhotoHelp">
@@ -165,17 +183,23 @@
 
                             {{-- ---------- Step 2 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
-                                <legend class="pj-legend font-serif mb-3" tabindex="-1">Your experience</legend>
+                                <legend class="pj-legend font-serif mb-0" tabindex="-1">Your experience</legend>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="joinYears" class="form-label">Years of experience <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="number" id="joinYears" name="experience_years" value="{{ old('experience_years') }}" min="0" max="70" step="1" inputmode="numeric" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('experience_years')]) placeholder="e.g. 12" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('experience_years') ?: 'Please enter your years of experience (0 to 70).' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-award"></i></span>
+                                            <input type="number" id="joinYears" name="experience_years" value="{{ old('experience_years') }}" min="0" max="70" step="1" inputmode="numeric" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('experience_years')]) placeholder="e.g. 12" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('experience_years') ?: 'Please enter your years of experience (0 to 70).' }}</div>
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="joinSpecialization" class="form-label">Main specialization <span class="text-danger" aria-hidden="true">*</span></label>
-                                        <input type="text" id="joinSpecialization" name="specialization" value="{{ old('specialization') }}" maxlength="150" list="joinSpecializations" @class(['form-control form-control-lg ct-input', 'is-invalid' => $pjErrors->has('specialization')]) placeholder="e.g. Vedic Poojas" autocomplete="off" required>
-                                        <div class="invalid-feedback">{{ $pjErrors->first('specialization') ?: 'Please enter your main specialization.' }}</div>
+                                        <div class="input-group input-group-lg has-validation">
+                                            <span class="input-group-text pj-icon" aria-hidden="true"><i class="bi bi-flower1"></i></span>
+                                            <input type="text" id="joinSpecialization" name="specialization" value="{{ old('specialization') }}" maxlength="150" list="joinSpecializations" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('specialization')]) placeholder="e.g. Vedic Poojas" autocomplete="off" required>
+                                            <div class="invalid-feedback">{{ $pjErrors->first('specialization') ?: 'Please enter your main specialization.' }}</div>
+                                        </div>
                                         <datalist id="joinSpecializations">
                                             @foreach ($specializations as $pjOption)<option value="{{ $pjOption }}"></option>@endforeach
                                         </datalist>
@@ -235,7 +259,7 @@
                                 </div>
                             </fieldset>
 
-                            <p class="small pd-muted mt-4 mb-0"><span class="text-danger">*</span> Needed</p>
+                            <p class="small pd-muted mt-4 mb-2"><span class="text-danger">*</span> Needed</p>
                             <div class="d-flex justify-content-between gap-2">
                                 <button type="button" class="btn pg-btn-outline btn-lg rounded-pill px-4 d-none" data-pj-back>
                                     <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back
@@ -246,6 +270,7 @@
                                 <button type="submit" class="btn btn-pn btn-lg rounded-pill px-4 px-sm-5 ms-auto" data-pj-submit data-pj-busy-text="Sending...">Submit</button>
                             </div>
                         </form>
+                        </div>
                     @endif
                     </div>
                 </div>

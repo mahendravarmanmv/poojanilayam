@@ -22,16 +22,26 @@
     box-shadow: 0 0 0 8px rgba(233, 196, 106, .22), 0 0 0 9px rgba(200, 150, 46, .4), 0 24px 40px -18px rgba(138, 90, 10, .8);
 }
 
-/* Steps: medallions on a gold thread. Done = gold, current = maroon with a halo */
-.pj-step { color: #8a6f62; }
-.pj-step + .pj-step::before { content: ""; position: absolute; top: 25px; right: 50%; width: 100%; height: 2px; background: rgba(200, 150, 46, .3); }
-.pj-step.is-done + .pj-step::before { background: var(--pg-gold-600); }
-.pj-step-medal { z-index: 1; width: 52px; height: 52px; color: #a58a6a; background: #fffaf0; border: 1px solid rgba(200, 150, 46, .5); font-size: 1.3rem; transition: background-color .3s ease, box-shadow .3s ease; }
-.pj-step.is-done, .pj-step.is-current { color: var(--pg-maroon-800); }
-.pj-step.is-current { font-weight: 600; }
-.pj-step.is-done .pj-step-medal { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); }
-.pj-step.is-current .pj-step-medal { color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); border-color: var(--pg-gold-400); box-shadow: 0 0 0 5px rgba(233, 196, 106, .3); }
-.pj-legend { color: var(--pg-maroon-800); font-size: 1.45rem; }
+/* Form card: maroon band on top, warm cream below, a gold icon in front of each field */
+.pj-form { background: radial-gradient(ellipse 70% 40% at 100% 100%, rgba(233, 196, 106, .35), transparent 70%), linear-gradient(180deg, #fffdf7, #fdf2da); border-color: rgba(200, 150, 46, .6); box-shadow: 0 34px 60px -40px rgba(46, 7, 4, .85); }
+.pj-band-title { color: var(--pg-gold-200); font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.pj-band-mandala { width: 300px; height: 300px; opacity: .22; transform: translate(-50%, -50%); }
+.pj-icon { min-width: 3.1rem; justify-content: center; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); border-color: var(--pg-maroon-800); font-size: 1.15rem; }
+.pj-form .ct-input { font-size: 1rem; background-color: #fff; border-color: rgba(200, 150, 46, .6); }
+.pj-form .ct-input:focus { border-color: var(--pg-gold-600); box-shadow: 0 0 0 .22rem rgba(233, 196, 106, .4); }
+.pj-form .ct-input.is-invalid { border-color: var(--bs-form-invalid-border-color); }
+.pj-photo-box { background: rgba(255, 255, 255, .75); border: 1px dashed var(--pg-gold-600); }
+
+/* Steps: medallions on a gold thread. Done = gold, current = gold with a halo */
+.pj-step { color: rgba(248, 227, 173, .8); }
+.pj-step + .pj-step::before { content: ""; position: absolute; top: 23px; right: 50%; width: 100%; height: 2px; background: rgba(233, 196, 106, .35); }
+.pj-step.is-done + .pj-step::before { background: var(--pg-gold-400); }
+.pj-step-medal { z-index: 1; width: 48px; height: 48px; color: var(--pg-gold-400); background: var(--pg-maroon-800); border: 1px solid rgba(233, 196, 106, .6); font-size: 1.25rem; transition: background-color .3s ease, box-shadow .3s ease; }
+.pj-step.is-done .pj-step-medal, .pj-step.is-current .pj-step-medal { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); }
+.pj-step.is-current { color: #fff; font-weight: 600; }
+.pj-step.is-current .pj-step-medal { box-shadow: 0 0 0 5px rgba(233, 196, 106, .28), 0 0 24px 4px rgba(233, 196, 106, .45); }
+.pj-legend { display: flex; align-items: center; gap: 1rem; color: var(--pg-maroon-800); font-size: 1.45rem; }
+.pj-legend::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--pg-gold-600), transparent); }
 .pj-legend:focus { outline: 0; } /* focused by script when the step changes */
 
 /* Live profile card */
@@ -70,5 +80,5 @@
 .btn-check:checked + .pj-choice { color: #fff; background: var(--pg-maroon-700); border-color: var(--pg-maroon-700); }
 .btn-check:focus-visible + .pj-choice { box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .55); }
 
-.pj-service { background: #fffaf2; border: 1px solid rgba(200, 150, 46, .3); }
+.pj-service { background: rgba(255, 255, 255, .8); border: 1px solid rgba(200, 150, 46, .5); border-left: 4px solid var(--pg-gold-600); }
 .pj-photo { width: 84px; height: 84px; color: var(--pg-gold-600); background: var(--pg-cream); border: 1px solid rgba(200, 150, 46, .4); font-size: 2rem; }

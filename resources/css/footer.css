@@ -26,7 +26,7 @@
 .pg-newsletter-box {
     background: #fff;
     border: 1px solid rgba(200, 150, 46, .45);
-    border-radius: 999px;
+    border-radius: 1rem;
     box-shadow: 0 14px 34px -18px rgba(74, 13, 8, .45);
 }
 .pg-newsletter-box .form-control::placeholder { color: #a08f7c; }
@@ -51,7 +51,7 @@
     .pg-newsletter-box { border-radius: 1.25rem; }
     .pg-newsletter-form .input-group { flex-direction: row; gap: 0; }
     .pg-newsletter-form .input-group .form-control { width: auto; }
-    .pg-newsletter-form .pg-subscribe-btn { width: 100%; border-radius: 999px !important; }
+    .pg-newsletter-form .pg-subscribe-btn { width: 100%; }
 }
 
 /* ---------- Main footer ---------- */
