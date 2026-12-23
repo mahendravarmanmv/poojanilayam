@@ -1,37 +1,13 @@
 @extends('layouts.app')
 
 @php
-    $money = fn ($value) => '₹' . number_format((float) $value, (float) $value == floor((float) $value) ? 0 : 2);
-    $imageUrl = fn ($path) => $path ? (filter_var($path, FILTER_VALIDATE_URL) ? $path : asset($path)) : null;
-    $starClass = fn (float $value, int $i) => $value >= $i ? 'bi-star-fill' : ($value >= $i - 0.5 ? 'bi-star-half' : 'bi-star');
+    $money = \App\Services\Priests\PriestProfilePage::money(...);
+    $imageUrl = \App\Services\Priests\PriestProfilePage::imageUrl(...);
+    $starClass = \App\Services\Priests\PriestProfilePage::starClass(...);
 
-    $photo = $imageUrl($priest['image']);
     $hasReviews = $priest['reviews'] > 0;
     $rating = $priest['rating_value'];
-    $bookUrl = route('priest.book', ['slug' => $priest['slug']]);
-    $profileUrl = route('priest.show', ['slug' => $priest['slug']]);
-    $firstName = trim(preg_replace('/^(sri|shri|sree|pandit|pt\.?|acharya)\s+/i', '', $priest['name'])) ?: $priest['name'];
-
-    // Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), same rule as the listing.
-    $words = array_values(array_filter(preg_split('/\s+/', trim($priest['name'])), fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)));
-    $initials = implode('', array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, 0, 2))) ?: mb_strtoupper(mb_substr($priest['name'], 0, 1));
-
-    $nextSlotDate = $nextSlot ? \Carbon\Carbon::parse($nextSlot['date_value']) : null;
-    $nextLabel = $nextSlotDate
-        ? ($nextSlotDate->isSameDay(\App\Services\Priests\PriestSlotService::today()) ? 'Today' : ($nextSlotDate->isSameDay(\App\Services\Priests\PriestSlotService::today()->addDay()) ? 'Tomorrow' : $nextSlotDate->format('D, d M'))) . ' · ' . $nextSlot['start_label']
-        : null;
-
     $bioParagraphs = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $priest['bio']))));
-    $lead = $priest['bio'] !== ''
-        ? Str::limit(preg_replace('/\s+/', ' ', $priest['bio']), 170)
-        : 'A verified Vedic priest on Pooja Go' . ($priest['specializations'] ? ', performing ' . implode(', ', array_slice($priest['specializations'], 0, 2)) : '') . ' with the full sankalpam in your name and gotram.';
-
-    $stats = array_values(array_filter([
-        $priest['experience_years'] !== null ? ['bi-award', $priest['experience_years'] . '+', 'Years of practice'] : null,
-        ['bi-flower1', (string) $services->count(), Str::plural('Service', $services->count()) . ' offered'],
-        $priest['languages'] ? ['bi-translate', (string) count($priest['languages']), Str::plural('Language', count($priest['languages']))] : null,
-        $hasReviews ? ['bi-star-fill', number_format($rating, 1), $priest['reviews'] . ' ' . Str::plural('review', $priest['reviews'])] : ['bi-patch-check', 'Verified', 'Background checked'],
-    ]));
 
     $sections = array_values(array_filter([
         ['ppAbout', 'About'],
@@ -39,81 +15,13 @@
         ['availability', 'Availability'],
         ['reviews', 'Reviews'],
     ]));
-
-    // SEO: unique title and description, canonical slug address, social cards, ProfilePage JSON-LD.
-    $seoLocation = $priest['location'] !== '' ? $priest['location'] : null;
-    $seoTitle = $priest['name'] . ($priest['specializations'] ? ' – ' . $priest['specializations'][0] . ' Priest' : ' – Vedic Priest') . ($seoLocation ? ' in ' . $seoLocation : '') . ' | Pooja Go';
-    $seoDescription = Str::limit(trim(implode(' ', array_filter([
-        'Book ' . $priest['name'] . ', a verified Vedic priest on Pooja Go.',
-        $priest['experience'] ? $priest['experience'] . ' of experience.' : null,
-        $priest['specializations'] ? 'Performs ' . implode(', ', array_slice($priest['specializations'], 0, 3)) . '.' : null,
-        $priest['languages'] ? 'Speaks ' . implode(', ', array_slice($priest['languages'], 0, 4)) . '.' : null,
-        $fromPrice ? 'Services from ' . $money($fromPrice) . '.' : null,
-        'See reviews and open dates.',
-    ]))), 158, '…');
-    $seoImage = $photo ?: asset('images/logo.png');
-
-    $person = array_filter([
-        '@type' => 'Person',
-        '@id' => $profileUrl . '#priest',
-        'name' => $priest['name'],
-        'url' => $profileUrl,
-        'image' => $photo,
-        'description' => $priest['bio'] !== '' ? Str::limit(strip_tags($priest['bio']), 500) : $seoDescription,
-        'jobTitle' => 'Hindu Priest',
-        'knowsAbout' => $priest['specializations'] ?: null,
-        'knowsLanguage' => $priest['languages'] ?: null,
-        'homeLocation' => $seoLocation ? ['@type' => 'Place', 'name' => $seoLocation] : null,
-        'makesOffer' => $services->isNotEmpty() ? $services->map(fn ($s) => [
-            '@type' => 'Offer',
-            'name' => $s['name'],
-            'price' => number_format($s['price'], 2, '.', ''),
-            'priceCurrency' => 'INR',
-            'url' => route('priest.book', ['slug' => $priest['slug'], 'service' => $s['id']]),
-        ])->all() : null,
-        'aggregateRating' => $hasReviews ? [
-            '@type' => 'AggregateRating',
-            'ratingValue' => number_format($rating, 1),
-            'reviewCount' => $priest['reviews'],
-            'bestRating' => 5,
-            'worstRating' => 1,
-        ] : null,
-    ]);
-    $structured = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            [
-                '@type' => 'ProfilePage',
-                '@id' => $profileUrl,
-                'url' => $profileUrl,
-                'name' => $seoTitle,
-                'description' => $seoDescription,
-                'mainEntity' => $person,
-            ],
-        ],
-    ];
 @endphp
 
 @section('title', $seoTitle)
 @section('meta_description', $seoDescription)
 
 @push('head')
-    <link rel="canonical" href="{{ $profileUrl }}">
-    <meta property="og:type" content="profile">
-    <meta property="og:site_name" content="Pooja Go">
-    <meta property="og:title" content="{{ $seoTitle }}">
-    <meta property="og:description" content="{{ $seoDescription }}">
-    <meta property="og:url" content="{{ $profileUrl }}">
-    <meta property="og:image" content="{{ $seoImage }}">
-    <meta property="og:image:alt" content="{{ $priest['name'] }}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $seoTitle }}">
-    <meta name="twitter:description" content="{{ $seoDescription }}">
-    <meta name="twitter:image" content="{{ $seoImage }}">
-    @if ($photo)
-        <link rel="preload" as="image" href="{{ $photo }}" fetchpriority="high">
-    @endif
-    <script type="application/ld+json">{!! json_encode($structured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+    @include('frontend.priests._seo')
 @endpush
 
 @section('content')
@@ -164,7 +72,7 @@
                                 </a>
                             @endauth
                             <button type="button" class="pd-round rounded-circle d-inline-flex align-items-center justify-content-center"
-                                    data-pd-share data-title="{{ $priest['name'] }}" data-url="{{ $profileUrl }}" aria-label="Share this profile" title="Share">
+                                    data-pd-share data-title="{{ $priest['name'] }}" data-url="{{ $personalUrl ?? $profileUrl }}" aria-label="Share this profile" title="Share">
                                 <i class="bi bi-share" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -225,6 +133,9 @@
                         @endif
                         @if ($nextLabel)
                             <span class="pp-soft"><i class="bi bi-calendar-check me-1 pp-gold" aria-hidden="true"></i>Next open: <strong class="text-white">{{ $nextLabel }}</strong></span>
+                        @endif
+                        @if ($personalUrl)
+                            <a href="{{ $personalUrl }}" class="pp-soft"><i class="bi bi-globe2 me-1 pp-gold" aria-hidden="true"></i>Personal page</a>
                         @endif
                     </div>
                 </div>
@@ -379,39 +290,7 @@
                     <h2 id="ppServicesTitle" class="pd-h2 font-serif fw-bold mb-2">Services by {{ $firstName }}</h2>
                     <div class="pg-rule mb-4" aria-hidden="true"></div>
 
-                    @if ($services->isNotEmpty())
-                        <div class="row row-cols-1 row-cols-md-2 g-3">
-                            @foreach ($services as $service)
-                                <div class="col">
-                                    <article class="pp-service h-100 rounded-4 p-3 p-sm-4 d-flex flex-column position-relative">
-                                        <div class="d-flex align-items-start gap-3 mb-2">
-                                            <span class="pp-service-icon rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true"><i class="bi bi-flower2"></i></span>
-                                            <div class="flex-grow-1 pd-minw-0">
-                                                <h3 class="h6 fw-bold pd-ink mb-1">{{ $service['name'] }}</h3>
-                                                <span class="pd-muted small"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ $service['duration_label'] }}</span>
-                                            </div>
-                                        </div>
-                                        @if ($service['description'] !== '')
-                                            <p class="small pd-muted mb-3">{{ Str::limit($service['description'], 160) }}</p>
-                                        @endif
-                                        <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-3 border-top pp-line">
-                                            <strong class="pp-service-price font-serif">{{ $money($service['price']) }}</strong>
-                                            <a href="{{ route('priest.book', ['slug' => $priest['slug'], 'service' => $service['id']]) }}" class="btn pg-btn-maroon btn-sm rounded-pill px-3 stretched-link" rel="nofollow"
-                                               aria-label="Book {{ $service['name'] }} with {{ $priest['name'] }}">Book <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
-                                        </div>
-                                    </article>
-                                </div>
-                            @endforeach
-                        </div>
-                        <p class="small pd-muted mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ $taxNote }}. Pooja samagri is not included unless the service says so.</p>
-                    @else
-                        <div class="bk-empty rounded-4 p-4 text-center">
-                            <i class="bi bi-calendar-heart fs-2 d-block mb-2" aria-hidden="true"></i>
-                            <h3 class="h6 fw-bold pd-ink mb-1">Online booking opens soon</h3>
-                            <p class="small mb-3">{{ $firstName }}'s services are being set up. Our team can arrange a booking for you today.</p>
-                            <a href="{{ route('support.contact') }}" class="btn pd-btn-soft rounded-pill px-4">Contact us to book</a>
-                        </div>
-                    @endif
+                    @include('frontend.priests._services')
                 </section>
 
                 {{-- Availability --}}
@@ -420,37 +299,7 @@
                     <h2 id="ppAvailTitle" class="pd-h2 font-serif fw-bold mb-2">Open dates in the next two weeks</h2>
                     <div class="pg-rule mb-4" aria-hidden="true"></div>
 
-                    @if ($services->isNotEmpty() && $upcoming->sum('slots') > 0)
-                        <div class="bk-dates d-flex gap-2 overflow-x-auto pb-2 mb-3" role="list">
-                            @foreach ($upcoming as $day)
-                                <div role="listitem">
-                                    @if ($day['slots'] > 0)
-                                        <a href="{{ route('priest.book', ['slug' => $priest['slug'], 'date' => $day['date']]) }}" rel="nofollow"
-                                           class="bk-date is-open flex-shrink-0 rounded-4 d-flex flex-column align-items-center text-decoration-none"
-                                           aria-label="{{ $day['label'] }}: {{ $day['slots'] }} open {{ Str::plural('slot', $day['slots']) }}">
-                                            <span class="bk-date-dow small">{{ $day['dow'] }}</span>
-                                            <span class="bk-date-day font-serif fw-bold">{{ $day['day'] }}</span>
-                                            <span class="bk-date-mon small">{{ $day['month'] }}</span>
-                                            <span class="bk-date-dot rounded-circle" aria-hidden="true"></span>
-                                        </a>
-                                    @else
-                                        <span class="bk-date is-closed flex-shrink-0 rounded-4 d-flex flex-column align-items-center" aria-label="{{ $day['label'] }}: no open slots">
-                                            <span class="bk-date-dow small">{{ $day['dow'] }}</span>
-                                            <span class="bk-date-day font-serif fw-bold">{{ $day['day'] }}</span>
-                                            <span class="bk-date-mon small">{{ $day['month'] }}</span>
-                                        </span>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                        <p class="small pd-muted mb-0"><span class="pp-dot-key rounded-circle d-inline-block me-1" aria-hidden="true"></span>Dates with a dot have open slots. Tap one to pick a time. All times are India time (IST).</p>
-                    @else
-                        <div class="bk-empty rounded-4 p-4 text-center">
-                            <i class="bi bi-calendar-x fs-2 d-block mb-2" aria-hidden="true"></i>
-                            <p class="small mb-3">No open slots in the next two weeks. Ask us and we will check with {{ $firstName }} for your date.</p>
-                            <a href="{{ route('support.contact') }}" class="btn pd-btn-soft rounded-pill px-4">Ask for a date</a>
-                        </div>
-                    @endif
+                    @include('frontend.priests._availability')
                 </section>
 
                 {{-- Reviews --}}
@@ -468,27 +317,7 @@
 
                     <div class="row g-4">
                         <div class="col-12 col-md-5">
-                            <div class="pd-score-box rounded-4 p-4 text-center h-100">
-                                <span class="pd-score font-serif fw-bold d-block">{{ $hasReviews ? number_format($rating, 1) : '–' }}</span>
-                                <span class="pd-stars d-block mb-1" aria-hidden="true">@for ($i = 1; $i <= 5; $i++)<i class="bi {{ $starClass($rating, $i) }}"></i>@endfor</span>
-                                <span class="small">{{ $hasReviews ? 'Based on ' . $priest['reviews'] . ' ' . Str::plural('review', $priest['reviews']) : 'No reviews yet' }}</span>
-                                @if ($hasReviews)
-                                    <ul class="list-unstyled small mt-3 mb-0 text-start">
-                                        @for ($s = 5; $s >= 1; $s--)
-                                            @php $n = (int) ($ratingCounts[$s] ?? 0); $pct = $priest['reviews'] ? (int) round($n / $priest['reviews'] * 100) : 0; @endphp
-                                            <li class="d-flex align-items-center gap-2 mb-1">
-                                                <span class="pd-bar-label">{{ $s }} <i class="bi bi-star-fill" aria-hidden="true"></i></span>
-                                                <div class="progress flex-grow-1 pd-progress" role="progressbar" aria-label="{{ $s }} star reviews" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100">
-                                                    <div class="progress-bar pd-progress-bar pd-w-{{ (int) (round($pct / 5) * 5) }}"></div>
-                                                </div>
-                                                <span class="pd-bar-count text-end">{{ $n }}</span>
-                                            </li>
-                                        @endfor
-                                    </ul>
-                                @else
-                                    <p class="small mt-3 mb-0 opacity-75">Be the first to share your experience with {{ $firstName }}.</p>
-                                @endif
-                            </div>
+                            @include('frontend.priests._score')
                         </div>
 
                         <div class="col-12 col-md-7">
@@ -540,30 +369,7 @@
                         </div>
                     </div>
 
-                    @if ($reviews)
-                        <div class="vstack gap-3 mt-4">
-                            @foreach ($reviews as $review)
-                                <article class="pd-review rounded-4 p-3 p-sm-4 {{ $loop->index >= 4 ? 'd-none' : '' }}" data-pd-review-more="{{ $loop->index >= 4 ? '1' : '0' }}">
-                                    <div class="d-flex align-items-center gap-3 mb-2">
-                                        <span class="pd-avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" aria-hidden="true">{{ $review['initial'] }}</span>
-                                        <div class="flex-grow-1 lh-sm pd-minw-0">
-                                            <strong class="pd-ink">{{ $review['name'] }}</strong>
-                                            @if ($review['verified'])<span class="pd-verified small ms-1 text-nowrap"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified booking</span>@endif
-                                            <div class="pd-muted small">{{ $review['date'] }}</div>
-                                        </div>
-                                        <span class="pd-stars small flex-shrink-0" role="img" aria-label="Rated {{ $review['rating'] }} out of 5">
-                                            @for ($i = 1; $i <= 5; $i++)<i class="bi {{ $review['rating'] >= $i ? 'bi-star-fill' : 'bi-star' }}" aria-hidden="true"></i>@endfor
-                                        </span>
-                                    </div>
-                                    @if ($review['title'])<h3 class="h6 fw-bold pd-ink mb-1">{{ $review['title'] }}</h3>@endif
-                                    @if ($review['text'])<p class="small mb-0 pd-review-text">{!! nl2br(e($review['text'])) !!}</p>@endif
-                                </article>
-                            @endforeach
-                        </div>
-                        @if (count($reviews) > 4)
-                            <button type="button" class="btn pd-btn-soft rounded-pill px-4 mt-3" data-pd-more-reviews>Show all {{ count($reviews) }} reviews</button>
-                        @endif
-                    @endif
+                    @include('frontend.priests._review-list')
                 </section>
             </div>
         </div>
@@ -648,107 +454,5 @@
 @endsection
 
 @push('scripts')
-<script>
-    (function () {
-        var page = document.querySelector('[data-pd-page]');
-        if (!page) return;
-        var token = document.querySelector('meta[name="csrf-token"]');
-        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        var toastEl = document.querySelector('[data-pd-toast]');
-        var toastTimer;
-        var toast = function (text) {
-            if (!toastEl) return;
-            toastEl.textContent = text;
-            toastEl.classList.add('is-visible');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 2200);
-        };
-
-        // Wishlist hearts (portrait and the other priests).
-        document.querySelectorAll('[data-pd-wish]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                if (btn.disabled) return;
-                var url = btn.getAttribute('data-pd-wish');
-                btn.disabled = true;
-                fetch(url, {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': token ? token.content : '', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    credentials: 'same-origin'
-                }).then(function (res) {
-                    if (res.status === 401 || res.status === 419) { window.location.reload(); throw new Error('session'); }
-                    if (!res.ok) throw new Error('failed');
-                    return res.json();
-                }).then(function (data) {
-                    btn.classList.toggle('is-active', data.saved);
-                    btn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
-                    var label = btn.getAttribute('aria-label') || '';
-                    btn.setAttribute('aria-label', data.saved ? label.replace(/^Save (.*)to wishlist$/, 'Remove $1from wishlist') : label.replace(/^Remove (.*)from wishlist$/, 'Save $1to wishlist'));
-                    if (btn.hasAttribute('title')) btn.setAttribute('title', data.saved ? 'Saved to wishlist' : 'Save to wishlist');
-                    btn.querySelector('i').className = 'bi ' + (data.saved ? 'bi-heart-fill' : 'bi-heart');
-                    toast(data.saved ? 'Saved to your wishlist' : 'Removed from your wishlist');
-                }).catch(function (e) {
-                    if (e.message !== 'session') { btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
-                }).finally(function () { btn.disabled = false; });
-            });
-        });
-
-        // Share: the phone's share sheet, else copy the link.
-        var share = document.querySelector('[data-pd-share]');
-        if (share) share.addEventListener('click', function () {
-            var data = { title: share.getAttribute('data-title'), url: share.getAttribute('data-url') };
-            if (navigator.share) { navigator.share(data).catch(function () {}); return; }
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(data.url).then(function () { toast('Link copied'); }, function () { toast(data.url); });
-            } else {
-                toast(data.url);
-            }
-        });
-
-        // In-page jumps respect reduced motion.
-        document.querySelectorAll('[data-pd-jump]').forEach(function (link) {
-            link.addEventListener('click', function (e) {
-                var target = document.querySelector(link.getAttribute('href'));
-                if (!target) return;
-                e.preventDefault();
-                target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-            });
-        });
-
-        var more = document.querySelector('[data-pd-more-reviews]');
-        if (more) more.addEventListener('click', function () {
-            document.querySelectorAll('[data-pd-review-more="1"]').forEach(function (r) { r.classList.remove('d-none'); });
-            more.remove();
-        });
-
-        // Section tabs: highlight the section in view.
-        var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-pd-tab]'));
-        if (tabs.length && 'IntersectionObserver' in window) {
-            var setActive = function (id) {
-                tabs.forEach(function (t) {
-                    var on = t.getAttribute('href') === '#' + id;
-                    t.classList.toggle('active', on);
-                    if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
-                });
-            };
-            var spy = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
-            }, { rootMargin: '-35% 0px -60% 0px' });
-            tabs.forEach(function (t) { var s = document.querySelector(t.getAttribute('href')); if (s) spy.observe(s); });
-        }
-
-        // Sticky booking bar: shown once the hero buttons scroll out of view.
-        var bar = document.querySelector('[data-pd-bar]');
-        var cta = document.querySelector('[data-pd-cta]');
-        if (bar && cta && 'IntersectionObserver' in window) {
-            new IntersectionObserver(function (entries) {
-                var show = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
-                bar.classList.toggle('is-visible', show);
-                bar.setAttribute('aria-hidden', show ? 'false' : 'true');
-                bar.querySelectorAll('a').forEach(function (a) { a.tabIndex = show ? 0 : -1; });
-                document.body.classList.toggle('pd-bar-on', show);
-            }).observe(cta);
-        }
-    })();
-</script>
+@include('frontend.priests._script')
 @endpush

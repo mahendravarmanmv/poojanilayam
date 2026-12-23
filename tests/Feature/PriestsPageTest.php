@@ -261,6 +261,10 @@ it('gives each priest profile its own title, description, canonical, social tags
 
     $html = $this->get($url)->assertOk()->getContent();
 
+    // Search engines get one address for both pages of a priest: the personal page.
+    $profileUrl = $url;
+    $url = route('priest.page', ['handle' => Str::lower($tag) . 'acharya']);
+
     expect($html)
         ->toContain('content="Book Sri ' . $tag . ' Acharya, a verified Vedic priest on Pooja Go.')
         ->toContain('"description":"Performs Vedic rituals & homams with devotion."')
@@ -286,7 +290,7 @@ it('gives each priest profile its own title, description, canonical, social tags
     $this->get(route('priest.book', ['slug' => $priest->slug]))
         ->assertSee("Book Sri {$tag} Acharya Online", false)
         ->assertSee('<meta name="robots" content="noindex, follow">', false)
-        ->assertSee('<link rel="canonical" href="' . $url . '">', false);
+        ->assertSee('<link rel="canonical" href="' . $profileUrl . '">', false);
 });
 
 it('finds the priest when a review is posted to the slug address', function () {

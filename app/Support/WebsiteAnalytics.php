@@ -19,7 +19,7 @@ class WebsiteAnalytics
     }
 
     /**
-     * The page address reported to Google. Only public slugs are kept: order numbers, booking
+     * The page address reported to Google. Only public slugs and priest page names are kept: order numbers, booking
      * references and other personal ids are reported as their placeholder, e.g. /orders/{order}.
      */
     public static function pagePath(Request $request): string
@@ -31,7 +31,7 @@ class WebsiteAnalytics
         }
 
         $path = preg_replace_callback('/\{(\w+)(?::\w+)?\??\}/', function (array $match) use ($route) {
-            $value = $match[1] === 'slug' ? $route->originalParameter('slug') : null;
+            $value = in_array($match[1], ['slug', 'handle'], true) ? $route->originalParameter($match[1]) : null;
 
             return is_string($value) ? rawurlencode($value) : '{' . $match[1] . '}';
         }, $route->uri());

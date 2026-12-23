@@ -580,6 +580,22 @@ require __DIR__ . '/customer-bookings.php';
 
 /*
 |--------------------------------------------------------------------------
+| Priest Personal Pages (poojago.com/karthiksharma)
+|--------------------------------------------------------------------------
+| A fallback route: it is tried only when no other route matches, wherever
+| that route is registered, so a priest's name can never hide a site page.
+| New top-level addresses should also be added to PriestPageLink::RESERVED.
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/{handle}', [PriestController::class, 'page'])
+    ->where('handle', '[A-Za-z][A-Za-z0-9-]{2,59}')
+    ->name('priest.page')
+    ->fallback();
+
+
+/*
+|--------------------------------------------------------------------------
 | Admin Panel
 |--------------------------------------------------------------------------
 |

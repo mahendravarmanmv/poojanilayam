@@ -76,6 +76,19 @@
 .pp-dot-key { width: 8px; height: 8px; background: #22a05a; }
 .pp-rel-img { object-position: top; }
 
+/* ---------- Personal page (/karthiksharma): own header and footer ---------- */
+.pp-site { --pg-header-h: 61px; }
+.pp-site .pd-section, .pp-site #availability, .pp-site #reviews { scroll-margin-top: calc(var(--pg-header-h) + 1.5rem); }
+.pp-site-bar, .pp-site-foot { background: var(--pg-maroon-900); }
+.pp-site-bar { border-bottom: 1px solid rgba(233, 196, 106, .4); }
+.pp-site-face { width: 44px; height: 44px; object-position: top; border: 1px solid var(--pg-gold-400); }
+.pp-site-initials { color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-600)); }
+.pp-site-link { color: var(--pg-gold-200); }
+.pp-site-link:hover, .pp-site-link:focus-visible { color: #fff; }
+.pp-site-share { width: 40px; height: 40px; }
+.pp-site-foot-line { border-top: 1px solid rgba(233, 196, 106, .25); }
+.pp-site-logo { height: 34px; width: auto; }
+
 /* ---------- Booking page: service choice radio card ---------- */
 .pp-svc-desc { color: #7a6358; }
 

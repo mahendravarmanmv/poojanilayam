@@ -43,13 +43,18 @@
 
 <body>
 
-    @include('partials.header')
+    {{-- A priest's personal page (section "standalone") brings its own header and footer. --}}
+    @sectionMissing('standalone')
+        @include('partials.header')
+    @endif
 
     <main>
         @yield('content')
     </main>
 
-    @include('partials.footer')
+    @sectionMissing('standalone')
+        @include('partials.footer')
+    @endif
 
     @stack('scripts')
 

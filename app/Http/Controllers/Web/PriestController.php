@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\PriestPageLink;
 use App\Models\PriestWishlistItem;
 use App\Models\PujariProfile;
 use App\Models\PujariService;
 use App\Models\Review;
 use App\Models\Tax;
+use App\Services\Priests\PriestProfilePage;
 use App\Services\Priests\PriestSlotService;
 use App\Services\Priests\PriestsPageContent;
 use Illuminate\Http\RedirectResponse;
@@ -166,6 +168,56 @@ class PriestController extends Controller
             return $redirect;
         }
 
+        $data = $this->publicPageData($priest, $slotService, PriestPageLink::handleFor($priest));
+
+        // Review form state for the signed-in customer.
+        $customerProfile = $request->user()?->customerProfile;
+        $alreadyReviewed = $customerProfile && Review::query()
+            ->where('customer_profile_id', $customerProfile->id)
+            ->where('reviewable_type', PujariProfile::class)
+            ->where('reviewable_id', $priest->id)
+            ->exists();
+
+        return view('frontend.priests.show', $data + [
+            'hasCustomerProfile' => (bool) $customerProfile,
+            'alreadyReviewed' => $alreadyReviewed,
+            'isSaved' => in_array($priest->id, $this->savedIds($request), true),
+            'related' => $this->relatedPriests($priest, $data['priest']['specializations'], $request),
+        ]);
+    }
+
+    /**
+     * The priest's personal page at a short address of their own, e.g. /karthiksharma.
+     * An earlier address of the same priest, or other spelling (capitals, hyphens),
+     * redirects to the current one. Priests who are not public give a normal 404.
+     */
+    public function page(Request $request, string $handle, PriestSlotService $slotService): View|RedirectResponse
+    {
+        // Priests approved since the last look get their address now, so a new page opens on the first try.
+        $link = PriestPageLink::findByAddress($handle)
+            ?? (PriestPageLink::createMissing() ? PriestPageLink::findByAddress($handle) : null);
+        $priest = $link?->pujari_profile_id ? $this->baseQuery()->find($link->pujari_profile_id) : null;
+        $current = $priest ? PriestPageLink::handleFor($priest) : null;
+
+        if (!$current) {
+            // Not a priest: show the same page as any other unknown address, also in Analytics.
+            $request->setRouteResolver(fn () => null);
+            abort(404);
+        }
+
+        if ($handle !== $current) {
+            $query = $request->getQueryString();
+
+            // 302: the admin can switch back to an earlier address, which browsers must not have cached.
+            return redirect()->to(route('priest.page', ['handle' => $current]) . ($query ? '?' . $query : ''));
+        }
+
+        return view('frontend.priests.page', $this->publicPageData($priest, $slotService, $current));
+    }
+
+    /** What both public pages of a priest show: details, services, open dates, reviews and SEO. */
+    private function publicPageData(PujariProfile $priest, PriestSlotService $slotService, ?string $handle): array
+    {
         $profile = $this->mapProfile($priest);
         $services = $this->mapServices($priest);
 
@@ -211,29 +263,16 @@ class PriestController extends Controller
 
         $ratingCounts = $reviewModels->countBy(fn ($review) => (int) $review->rating)->all();
 
-        // Review form state for the signed-in customer.
-        $customerProfile = $request->user()?->customerProfile;
-        $alreadyReviewed = $customerProfile && Review::query()
-            ->where('customer_profile_id', $customerProfile->id)
-            ->where('reviewable_type', PujariProfile::class)
-            ->where('reviewable_id', $priest->id)
-            ->exists();
-
-        return view('frontend.priests.show', [
+        return [
             'priest' => $profile,
             'services' => $services,
-            'fromPrice' => $services->min('price'),
             'nextSlot' => $slots->first(),
             'upcoming' => $upcoming,
             'weeklyHours' => $slotService->weeklyHours($priest),
             'reviews' => $reviews,
             'ratingCounts' => $ratingCounts,
-            'hasCustomerProfile' => (bool) $customerProfile,
-            'alreadyReviewed' => $alreadyReviewed,
-            'isSaved' => in_array($priest->id, $this->savedIds($request), true),
-            'related' => $this->relatedPriests($priest, $profile['specializations'], $request),
             'taxNote' => $this->taxNote(),
-        ]);
+        ] + PriestProfilePage::viewData($profile, $services, $slots->first(), $handle);
     }
 
     public function book(Request $request, string $slug, PriestSlotService $slotService): View|RedirectResponse
