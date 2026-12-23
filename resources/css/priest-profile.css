@@ -120,6 +120,15 @@
 .pp-site-seal { width: 82%; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .55; }
 .pp-site-om { color: var(--pg-gold-400); font-size: 5.5rem; }
 .pp-site-mono { color: var(--pg-gold-200); font-size: 1.6rem; letter-spacing: .3em; text-indent: .3em; }
+/* Small Om symbols rising softly behind the hero, always upright, like incense */
+.pp-oms span { left: 3%; color: var(--pg-gold-400); font-size: 2rem; opacity: 0; animation: pp-rise 16s linear infinite; }
+.pp-oms span:nth-child(2) { left: 52%; font-size: 3.2rem; animation-delay: -4s; }
+.pp-oms span:nth-child(3) { left: 27%; font-size: 1.5rem; animation-delay: -9s; }
+.pp-oms span:nth-child(4) { left: auto; right: 2%; font-size: 2.4rem; animation-delay: -7s; }
+.pp-oms span:nth-child(5) { left: 40%; font-size: 2.2rem; animation-delay: -13s; }
+.pp-oms span:nth-child(6) { left: 14%; font-size: 2.8rem; animation-delay: -11s; }
+.pp-oms span:nth-child(7) { left: 57%; font-size: 1.6rem; animation-delay: -1s; }
+@keyframes pp-rise { 25%, 60% { opacity: .3; } to { transform: translateY(-680px); } }
 @keyframes pp-turn { to { rotate: 360deg; } }
 @keyframes pp-bloom { from { scale: .55; } }
 
@@ -184,7 +193,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pp-site-mandala, .pp-lotus, .pp-medal::before { animation: none; }
+    .pp-site-mandala, .pp-lotus, .pp-medal::before, .pp-oms span { animation: none; }
     .pp-service { transition: none; }
     .pp-done-seal { animation: none; }
 }

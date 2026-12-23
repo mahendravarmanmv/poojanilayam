@@ -76,6 +76,11 @@
     {{-- ============================ Hero ============================ --}}
     <section class="pp-hero position-relative overflow-hidden">
         <div class="pp-toran position-absolute top-0 start-0 w-100 pe-none" aria-hidden="true"></div>
+        <div class="pp-oms position-absolute top-0 start-0 w-100 h-100 overflow-hidden pe-none user-select-none" aria-hidden="true" lang="sa">
+            @for ($i = 0; $i < 7; $i++)
+                <span class="position-absolute top-100 lh-1">ॐ</span>
+            @endfor
+        </div>
         <div class="container position-relative pp-site-hero">
             <div class="row g-4 g-lg-5 align-items-center flex-md-row-reverse">
                 <div class="col-12 col-md-5">
