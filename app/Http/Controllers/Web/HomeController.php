@@ -180,6 +180,11 @@ class HomeController extends Controller
         $path = ltrim($path, '/');
         $path = preg_replace('#^(?:public/)+#', '', $path) ?? $path;
 
+        // Sample poojas use photos that ship with the website itself.
+        if (str_starts_with($path, 'images/home/') && ! str_contains($path, '..') && is_file(public_path($path))) {
+            return asset($path);
+        }
+
         if (str_starts_with($path, 'images/poojas/')) {
             $relativePath = $path;
         } elseif (str_starts_with($path, 'poojas/')) {

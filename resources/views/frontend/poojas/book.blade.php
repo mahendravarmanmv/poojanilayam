@@ -328,8 +328,9 @@
                                 <span class="bk-label text-uppercase fw-semibold d-block mb-1">Family members in the sankalpam</span>
                                 <p class="small bk-muted mb-3">Their names are chanted with yours.</p>
                                 <div class="row row-cols-1 row-cols-sm-2 g-2">
+                                    @php $pickedMembers = collect(old('sankalpam.members', []))->pluck('family_member_id')->filter()->map(fn ($id) => (string) $id)->all(); @endphp
                                     @foreach ($familyMembers as $memberIndex => $member)
-                                        @php $isPicked = (string) old('sankalpam.members.' . $memberIndex . '.family_member_id') === (string) $member->id; $memberName = trim($member->first_name . ' ' . $member->last_name); @endphp
+                                        @php $isPicked = in_array((string) $member->id, $pickedMembers, true); $memberName = trim($member->first_name . ' ' . $member->last_name); @endphp
                                         <div class="col" data-bk-member>
                                             <input class="btn-check" type="checkbox" id="family{{ $member->id }}" name="sankalpam[members][{{ $memberIndex }}][family_member_id]" value="{{ $member->id }}" @checked($isPicked) data-bk-member-check>
                                             <label for="family{{ $member->id }}" class="bk-chip-card d-flex align-items-center gap-2 w-100 rounded-3 px-3 py-2">

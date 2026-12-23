@@ -12,6 +12,7 @@ use App\Services\Payments\PayuPaymentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Keeps a pooja booking in step with what PayU reports for its payment. Used by the browser
@@ -51,6 +52,42 @@ class PoojaBookingPayments
         }
 
         return 'pending';
+    }
+
+    /**
+     * Frees the slot of the devotee's own unpaid bookings for it, so they can book it again after
+     * leaving the payment page. Only when PayU says no payment was made or it failed.
+     *
+     * @return bool false when a payment for this slot may still be going through
+     */
+    public function releaseOwnHolds(int $userId, int $slotId): bool
+    {
+        $payments = BookingPayment::query()
+            ->where('gateway', 'payu')
+            ->where('payment_status', 'pending')
+            ->whereHas('booking', fn ($booking) => $booking
+                ->where('status', 'pending_payment')
+                ->where('booking_slot_id', $slotId)
+                ->whereHas('slotLocks', fn ($lock) => $lock->active()->where('user_id', $userId)))
+            ->get();
+
+        foreach ($payments as $payment) {
+            try {
+                $verified = $this->payu->verifyPayment((string) $payment->gateway_order_id);
+            } catch (Throwable $exception) {
+                report($exception);
+
+                return false;
+            }
+
+            if (! in_array($verified['status'], ['not_found', 'failure'], true)) {
+                return false;
+            }
+
+            $this->markFailed($payment->id, $verified);
+        }
+
+        return true;
     }
 
     private function paidOutcome(BookingPayment $payment): string
@@ -100,6 +137,8 @@ class PoojaBookingPayments
 
             $capacityAvailable = ((int) $slot->booked_count + $otherActiveLocks) < (int) $slot->capacity;
             $oldStatus = $booking->status;
+            // Cancelled while the payment was going through: never bring it back by itself, the team decides.
+            $wasCancelled = $oldStatus === 'cancelled';
 
             $payment->update([
                 'payment_status' => 'paid',
@@ -114,11 +153,13 @@ class PoojaBookingPayments
                 $slotLock->update(['released_at' => now()]);
             }
 
-            if (! $capacityAvailable) {
+            if ($wasCancelled || ! $capacityAvailable) {
                 $booking->update(['status' => 'payment_received_pending_resolution']);
 
                 $this->history($booking, $oldStatus, 'payment_received_pending_resolution',
-                    'PayU payment received successfully, but slot capacity was no longer available. Manual resolution is required.');
+                    $wasCancelled
+                        ? 'PayU payment received after this booking was cancelled. Please refund the devotee or confirm the booking with them.'
+                        : 'PayU payment received successfully, but slot capacity was no longer available. Manual resolution is required.');
 
                 return 'resolution_required';
             }

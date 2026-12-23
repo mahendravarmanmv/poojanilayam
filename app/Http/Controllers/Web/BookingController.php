@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Models\Tax;
+use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\BookingStatusHistory;
 use App\Services\Booking\PoojaBookingPayments;
@@ -28,6 +29,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingAvailabilityService $availability,
         private readonly BookingService $bookingService,
+        private readonly PoojaBookingPayments $payments,
     ) {
     }
 
@@ -44,6 +46,7 @@ class BookingController extends Controller
             ->with(['category', 'media'])
             ->where('slug', $slug)
             ->where('is_active', true)
+            ->where('status', 'active')
             ->firstOrFail();
 
         $inrCurrency = Currency::query()
@@ -76,26 +79,28 @@ class BookingController extends Controller
             ?? $pricingTiers->first();
 
         // Dates are Indian time. ?date=Y-m-d comes from the details page; a bad or past date falls back to today.
+        // Back on the page after an error: keep the day the devotee had picked.
         $today = BookingAvailabilityService::today();
-        $dateInput = (string) $request->query('date', '');
+        $dateInput = $request->old('booking_date') ?? $request->query('date');
+        $dateInput = is_string($dateInput) ? $dateInput : '';
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateInput)
             && checkdate((int) substr($dateInput, 5, 2), (int) substr($dateInput, 8, 2), (int) substr($dateInput, 0, 4))
             ? Carbon::createFromFormat('Y-m-d', $dateInput, BookingAvailabilityService::TIMEZONE)->startOfDay()
             : $today->copy();
-        if ($date->lt($today)) {
+        if ($date->lt($today) || $date->gt($today->copy()->addYear())) {
             $date = $today->copy();
         }
 
         // Days with open slots for the date strip (next 60 days, one query).
         $availableDates = $this->availability->datesWithSlots($pooja->id, $today, $today->copy()->addDays(59));
 
-        $slots = $this->availability->slotsForDate($pooja->id, $date);
+        $slots = $this->availability->slotsForDate($pooja->id, $date, $user->id);
 
         // Nothing left on the asked/first day: open the first day that still has slots.
         if ($slots->isEmpty()) {
             foreach (array_slice(array_values(array_filter($availableDates, fn ($d) => $d > $date->toDateString())), 0, 6) as $candidate) {
                 $candidateDate = Carbon::createFromFormat('Y-m-d', $candidate, BookingAvailabilityService::TIMEZONE)->startOfDay();
-                $candidateSlots = $this->availability->slotsForDate($pooja->id, $candidateDate);
+                $candidateSlots = $this->availability->slotsForDate($pooja->id, $candidateDate, $user->id);
                 if ($candidateSlots->isNotEmpty()) {
                     $date = $candidateDate;
                     $slots = $candidateSlots;
@@ -174,10 +179,10 @@ class BookingController extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . $today->toDateString(), 'before_or_equal:' . $today->copy()->addYear()->toDateString()],
         ]);
 
-        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->firstOrFail(['id']);
+        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->where('status', 'active')->firstOrFail(['id']);
         $date = Carbon::createFromFormat('Y-m-d', $validated['date'], BookingAvailabilityService::TIMEZONE)->startOfDay();
 
-        $slots = $this->availability->slotsForDate($pooja->id, $date);
+        $slots = $this->availability->slotsForDate($pooja->id, $date, $request->user()->id);
 
         return response()->json([
             'date' => $validated['date'],
@@ -198,6 +203,7 @@ class BookingController extends Controller
         $pooja = Pooja::query()
             ->where('slug', $slug)
             ->where('is_active', true)
+            ->where('status', 'active')
             ->firstOrFail();
 
         $validated = $request->validate([
@@ -238,6 +244,11 @@ class BookingController extends Controller
             'address.latitude' => ['nullable', 'numeric'],
             'address.longitude' => ['nullable', 'numeric'],
 			'booking_terms' => ['required', 'accepted'],
+        ], [
+            'booking_slot_id.required' => 'Please choose a time slot.',
+            'pooja_pricing_id.required' => 'Please choose a package.',
+            'devotee_phone.regex' => 'Please enter a valid mobile number.',
+            'booking_terms.*' => 'Please accept the booking terms to continue.',
         ]);
 
         // Pass the current Pooja ID; the service verifies the selected package.
@@ -256,6 +267,12 @@ class BookingController extends Controller
         $validated['sankalpam']['members'] = $members;
 		
         unset($validated['booking_date']);
+
+        // Back from the payment page and booking the same slot again: the first attempt must not
+        // block it, unless its payment may still be going through.
+        if (! $this->payments->releaseOwnHolds($request->user()->id, (int) $validated['booking_slot_id'])) {
+            return back()->withInput()->with('error', 'Your earlier payment for this time is still being processed, so please do not pay again. Check My Bookings or try again in 20 minutes.');
+        }
 
         try {
             $booking = $this->bookingService->createPendingBooking(
@@ -298,6 +315,11 @@ class BookingController extends Controller
                 ->with('error', 'This payment is no longer pending.');
         }
 
+        // The slot is kept for a short while only: never take money for a slot that may be gone.
+        if (! $payment->booking->isHoldingSlot()) {
+            return $this->bookAgain($payment->booking, 'The time to pay for this booking is over, so your slot was released. Please choose your slot again.');
+        }
+
         try {
             $payuForm = $payu->checkoutForm(
                 $payment->gateway_order_id,
@@ -314,9 +336,7 @@ class BookingController extends Controller
             report($exception);
             $this->releaseUnpaidBooking($payment, 'PayU payment could not be started. Booking slot lock released.');
 
-            return redirect()
-                ->route('dashboard.bookings')
-                ->with('error', 'Unable to initiate payment. Please try again.');
+            return $this->bookAgain($payment->booking, 'We could not open the payment page. No money was taken. Please try again.');
         }
 
         return view('frontend.poojas.payment-checkout', [
@@ -329,7 +349,7 @@ class BookingController extends Controller
      * The devotee is back from PayU (via the shared PayU return URL). The result is always
      * re-checked with PayU here; nothing in the URL is trusted.
      */
-    public function paymentReturn(Request $request, PoojaBookingPayments $payments): RedirectResponse
+    public function paymentReturn(Request $request): RedirectResponse
     {
         $gatewayOrderId = (string) $request->query('order_id', '');
 
@@ -345,7 +365,7 @@ class BookingController extends Controller
 
         try {
             $outcome = $payment->gateway === 'payu'
-                ? $payments->sync($payment)
+                ? $this->payments->sync($payment)
                 : ($payment->payment_status === 'paid' ? 'confirmed' : 'pending');
         } catch (\Throwable $exception) {
             report($exception);
@@ -360,11 +380,60 @@ class BookingController extends Controller
                 ->with('success', 'Payment successful! Your pooja booking is confirmed.'),
             'resolution_required' => redirect()->route('dashboard.bookings')
                 ->with('error', 'Payment received, but the selected slot is no longer available. Our team will contact you to resolve your booking.'),
-            'failed' => redirect()->route('dashboard.bookings')
-                ->with('error', 'Your payment was not completed, so the booking was not confirmed. Please book again.'),
+            'failed' => $this->bookAgain($payment->booking, 'Your payment was not completed, so the booking was not confirmed. Please check your slot and try again.'),
             default => redirect()->route('dashboard.bookings')
                 ->with('error', 'Your payment is not yet confirmed. Please check your booking status in a few minutes.'),
         };
+    }
+
+    /**
+     * After an unpaid attempt: the booking page again, with the same package and day (and, for the
+     * devotee who made the booking, what they had typed).
+     */
+    private function bookAgain(?Booking $booking, string $message): RedirectResponse
+    {
+        $pooja = $booking?->pooja;
+
+        if (! $pooja || $pooja->trashed() || ! $pooja->is_active || $pooja->status !== 'active') {
+            return redirect()->route('dashboard.bookings')->with('error', $message);
+        }
+
+        $redirect = redirect()->route('pooja.book', array_filter([
+            'slug' => $pooja->slug,
+            'pricing' => $booking->pooja_pricing_id,
+            'date' => $booking->booking_date?->toDateString(),
+        ]))->with('error', $message);
+
+        $profileId = auth()->user()?->customerProfile?->id;
+        if (! $profileId || $profileId !== $booking->customer_profile_id) {
+            return $redirect;
+        }
+
+        $sankalpam = $booking->sankalpam;
+
+        return $redirect->withInput([
+            'booking_date' => $booking->booking_date?->toDateString(),
+            'booking_slot_id' => $booking->booking_slot_id,
+            'pooja_pricing_id' => $booking->pooja_pricing_id,
+            'devotee_name' => $booking->devotee_name,
+            'devotee_phone' => $booking->devotee_phone,
+            'devotee_email' => $booking->devotee_email,
+            'devotee_dob' => $booking->devotee_dob?->toDateString(),
+            'customer_notes' => $booking->customer_notes,
+            'sankalpam' => [
+                'language_id' => $sankalpam?->language_id,
+                'purpose_type' => $sankalpam?->purpose_type,
+                'purpose_details' => $sankalpam?->purpose_details,
+                'gotram' => $sankalpam?->gotram,
+                'nakshatram' => $sankalpam?->nakshatram,
+                'special_instructions' => $sankalpam?->special_instructions,
+                'members' => $sankalpam?->members->whereNotNull('family_member_id')->map->only(['family_member_id'])->values()->all() ?? [],
+            ],
+            'extras' => $booking->extras->map(fn ($extra) => [
+                'pooja_extra_option_id' => $extra->pooja_extra_option_id,
+                'quantity' => $extra->quantity,
+            ])->all(),
+        ]);
     }
 
     /** Payment could not even be started: close the attempt and free the held slot. */
@@ -372,7 +441,7 @@ class BookingController extends Controller
     {
         \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $remarks) {
             $payment = BookingPayment::query()->lockForUpdate()->findOrFail($payment->id);
-            $booking = \App\Models\Booking::query()->lockForUpdate()->findOrFail($payment->booking_id);
+            $booking = Booking::query()->lockForUpdate()->findOrFail($payment->booking_id);
 
             if ($payment->payment_status !== 'pending') {
                 return;

@@ -44,7 +44,7 @@ class BookingCancellation
     public const DIGITAL_MODES = ['online', 'virtual', 'digital', 'live', 'live_stream', 'remote', 'e_pooja'];
 
     private const CANCELLABLE = [
-        'pooja' => ['pending_payment', 'confirmed', 'payment_received_pending_resolution'],
+        'pooja' => ['pending_payment', 'confirmed', 'assigned', 'payment_received_pending_resolution'],
         'priest' => ['pending_payment', 'payment_review', 'confirmed'],
         'astrology' => ['pending_payment', 'confirmed', 'accepted', 'rescheduled'],
     ];
@@ -216,8 +216,8 @@ class BookingCancellation
     {
         $booking->forceFill(['status' => 'cancelled', 'cancelled_at' => $now])->save();
 
-        // A confirmed booking holds one place in its slot: give it back.
-        if ($previous === 'confirmed' && $booking->booking_slot_id) {
+        // A confirmed booking (with or without a priest assigned) holds one place in its slot: give it back.
+        if (in_array($previous, ['confirmed', 'assigned'], true) && $booking->booking_slot_id) {
             $slot = BookingSlot::query()->whereKey($booking->booking_slot_id)->lockForUpdate()->first();
             if ($slot && (int) $slot->booked_count > 0) {
                 $slot->booked_count = (int) $slot->booked_count - 1;

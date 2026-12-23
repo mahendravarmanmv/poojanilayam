@@ -167,3 +167,33 @@ it('does not save inactive poojas', function () {
 
     $this->actingAs(testCustomer())->postJson(route('pooja.wishlist.toggle', $pooja->id))->assertNotFound();
 });
+
+it('gives every category its own page with its own title, prices and search data', function () {
+    $alpha = testPooja('Alpha Homam', $this->categoryA, 1000, 200);
+    testPooja('Beta Pooja', $this->categoryB, 300);
+    DB::table('pooja_categories')->where('id', $this->categoryA)->update(['description' => 'Fire rituals for the home.']);
+    $slug = DB::table('pooja_categories')->where('id', $this->categoryA)->value('slug');
+    $url = route('pooja.category', $slug);
+
+    $this->get($url)->assertOk()
+        ->assertSee('Test Homams – Book Online', false)
+        ->assertSee('<link rel="canonical" href="' . $url . '">', false)
+        ->assertSee('Fire rituals for the home.')
+        ->assertSee('"@type":"ItemList"', false)
+        ->assertSee('Alpha Homam')->assertSee('₹800')
+        ->assertDontSee('Beta Pooja')->assertDontSee('Ganapathi Poojas')
+        ->assertDontSee('noindex')->assertDontSee('style="', false);
+
+    $this->get(route('pooja.index', ['search' => 'alpha']))->assertOk()->assertSee('content="noindex, follow"', false);
+    $this->get(route('pooja.categories'))->assertOk()->assertSee($url, false)->assertSee('1 pooja')->assertDontSee('style="', false);
+    $this->get(route('pooja.category', 'no-such-category'))->assertNotFound();
+    expect($alpha->exists)->toBeTrue();
+});
+
+it('shows the price of a package that can be booked today, not an expired one', function () {
+    $pooja = testPooja('Season Pooja', $this->categoryA, 900);
+    DB::table('pooja_pricing')->where('pooja_id', $pooja->id)->update(['effective_until' => now()->subDay()]);
+    DB::table('pooja_pricing')->insert(['pooja_id' => $pooja->id, 'currency_id' => $this->currencyId, 'pricing_type' => 'premium', 'amount' => 1250, 'discount_amount' => 0, 'is_default' => false, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->get(route('pooja.index'))->assertOk()->assertSee('₹1,250')->assertDontSee('₹900');
+});

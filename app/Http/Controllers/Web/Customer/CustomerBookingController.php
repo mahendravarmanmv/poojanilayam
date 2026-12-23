@@ -136,7 +136,7 @@ class CustomerBookingController extends Controller
     private function poojaDetail(CustomerAccount $account, Booking $booking): View
     {
         $booking->load([
-            'pooja:id,name,slug,duration_minutes', 'templePooja.pooja:id,name,slug,duration_minutes', 'templePooja.temple:id,name',
+            'pooja:id,name,slug,duration_minutes,is_active,status,deleted_at', 'templePooja.pooja:id,name,slug,duration_minutes,is_active,status,deleted_at', 'templePooja.temple:id,name',
             'payments', 'extras', 'assignments.pujariProfile', 'sankalpam.members', 'address',
             'statusHistories' => fn ($q) => $q->orderBy('changed_at')->orderBy('id'),
         ]);

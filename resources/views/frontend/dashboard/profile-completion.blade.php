@@ -39,6 +39,10 @@
                 @endif
             </div>
 
+            @if ($bookingUrl)
+                <a href="{{ $bookingUrl }}" class="btn btn-pn rounded-pill mt-3">Continue your booking <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+            @endif
+
             <form method="POST" action="{{ route('dashboard.profile-completion.refresh') }}" class="mt-3">
                 @csrf
                 <button type="submit" class="btn btn-pn-outline rounded-pill">Refresh Profile Status</button>

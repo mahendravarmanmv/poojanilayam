@@ -560,7 +560,7 @@
                                     @if ($alreadyReviewed)
                                         <p class="small mb-0"><i class="bi bi-check2-circle pd-gold me-1" aria-hidden="true"></i>Thank you, you have already reviewed this pooja. Reviews appear here once approved.</p>
                                     @elseif (! $hasCustomerProfile)
-                                        <p class="small mb-0">Please complete your profile to write a review.</p>
+                                        <p class="small mb-0">Please <a href="{{ route('dashboard.profile.edit') }}" class="fw-semibold">complete your profile</a> to write a review.</p>
                                     @else
                                         <form action="{{ route('pooja.reviews.store', ['slug' => $pooja['slug']]) }}" method="POST" novalidate>
                                             @csrf
@@ -596,7 +596,7 @@
                                         <i class="bi bi-chat-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
                                         <h3 class="h6 fw-bold pd-ink mb-1">Booked this pooja?</h3>
                                         <p class="small pd-muted mb-3">Log in to share your experience and help other devotees.</p>
-                                        <div><a href="{{ route('login') }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
+                                        <div><a href="{{ route('pooja.reviews.write', ['slug' => $pooja['slug']]) }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
                                     </div>
                                 @endauth
                             </div>

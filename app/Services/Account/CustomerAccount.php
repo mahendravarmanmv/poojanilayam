@@ -169,7 +169,7 @@ class CustomerAccount
 
         if ($this->customerProfileId()) {
             $this->poojaBookingsQuery()
-                ->with(['pooja:id,name,slug', 'templePooja.pooja:id,name,slug', 'templePooja.temple:id,name', 'payments', 'assignments.pujariProfile:id,display_name'])
+                ->with(['pooja:id,name,slug,is_active,status,deleted_at', 'templePooja.pooja:id,name,slug,is_active,status,deleted_at', 'templePooja.temple:id,name', 'payments', 'slotLocks', 'assignments.pujariProfile:id,display_name'])
                 ->latest('id')->limit(self::LIMIT)->get()
                 ->each(fn (Booking $b) => $items->push($this->fromPoojaBooking($b)));
 
@@ -214,10 +214,9 @@ class CustomerAccount
         $pendingPayment = $b->payments->where('payment_status', 'pending')->sortByDesc('id')->first();
         $paid = $b->payment_confirmed_at || $b->payments->contains('payment_status', 'paid');
 
-        // An unpaid booking is only payable for a short while (slot hold + gateway session).
-        $payable = $status === 'pending_payment'
-            && $pendingPayment?->payment_session_id
-            && $b->created_at?->gt(now()->subMinutes(30));
+        // An unpaid booking is only payable while it holds its slot.
+        $payable = $pendingPayment?->gateway === 'payu' && $b->isHoldingSlot();
+        $bookable = $pooja?->slug && $pooja->is_active && $pooja->status === 'active' && ! $pooja->trashed();
 
         if ($status === 'pending_payment' && ! $payable) {
             $status = 'payment_incomplete';
@@ -244,7 +243,7 @@ class CustomerAccount
             'paid' => (bool) $paid,
             'created' => $b->created_at?->timestamp ?? 0,
             'pay_url' => $payable ? route('pooja.booking.payment.checkout', $pendingPayment) : null,
-            'again_url' => $pooja?->slug ? route('pooja.show', $pooja->slug) : route('pooja.index'),
+            'again_url' => $bookable ? route('pooja.show', $pooja->slug) : route('pooja.index'),
         ]);
     }
 
@@ -316,7 +315,7 @@ class CustomerAccount
         $bucket = $group;
         if ($group === 'upcoming' && $start && $start->copy()->startOfDay()->lt($today)) {
             $bucket = 'past';
-            if (in_array($item['status'], ['confirmed', 'scheduled', 'accepted'], true)) {
+            if (in_array($item['status'], ['confirmed', 'assigned', 'scheduled', 'accepted'], true)) {
                 [$label, $tone] = ['Completed', 'success'];
             }
         }
@@ -340,6 +339,7 @@ class CustomerAccount
     {
         return match ($status) {
             'confirmed', 'scheduled', 'accepted' => ['Confirmed', 'success', 'upcoming'],
+            'assigned' => ['Confirmed · priest assigned', 'success', 'upcoming'],
             'pending', 'pending_confirmation' => ['Awaiting confirmation', 'warning', 'upcoming'],
             'payment_received_pending_resolution', 'payment_review' => ['Payment received · under review', 'info', 'upcoming'],
             'in_progress', 'started', 'ongoing' => ['In progress', 'info', 'upcoming'],

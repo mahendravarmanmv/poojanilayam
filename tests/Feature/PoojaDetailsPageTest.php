@@ -185,3 +185,27 @@ it('sends an old address to the renamed pooja with a 301', function () {
     $this->get('/poojas/' . $old)->assertRedirect(route('pooja.show', $pooja->slug))->assertStatus(301);
     $this->get('/poojas/' . $old . '-unknown')->assertNotFound()->assertSee('This page could not be found');
 });
+
+it('brings a visitor who logs in to review back to the review form', function () {
+    $pooja = detailPooja('Login Review Homam', $this->categoryId);
+    $user = detailCustomer();
+    $user->forceFill(['password' => bcrypt('Secret#12345')])->save();
+    $write = route('pooja.reviews.write', $pooja->slug);
+
+    $this->get(route('pooja.show', $pooja->slug))->assertOk()->assertSee('href="' . $write . '"', false);
+    $this->get($write)->assertRedirect(route('login'));
+    $this->post(route('auth.login.store'), ['identifier' => $user->email, 'password' => 'Secret#12345'])->assertRedirect($write);
+    $this->get($write)->assertRedirect(route('pooja.show', $pooja->slug) . '#reviews');
+});
+
+it('explains a missing rating next to the review form', function () {
+    $pooja = detailPooja('No Stars Homam', $this->categoryId);
+
+    $send = fn () => $this->actingAs(detailCustomer())->from(route('pooja.show', $pooja->slug))
+        ->post(route('pooja.reviews.store', $pooja->slug), ['review_text' => 'Typed text stays']);
+
+    $send()->assertRedirect(route('pooja.show', $pooja->slug) . '#reviews')
+        ->assertSessionHasErrors(['rating' => 'Please choose a rating from 1 to 5 stars.']);
+    $this->followingRedirects();
+    $send()->assertOk()->assertSee('Please choose a rating from 1 to 5 stars.')->assertSee('Typed text stays');
+});

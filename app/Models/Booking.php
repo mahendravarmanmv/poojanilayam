@@ -39,6 +39,7 @@ class Booking extends Model
         'extras_amount',
         'discount_amount',
         'tax_amount',
+        'tax_details',
         'total_amount',
         'payment_confirmed_at',
         'confirmed_at',
@@ -57,6 +58,7 @@ class Booking extends Model
             'extras_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'tax_amount' => 'decimal:2',
+            'tax_details' => 'array',
             'total_amount' => 'decimal:2',
             'payment_confirmed_at' => 'datetime',
             'confirmed_at' => 'datetime',
@@ -70,9 +72,25 @@ class Booking extends Model
         return $this->belongsTo(CustomerProfile::class);
     }
 
+    /** Includes a pooja removed from the catalogue later, so old bookings keep its name. */
     public function pooja(): BelongsTo
     {
-        return $this->belongsTo(Pooja::class, 'pooja_id');
+        return $this->belongsTo(Pooja::class, 'pooja_id')->withTrashed();
+    }
+
+    /** Whether the unpaid booking still holds its slot (the time allowed for paying). */
+    public function isHoldingSlot(): bool
+    {
+        return $this->status === 'pending_payment'
+            && $this->slotLocks->contains(fn (BookingSlotLock $lock) => $lock->isActive());
+    }
+
+    /** False only on a database without the bookings.tax_details column. */
+    public static function supportsTaxDetails(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'tax_details');
     }
 
     public function templePooja(): BelongsTo

@@ -21,8 +21,9 @@ class BookingAvailabilityService
     /**
      * Bookable slots of a pooja on one date: active schedule, status available,
      * free capacity left, and (for today) a start time still in the future.
+     * $ownUserId: that devotee's own unpaid hold does not count, so they can pick the slot again.
      */
-    public function slotsForDate(int $poojaId, Carbon $date): Collection
+    public function slotsForDate(int $poojaId, Carbon $date, ?int $ownUserId = null): Collection
     {
         $slots = BookingSlot::query()
             ->whereHas('templePoojaSchedule', function ($query) use ($poojaId, $date) {
@@ -49,7 +50,7 @@ class BookingAvailabilityService
         }
 
         // Active locks of all these slots in one query (not one query per slot).
-        $locks = $this->activeLockCounts($slots->pluck('id')->all());
+        $locks = $this->activeLockCounts($slots->pluck('id')->all(), $ownUserId);
 
         $now = Carbon::now(self::TIMEZONE);
         $isToday = $date->toDateString() === $now->toDateString();
@@ -121,10 +122,12 @@ class BookingAvailabilityService
     }
 
     /** @return array<int, int> slot id => number of unreleased, unexpired locks */
-    private function activeLockCounts(array $slotIds): array
+    private function activeLockCounts(array $slotIds, ?int $exceptUserId = null): array
     {
         return BookingSlotLock::query()
             ->whereIn('booking_slot_id', $slotIds)
+            ->when($exceptUserId, fn ($query) => $query->where(fn ($other) => $other
+                ->whereNull('user_id')->orWhere('user_id', '!=', $exceptUserId)))
             ->whereNull('released_at')
             ->where(function ($query) {
                 $query->whereNull('expires_at')

@@ -18,20 +18,12 @@ class ReviewController extends Controller
 {
     public function store(Request $request, string $slug): RedirectResponse
     {
-        $validated = $request->validate([
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'title' => ['nullable', 'string', 'max:150'],
-            'review_text' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $pooja = Pooja::query()
-            ->where('slug', $slug)
-            ->where('is_active', true)
-            ->where('status', 'active')
-            ->firstOrFail();
+        $pooja = $this->publicPooja($slug);
 
         // Back to the review section of the pooja page, whatever happens.
-        $backToReviews = redirect()->to(route('pooja.show', ['slug' => $pooja->slug]) . '#reviews');
+        $reviewsUrl = $this->poojaReviewsUrl($pooja);
+        $backToReviews = redirect()->to($reviewsUrl);
+        $validated = $this->validatedReview($request, $reviewsUrl);
 
         $customerProfile = $request->user()->customerProfile;
 
@@ -99,20 +91,8 @@ class ReviewController extends Controller
         $reviewsUrl = $this->priestReviewsUrl($priest);
         $backToReviews = redirect()->to($reviewsUrl);
 
-        $validator = Validator::make($request->all(), [
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'title' => ['nullable', 'string', 'max:150'],
-            'review_text' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'rating.*' => 'Please choose a rating from 1 to 5 stars.',
-        ]);
+        $validated = $this->validatedReview($request, $reviewsUrl);
 
-        // Back to the form itself, not the top of the page, so the message is seen.
-        if ($validator->fails()) {
-            throw (new ValidationException($validator))->redirectTo($reviewsUrl);
-        }
-
-        $validated = $validator->validated();
 
         $user = $request->user();
         $customerProfile = $user->customerProfile;
@@ -175,6 +155,44 @@ class ReviewController extends Controller
     public function writePriest(string $slug): RedirectResponse
     {
         return redirect()->to($this->priestReviewsUrl($this->publicPriest($slug)));
+    }
+
+    /** Where "Log in to review" returns to: the review form of this pooja. */
+    public function writePooja(string $slug): RedirectResponse
+    {
+        return redirect()->to($this->poojaReviewsUrl($this->publicPooja(Pooja::renamedSlug($slug) ?? $slug)));
+    }
+
+    private function validatedReview(Request $request, string $reviewsUrl): array
+    {
+        $validator = Validator::make($request->all(), [
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'review_text' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'rating.*' => 'Please choose a rating from 1 to 5 stars.',
+        ]);
+
+        // Back to the form itself, not the top of the page, so the message is seen.
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($reviewsUrl);
+        }
+
+        return $validator->validated();
+    }
+
+    private function publicPooja(string $slug): Pooja
+    {
+        return Pooja::query()
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->where('status', 'active')
+            ->firstOrFail();
+    }
+
+    private function poojaReviewsUrl(Pooja $pooja): string
+    {
+        return route('pooja.show', ['slug' => $pooja->slug]) . '#reviews';
     }
 
     private function publicPriest(string $slug): PujariProfile

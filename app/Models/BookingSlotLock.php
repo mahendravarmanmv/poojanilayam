@@ -30,6 +30,18 @@ class BookingSlotLock extends Model
         ];
     }
 
+    /** Locks that still hold a place in their slot. */
+    public function scopeActive($query)
+    {
+        return $query->whereNull('released_at')
+            ->where(fn ($open) => $open->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    public function isActive(): bool
+    {
+        return $this->released_at === null && ($this->expires_at === null || $this->expires_at->isFuture());
+    }
+
     public function bookingSlot(): BelongsTo
     {
         return $this->belongsTo(BookingSlot::class);

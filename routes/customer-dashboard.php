@@ -57,7 +57,7 @@ Route::prefix('dashboard')
             ->name('wishlist.cart');
 
         // These dashboard pages remain UI-only until their respective data modules are implemented.
-        Route::view('/reviews', 'frontend.dashboard.reviews')
+        Route::redirect('/reviews', '/dashboard/bookings')
             ->name('reviews');
 
         Route::view('/coupons', 'frontend.dashboard.coupons')

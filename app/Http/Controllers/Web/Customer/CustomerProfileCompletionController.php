@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureCustomerProfileComplete;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -44,6 +45,7 @@ class CustomerProfileCompletionController extends Controller
             'customerProfile' => $customerProfile,
             'checks' => $checks,
             'isComplete' => $isComplete,
+            'bookingUrl' => $isComplete ? $request->session()->get(EnsureCustomerProfileComplete::RETURN_SESSION_KEY) : null,
         ]);
     }
 

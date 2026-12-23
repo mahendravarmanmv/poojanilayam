@@ -1,11 +1,5 @@
 @extends('layouts.app')
 
-@section('title', 'Poojas | Pooja Go')
-
-@section(
-    'meta_description',
-    'Explore and book authentic poojas for health, prosperity, success, peace and special occasions with Pooja Go.'
-)
 
 @php
     use Illuminate\Support\Str;
@@ -17,7 +11,59 @@
         + ($filters['min'] !== null || $filters['max'] !== null ? 1 : 0);
     $hasFilters = $panelCount > 0 || $filters['search'] !== '';
     $priceValue = fn ($v) => $v === null ? '' : rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+
+    // SEO: one address per category; filtered, searched, sorted and saved views are not indexed.
+    $page = $poojas->currentPage();
+    $listUrl = $category ? route('pooja.category', ['slug' => $category->slug]) : route('pooja.index');
+    $canonical = $listUrl . ($page > 1 ? '?page=' . $page : '');
+    $categoryText = $category ? trim(strip_tags((string) $category->description)) : '';
+    $pageTitle = ($category ? $category->name . ' – Book Online with Verified Priests' : 'Book Poojas Online with Verified Vedic Priests')
+        . ($page > 1 ? ' – Page ' . $page : '') . ' | Pooja Go';
+    $pageDescription = Str::limit($category
+        ? ($categoryText !== '' ? rtrim($categoryText, '.') . '. ' : '') . 'Compare prices, choose a date and book ' . $category->name . ' online with verified Vedic priests on Pooja Go.'
+        : 'Explore and book authentic poojas for health, prosperity, success, peace and special occasions with Pooja Go.', 158, '…');
+    $isIndexable = $total > 0 && ! $showSaved && $filters['sort'] === 'recommended'
+        && ! array_diff(array_keys(request()->query()), ['page']);
+
+    $structured = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => array_map(fn ($crumb, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb[0], 'item' => $crumb[1]], $crumbs = array_values(array_filter([
+                    ['Home', url('/')],
+                    ['Poojas', route('pooja.index')],
+                    $category ? [$category->name, $listUrl] : null,
+                ])), array_keys($crumbs)),
+            ],
+            [
+                '@type' => 'ItemList',
+                'name' => $category ? $category->name : 'Poojas',
+                'numberOfItems' => $total,
+                'itemListElement' => $poojas->getCollection()->values()->map(fn ($item, $i) => [
+                    '@type' => 'ListItem',
+                    'position' => $poojas->firstItem() + $i,
+                    'name' => $item['name'],
+                    'url' => route('pooja.show', ['slug' => $item['slug']]),
+                ])->all(),
+            ],
+        ],
+    ];
 @endphp
+
+@section('title', $pageTitle)
+@section('meta_description', $pageDescription)
+
+@push('head')
+    <link rel="canonical" href="{{ $canonical }}">
+    @unless ($isIndexable)<meta name="robots" content="noindex, follow">@endunless
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pooja Go">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <script type="application/ld+json">{!! json_encode($structured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
 @section('content')
 
@@ -60,13 +106,13 @@
                             <fieldset class="pj-group">
                                 <legend class="pj-group-title fw-bold text-uppercase">Pooja Category</legend>
                                 <div class="vstack gap-1">
-                                    @foreach ($categories as $index => $category)
-                                        @continue($index === 0 || ! $category['slug'])
+                                    @foreach ($categories as $index => $option)
+                                        @continue($index === 0 || ! $option['slug'])
                                         <label class="pj-check d-flex align-items-center" for="category{{ $index }}">
-                                            <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="category[]" value="{{ $category['slug'] }}"
-                                                   id="category{{ $index }}" @checked(in_array($category['slug'], $filters['category'], true))>
-                                            <span class="flex-grow-1">{{ $category['name'] }}</span>
-                                            <span class="pj-check-count rounded-pill fw-semibold text-center">{{ $category['count'] }}</span>
+                                            <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="category[]" value="{{ $option['slug'] }}"
+                                                   id="category{{ $index }}" @checked(in_array($option['slug'], $filters['category'], true))>
+                                            <span class="flex-grow-1">{{ $option['name'] }}</span>
+                                            <span class="pj-check-count rounded-pill fw-semibold text-center">{{ $option['count'] }}</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -134,8 +180,9 @@
 
                 <div class="pj-head mt-2 mt-lg-0 d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
                     <div>
-                        <span class="pg-kicker">Sacred Rituals</span>
-                        <h1 class="pj-title font-serif mb-1">{{ $showSaved ? 'Saved Poojas' : 'All Poojas' }}</h1>
+                        <span class="pg-kicker">{{ $category ? 'Pooja Category' : 'Sacred Rituals' }}</span>
+                        <h1 class="pj-title font-serif mb-1">{{ $category?->name ?? ($showSaved ? 'Saved Poojas' : 'All Poojas') }}</h1>
+                        @if ($categoryText !== '')<p class="small text-secondary mb-2">{{ $categoryText }}</p>@endif
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <p class="pj-count small mb-0">
                                 Showing <strong>{{ $total }}</strong> {{ Str::plural('pooja', $total) }}

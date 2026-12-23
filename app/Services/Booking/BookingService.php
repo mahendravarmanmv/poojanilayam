@@ -117,8 +117,17 @@ class BookingService
                 ->get(['id', 'name', 'code', 'percentage']);
 
             $taxAmount = 0;
+            $taxDetails = [];
             foreach ($taxes as $tax) {
-                $taxAmount += round($taxableAmount * (float) $tax->percentage / 100, 2);
+                $amount = round($taxableAmount * (float) $tax->percentage / 100, 2);
+                $taxAmount += $amount;
+                $taxDetails[] = [
+                    'tax_id' => $tax->id,
+                    'name' => $tax->name,
+                    'code' => $tax->code,
+                    'percentage' => (float) $tax->percentage,
+                    'amount' => $amount,
+                ];
             }
 
             $taxAmount = round($taxAmount, 2);
@@ -153,7 +162,7 @@ class BookingService
                 'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'customer_notes' => $data['customer_notes'] ?? null,
-            ]);
+            ] + (Booking::supportsTaxDetails() ? ['tax_details' => $taxDetails] : []));
 
             BookingStatusHistory::query()->create([
                 'booking_id' => $booking->id,

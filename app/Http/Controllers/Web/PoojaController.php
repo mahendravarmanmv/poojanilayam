@@ -39,6 +39,12 @@ class PoojaController extends Controller
      */
     public function index(Request $request): View
     {
+        return $this->listing($request);
+    }
+
+    /** The Poojas page, or the same page for one category (/poojas/category/{slug}). */
+    private function listing(Request $request, ?PoojaCategory $category = null): View
+    {
         // Only reviews a moderator published in admin > Reviews count towards the stars.
         $publishedReviews = fn ($query) => $query
             ->where('customer_visible', true)
@@ -66,7 +72,7 @@ class PoojaController extends Controller
 
         // Read the filters.
         $search = mb_strtolower(trim((string) $request->input('search', '')));
-        $selectedCategories = $this->stringList($request->input('category'));
+        $selectedCategories = $category ? [$category->slug] : $this->stringList($request->input('category'));
         $selectedOccasions = array_values(array_intersect(self::OCCASIONS, $this->stringList($request->input('occasion'))));
         $location = trim((string) $request->input('location', ''));
         $min = is_numeric($request->input('min')) ? max(0, (float) $request->input('min')) : null;
@@ -160,6 +166,7 @@ class PoojaController extends Controller
         ]);
 
         return view('frontend.poojas.index', [
+            'category' => $category,
             'poojas' => $poojas,
             'categories' => $categories,
             'occasions' => self::OCCASIONS,
@@ -227,7 +234,7 @@ class PoojaController extends Controller
                 'icon' => $this->categoryIcon($category->slug),
                 'name' => $category->name,
                 'description' => $category->description,
-                'count' => $category->poojas_count . ' Poojas',
+                'count' => (int) $category->poojas_count,
                 'slug' => $category->slug,
             ]);
 
@@ -241,33 +248,7 @@ class PoojaController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $poojas = Pooja::query()
-            ->with(['category', 'media', 'pricing.currency'])
-            ->where('pooja_category_id', $category->id)
-            ->where('is_active', true)
-            ->where('status', 'active')
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = trim((string) $request->string('search'));
-
-                if ($search !== '') {
-                    $query->where(function ($query) use ($search) {
-                        $query->where('name', 'like', "%{$search}%")
-                            ->orWhere('short_description', 'like', "%{$search}%")
-                            ->orWhere('description', 'like', "%{$search}%");
-                    });
-                }
-            })
-            ->orderByDesc('is_featured')
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Pooja $pooja) => $this->poojaCardData($pooja));
-
-        return view('frontend.poojas.category', [
-            'category' => $category,
-            'categoryName' => $category->name,
-            'poojas' => $poojas,
-        ]);
+        return $this->listing($request, $category);
     }
 
     /**
@@ -660,35 +641,19 @@ class PoojaController extends Controller
         );
     }
 
+    /** "Starting from" price of a card: the cheapest package a devotee can book right now. */
     private function pricingData(Pooja $pooja): array
-	{
-    $price = $pooja->pricing
-        ->where('is_active', true)
-        ->sortByDesc('is_default')
-        ->first();
+    {
+        $tier = collect($this->bookablePricing($pooja))->sortBy('final')->first();
 
-    if (!$price) {
         return [
-            'amount' => null,
-            'discount_amount' => null,
-            'discount_price' => null,
-            'currency_symbol' => '',
-            'has_discount' => false,
+            'amount' => $tier['amount'] ?? null,
+            'discount_amount' => $tier['saving'] ?? null,
+            'discount_price' => $tier['final'] ?? null,
+            'currency_symbol' => $tier['currency_symbol'] ?? '',
+            'has_discount' => $tier['has_discount'] ?? false,
         ];
     }
-
-    $amount = (float) $price->amount;
-    $discountAmount = (float) $price->discount_amount;
-	$finalPrice = $amount - $discountAmount;
-
-    return [
-        'amount' => $amount,
-		'discount_amount' => $discountAmount,
-		'discount_price' => $finalPrice,
-		'currency_symbol' => $price->currency?->symbol ?? '',
-		'has_discount' => $discountAmount > 0 && $discountAmount < $amount,
-    ];
-	}
 
     /**
      * Return a public-relative path for an admin-uploaded pooja image.
@@ -706,6 +671,11 @@ class PoojaController extends Controller
         $path = preg_replace('#^https?://[^/]+/#i', '', $path) ?? $path;
         $path = ltrim($path, '/');
         $path = preg_replace('#^(?:public/)+#', '', $path) ?? $path;
+
+        // Sample poojas use photos that ship with the website itself.
+        if (str_starts_with($path, 'images/home/') && ! str_contains($path, '..') && is_file(public_path($path))) {
+            return asset($path);
+        }
 
         if (str_starts_with($path, 'images/poojas/')) {
             $relativePath = $path;

@@ -88,12 +88,18 @@ Route::prefix('poojas')
             ->middleware('throttle:30,1')
             ->name('availability');
 
-        Route::view('/{slug}/booking-success', 'frontend.poojas.booking-success')
+        // Old sample pages: the real result of a booking is in My Bookings.
+        Route::redirect('/{slug}/booking-success', '/dashboard/bookings')
             ->name('booking.success');
 
-        Route::view('/{slug}/booking-failed', 'frontend.poojas.booking-failed')
+        Route::redirect('/{slug}/booking-failed', '/dashboard/bookings')
             ->name('booking.failed');
-			
+
+        // "Log in to review": after signing in, back to the review form of this pooja.
+        Route::get('/{slug}/reviews', [ReviewController::class, 'writePooja'])
+            ->middleware('auth')
+            ->name('reviews.write');
+
 		Route::post('/{slug}/reviews', [ReviewController::class, 'store'])
 		->middleware('auth')
 		->name('reviews.store');
