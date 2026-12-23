@@ -1,7 +1,7 @@
 /* ==========================================================================
    Priest registration page (/join-as-priest) and its invitation card on /priests.
    Layout and spacing are Bootstrap classes in the view. Inputs, cards and the
-   success box reuse .ct-* (contact.css); the hero reuses .pp-* / .lg-*.
+   success box reuse .ct-* (contact.css); the live card reuses .pp-* / .lg-*.
    ========================================================================== */
 
 .pj-ink { color: var(--pg-maroon-800); }
@@ -20,17 +20,6 @@
     width: 92px; height: 92px; color: var(--pg-maroon-900); font-size: 2.8rem;
     background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 60%, var(--pg-gold-600));
     box-shadow: 0 0 0 8px rgba(233, 196, 106, .22), 0 0 0 9px rgba(200, 150, 46, .4), 0 24px 40px -18px rgba(138, 90, 10, .8);
-}
-
-/* Hero: temple photo with a maroon shade that keeps the words readable */
-.pj-hero-photo { height: 300px; object-position: 60% 0; } /* phones: the photo sits above the words, never behind them */
-.pj-hero-shade { background: linear-gradient(180deg, transparent 190px, var(--pg-maroon-900) 300px); }
-.pj-hero-body { padding-top: 284px; padding-bottom: 2rem; }
-@media (min-width: 768px) {
-    .pj-hero-photo { height: 100%; object-position: 100% 30%; }
-    .pj-hero-shade { background: linear-gradient(90deg, var(--pg-maroon-900) 0%, rgba(74, 13, 8, .93) 38%, rgba(46, 7, 4, .3) 72%, rgba(46, 7, 4, .05) 100%); }
-    .pj-hero-body { min-height: 520px; padding-block: 3rem; }
-    .pj-hero-body > div { max-width: 58%; }
 }
 
 /* Steps: medallions on a gold thread. Done = gold, current = maroon with a halo */

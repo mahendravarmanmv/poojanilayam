@@ -76,32 +76,6 @@
 @section('content')
 <div class="pd-page ct-page">
 
-    {{-- ============================ HERO ============================ --}}
-    <section class="pp-hero pj-hero position-relative overflow-hidden">
-        <picture>
-            <source media="(min-width: 768px)" srcset="{{ asset('images/home/join-hero.webp') }}" width="1600" height="620">
-            <img src="{{ asset('images/home/join-hero-sm.webp') }}" width="760" height="560" class="pj-hero-photo position-absolute top-0 start-0 w-100 object-fit-cover" alt="" fetchpriority="high">
-        </picture>
-        <div class="pj-hero-shade position-absolute top-0 start-0 w-100 h-100" aria-hidden="true"></div>
-        <div class="container position-relative pj-hero-body d-flex flex-column justify-content-end justify-content-md-center">
-            <div>
-                <span class="lg-eyebrow d-inline-flex align-items-center gap-2 rounded-pill small fw-semibold text-uppercase mb-3">
-                    <i class="bi bi-flower1" aria-hidden="true"></i> For priests, pandits and purohits
-                </span>
-                <h1 class="font-serif ct-title mb-3">Join as a priest,<br> <span class="ct-title-accent">serve more devotees</span></h1>
-                <p class="pp-lead mb-4">Pooja Go shows devotees who you are and the poojas you perform, and lets them book you online.</p>
-                <ul class="list-unstyled d-flex flex-wrap gap-2 small mb-4">
-                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-gift pp-gold" aria-hidden="true"></i> Free to register</li>
-                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-currency-rupee pp-gold" aria-hidden="true"></i> You tell us your prices</li>
-                    <li class="lg-meta d-inline-flex align-items-center gap-2 rounded-pill"><i class="bi bi-globe2 pp-gold" aria-hidden="true"></i> Your own page to share</li>
-                </ul>
-                @unless ($registeredName)
-                    <a href="#join-form" class="btn pg-btn-gold btn-lg position-relative overflow-hidden rounded-pill px-4">Start registration <i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
-                @endunless
-            </div>
-        </div>
-    </section>
-
     <section class="py-4 py-md-5">
         <div class="container">
             <div class="row g-4 g-xl-5">
@@ -114,7 +88,7 @@
                         <div class="text-center py-3 py-md-5" role="status">
                             <span class="pj-seal rounded-circle d-inline-flex align-items-center justify-content-center mb-4"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
                             <span class="pg-kicker d-block">Namaste</span>
-                            <h2 class="font-serif ct-h2 mb-3 text-break">Thank you, {{ $registeredName }}</h2>
+                            <h1 class="font-serif ct-h2 mb-3 text-break">Thank you, {{ $registeredName }}</h1>
                             <p class="pd-muted col-md-10 mx-auto mb-4">We have received your details. Our team will call you to check them, and your profile appears on Pooja Go once it is approved.</p>
                             <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
                                 <a href="{{ route('priest.index') }}" class="btn pg-btn-maroon rounded-pill px-4">See our priests</a>
@@ -123,8 +97,9 @@
                         </div>
                     @else
                         <div class="text-center mb-4">
-                            <span class="pg-kicker">Three short steps</span>
-                            <h2 class="font-serif ct-h2 mb-1">Priest registration</h2>
+                            <span class="pg-kicker">For priests, pandits and purohits</span>
+                            <h1 class="font-serif ct-h2 mb-2">Join as a Priest</h1>
+                            <p class="pd-muted col-md-10 mx-auto mb-2">Register free, set your own prices and let devotees find and book you online. It takes three short steps.</p>
                             <p class="small pd-muted mb-0">Fields marked <span class="text-danger">*</span> are needed.</p>
                         </div>
 
