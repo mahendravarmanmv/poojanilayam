@@ -201,7 +201,7 @@
                             </button>
                         </div>
                         <div class="col-6">
-                            <button type="button" class="btn btn-pn btn-lg w-100 pdp-btn" data-add-to-cart data-buy-now data-product-id="{{ $product['id'] }}" data-qty-input="#productQty">Buy Now</button>
+                            <button type="button" class="btn btn-pn btn-lg w-100 pdp-btn" data-buy-now="{{ route('store.buy-now', $product['slug']) }}" data-qty-input="#productQty">Buy Now</button>
                         </div>
                     </div>
                 @else
@@ -487,8 +487,8 @@
             @if ($mainImage)
                 <img src="{{ asset($mainImage['path']) }}" class="pdp-bar-thumb rounded-3 object-fit-cover flex-shrink-0 d-none d-sm-block" alt="" width="52" height="52" loading="lazy">
             @endif
-            <div class="flex-grow-1 pdp-minw-0 lh-sm">
-                <div class="pdp-bar-name fw-semibold text-truncate">{{ $product['name'] }}</div>
+            <div class="flex-sm-grow-1 flex-shrink-0 flex-sm-shrink-1 pdp-minw-0 lh-sm">
+                <div class="pdp-bar-name fw-semibold text-truncate d-none d-sm-block">{{ $product['name'] }}</div>
                 <div class="d-flex align-items-center flex-wrap column-gap-2">
                     <strong class="pdp-bar-price">{{ $money($product['price']) }}</strong>
                     @if ($product['compare_at'])
@@ -503,11 +503,12 @@
                 <input type="number" id="productQtyBar" value="1" min="1" max="{{ $product['max_quantity'] }}" inputmode="numeric" tabindex="-1" data-pdp-qty>
                 <button type="button" data-qty-step="1" aria-label="Increase quantity" tabindex="-1"><i class="bi bi-plus" aria-hidden="true"></i></button>
             </div>
-            <button type="button" class="btn btn-pn-outline pdp-bar-btn d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0" tabindex="-1"
-                    data-add-to-cart data-product-id="{{ $product['id'] }}" data-qty-input="#productQty" aria-label="Add to Cart">
-                <i class="bi bi-cart3" aria-hidden="true"></i><span class="d-none d-md-inline">Add to Cart</span>
-            </button>
-            <button type="button" class="btn btn-pn pdp-bar-btn flex-shrink-0 px-3 px-sm-4" tabindex="-1" data-add-to-cart data-buy-now data-product-id="{{ $product['id'] }}" data-qty-input="#productQty">Buy Now</button>
+            <div class="col col-sm-6 col-lg-4 d-flex gap-1 gap-sm-2">
+                <button type="button" class="btn btn-pn-outline pdp-bar-btn w-50 px-1 text-nowrap" tabindex="-1" data-add-to-cart data-product-id="{{ $product['id'] }}" data-qty-input="#productQty">
+                    <i class="bi bi-cart3 me-1 d-none d-md-inline" aria-hidden="true"></i>Add to Cart
+                </button>
+                <button type="button" class="btn btn-pn pdp-bar-btn w-50 px-1 text-nowrap" tabindex="-1" data-buy-now="{{ route('store.buy-now', $product['slug']) }}" data-qty-input="#productQty">Buy Now</button>
+            </div>
         </div>
     </div>
 @endif

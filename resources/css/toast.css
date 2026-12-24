@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Notification popup (resources/js/toast.js and the account layout).
+   Phones: bottom of the screen, above any buy/book bar.
+   Tablets and up: top right, just under the header and its cart icon.
+   ========================================================================== */
+.pg-toasts { z-index: 1090; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; pointer-events: none; }
+body:is(.pdp-bar-on, .pd-bar-on) .pg-toasts { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+.pg-toast {
+    color: #3d2a24;
+    background: radial-gradient(circle at 0 0, rgba(233, 196, 106, .34), transparent 46%), #fffdf8;
+    border: 1px solid rgba(200, 150, 46, .5);
+    box-shadow: 0 24px 50px -18px rgba(46, 7, 4, .5), 0 4px 14px -6px rgba(46, 7, 4, .22);
+    pointer-events: auto;
+    animation: pg-toast-in .5s cubic-bezier(.2, 1.25, .4, 1) both;
+}
+.pg-toast.is-leaving { animation: pg-toast-out .25s ease-in both; }
+
+.pg-toast-title { color: var(--pg-maroon-800); font-size: 1.05rem; }
+.pg-toast-detail { color: #75594d; }
+.pg-toast-title + .pg-toast-detail { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pg-toast-close { font-size: .7rem; }
+
+.pg-toast-mark {
+    width: 44px;
+    height: 44px;
+    color: var(--pg-maroon-900);
+    font-size: 1.25rem;
+    background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400) 55%, var(--pg-gold-600));
+    box-shadow: 0 0 0 4px rgba(233, 196, 106, .25);
+    animation: pg-toast-pop .5s .12s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.pg-toast-check { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; animation: pg-toast-draw .4s .35s ease-out both; }
+.is-saved .pg-toast-mark { color: var(--pg-gold-200); background: linear-gradient(135deg, #a3261a, var(--pg-maroon-800)); }
+.is-removed .pg-toast-mark { color: var(--pg-maroon-700); background: #f6e9d3; }
+.is-error .pg-toast-mark { color: #fff; background: linear-gradient(135deg, #d2452f, #97190f); box-shadow: 0 0 0 4px rgba(192, 57, 43, .16); }
+.pg-toast.is-error { border-color: rgba(176, 42, 31, .5); background: radial-gradient(circle at 0 0, rgba(208, 69, 47, .15), transparent 46%), #fffdf8; }
+
+/* Product photo with the mark as a small seal on its corner */
+.pg-toast-media { width: 64px; height: 64px; }
+.pg-toast-media img { border: 1px solid rgba(200, 150, 46, .45); }
+.pg-toast-media .pg-toast-mark { right: -8px; bottom: -8px; width: 28px; height: 28px; font-size: .8rem; box-shadow: 0 0 0 3px #fffdf8; }
+.pg-toast-media svg { width: 16px; height: 16px; }
+
+.pg-toast-foot { background: rgba(233, 196, 106, .14); border-top: 1px solid rgba(200, 150, 46, .25); }
+.pg-toast-btn { --bs-btn-color: var(--pg-gold-200); --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; min-height: 38px; background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); }
+.pg-toast-btn .bi { transition: transform .2s ease; }
+.pg-toast-btn:hover .bi { transform: translateX(3px); }
+
+/* Time left */
+.pg-toast-life { height: 3px; background: linear-gradient(90deg, var(--pg-gold-600), var(--pg-gold-400)); transform-origin: left; animation: pg-toast-life 4s linear both; }
+.pg-toast-life.is-long { animation-duration: 7s; }
+.is-error .pg-toast-life { background: #c0392b; }
+.is-paused .pg-toast-life { animation-play-state: paused; }
+
+@keyframes pg-toast-in { from { opacity: 0; transform: translateY(28px) scale(.96); } }
+@keyframes pg-toast-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes pg-toast-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes pg-toast-draw { from { stroke-dashoffset: 22; } }
+@keyframes pg-toast-life { to { transform: scaleX(0); } }
+
+@media (min-width: 768px) {
+    .pg-toasts, body:is(.pdp-bar-on, .pd-bar-on) .pg-toasts { top: calc(var(--pg-toast-top, 90px) + 14px); right: 20px; bottom: auto; left: auto; width: 390px; }
+    @keyframes pg-toast-in { from { opacity: 0; transform: translateX(48px) scale(.97); } }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pg-toast, .pg-toast *, .pg-toast.is-leaving { animation: none; transition: none; }
+    .pg-toast-life { display: none; }
+}

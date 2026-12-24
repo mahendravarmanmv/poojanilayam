@@ -309,7 +309,6 @@
     </footer>
 </div>
 
-<div class="pd-toast position-fixed start-50 translate-middle-x rounded-pill px-3 py-2 small" role="status" aria-live="polite" data-pd-toast></div>
 @endsection
 
 @push('scripts')

@@ -8,14 +8,17 @@ use App\Models\Cart;
 use App\Models\CartCheckoutSnapshot;
 use App\Models\City;
 use App\Models\Country;
+use App\Models\Product;
 use App\Models\State;
 use App\Services\Store\StoreCartCalculator;
+use App\Services\Store\StoreInventory;
 use App\Services\Store\StoreOrderService;
 use App\Services\Store\StorePricing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -29,7 +32,78 @@ class StoreCheckoutController extends Controller
         private readonly StoreCartCalculator $calculator,
         private readonly StorePricing $pricing,
         private readonly StoreOrderService $orders,
+        private readonly StoreInventory $inventory,
     ) {
+    }
+
+    /**
+     * Buy Now: check out one product by itself. It gets a small cart of its own, so whatever is in the
+     * shopping cart stays there. Opened with GET so a guest comes straight back here after signing in.
+     */
+    public function buyNow(Request $request, string $slug): RedirectResponse
+    {
+        $product = Product::query()
+            ->where('slug', $slug)
+            ->where('active', true)
+            ->whereHas('category', fn ($q) => $q->where('active', true))
+            ->with(['prices' => fn ($q) => $q->where('active', true)->with('currency'), 'inventories' => fn ($q) => $q->where('active', true)])
+            ->first();
+
+        if (! $product) {
+            return redirect()->route('store.index')->with('error', 'This product is no longer available.');
+        }
+
+        $back = redirect()->route('store.product', $product->slug);
+        $quantity = filter_var($request->query('quantity', 1), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $max = $this->pricing->settings()->maxQuantityPerItem();
+
+        if ($quantity === false) {
+            return $back->with('error', 'Please choose a valid quantity.');
+        }
+        if ($quantity > $max) {
+            return $back->with('error', "You can buy up to {$max} units of this product per order.");
+        }
+
+        $price = $this->pricing->activePrice($product);
+        if (! $price) {
+            return $back->with('error', 'This product does not have a current price.');
+        }
+
+        try {
+            $this->inventory->assertAvailable($product, $quantity, 'quantity');
+        } catch (ValidationException $exception) {
+            return $back->with('error', collect($exception->errors())->flatten()->first());
+        }
+
+        $userId = $request->user()->id;
+        $cart = DB::transaction(function () use ($userId, $product, $price, $quantity) {
+            // One per product, so Buy Now on another product in a second tab does not change this checkout.
+            $cart = Cart::query()
+                ->where('user_id', $userId)
+                ->where('status', Cart::STATUS_BUY_NOW)
+                ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
+                ->latest('id')
+                ->lockForUpdate()
+                ->first()
+                ?? Cart::create([
+                    'user_id' => $userId,
+                    'status' => Cart::STATUS_BUY_NOW,
+                    'cart_token' => bin2hex(random_bytes(32)),
+                    'currency_code' => $price->currency?->code,
+                ]);
+
+            $cart->items()->updateOrCreate(['product_id' => $product->id], [
+                'product_name' => $product->name,
+                'sku' => $product->sku ?: ($product->product_code ?: (string) $product->id),
+                'quantity' => $quantity,
+                'unit_price' => $price->amount,
+                'line_total' => round((float) $price->amount * $quantity, 2),
+            ]);
+
+            return $cart;
+        });
+
+        return redirect()->route('store.checkout', ['buy' => $cart->id]);
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -41,7 +115,11 @@ class StoreCheckoutController extends Controller
                 ->with('error', 'Please complete your profile before checkout.');
         }
 
-        $cart = $this->activeCart($request);
+        $buyNow = $request->filled('buy');
+        $cart = $buyNow ? $this->buyNowCart($request) : $this->activeCart($request);
+        if ($buyNow && ! $cart) {
+            return redirect()->route('store.index')->with('error', 'This Buy Now checkout has ended. Please choose the product again.');
+        }
         if (! $cart || $cart->items()->doesntExist()) {
             return redirect()->route('store.cart')->with('error', 'Your cart is empty. Add a product to check out.');
         }
@@ -54,7 +132,9 @@ class StoreCheckoutController extends Controller
         try {
             $calculation = $this->calculator->calculate($cart, $serviceability, strict: true);
         } catch (ValidationException $exception) {
-            return redirect()->route('store.cart')->withErrors($exception->errors());
+            return $buyNow
+                ? $this->backToProduct($cart, $exception)
+                : redirect()->route('store.cart')->withErrors($exception->errors());
         }
 
         $snapshot = $this->snapshot($cart, $user->customerProfile->id, $calculation);
@@ -68,14 +148,16 @@ class StoreCheckoutController extends Controller
                 'email' => $user->email,
                 'phone' => $user->mobile,
             ],
-            'addresses' => $addresses->map(fn (Address $address) => $this->addressCard($address, $user, $selected?->id))->values(),
+            'addresses' => $addresses->map(fn (Address $address) => $this->addressCard($address, $user, $selected?->id, $cart))->values(),
             'selectedAddressId' => $selected?->id,
             'serviceability' => $serviceability,
             'cart' => $calculation,
+            'buyNowCartId' => $buyNow ? $cart->id : null,
             'checkoutToken' => $snapshot->checkout_token,
             'paymentOptions' => [
                 'cod' => $settings->codEnabled() && ($serviceability['cod_available'] ?? true),
-                'online' => $settings->onlinePaymentEnabled(),
+                'cod_shown' => $settings->codEnabled(), // off in admin: not shown at all; on: greyed out where the pincode has no COD
+                'online' => $settings->onlineMethods(),
             ],
             'states' => State::query()->where('is_active', true)->orderBy('name')->pluck('name'),
         ]);
@@ -141,7 +223,7 @@ class StoreCheckoutController extends Controller
         return response()->json([
             'success' => true,
             'message' => $serviceability['serviceable'] ? 'Address saved.' : 'Address saved. ' . $serviceability['message'],
-            'redirect' => route('store.checkout', ['address' => $address->id]),
+            'redirect' => $this->checkoutUrl($address->id, $this->buyNowCart($request)),
         ]);
     }
 
@@ -151,7 +233,7 @@ class StoreCheckoutController extends Controller
         $validated = $request->validate([
             'checkout_token' => ['required', 'string', 'size:64'],
             'delivery_address' => ['required', 'integer'],
-            'payment_method' => ['required', 'in:' . StoreOrderService::METHOD_COD . ',' . StoreOrderService::METHOD_ONLINE],
+            'payment_method' => ['required', Rule::in([StoreOrderService::METHOD_COD, ...StoreOrderService::ONLINE_METHODS])],
             'expected_total' => ['required', 'numeric'],
             'order_notes' => ['nullable', 'string', 'max:1000'],
         ], [
@@ -177,14 +259,19 @@ class StoreCheckoutController extends Controller
                 $validated['order_notes'] ?? null,
             );
         } catch (ValidationException $exception) {
-            return redirect()->route('store.checkout', ['address' => $validated['delivery_address']])
+            $cart = Cart::query()
+                ->where('user_id', $user->id)
+                ->whereIn('id', CartCheckoutSnapshot::query()->where('checkout_token', $validated['checkout_token'])->select('cart_id'))
+                ->first();
+
+            return redirect($this->checkoutUrl((int) $validated['delivery_address'], $cart))
                 ->withErrors($exception->errors())
                 ->withInput($request->only('payment_method', 'order_notes'));
         }
 
         $request->session()->forget(['store_checkout.checkout_token']);
 
-        if ($order->payment_method === StoreOrderService::METHOD_ONLINE && $order->payment_status !== 'paid') {
+        if ($order->payment_method !== StoreOrderService::METHOD_COD && $order->payment_status !== 'paid') {
             return redirect()->route('store.payment.pay', $order->order_id);
         }
 
@@ -234,7 +321,7 @@ class StoreCheckoutController extends Controller
             throw ValidationException::withMessages(['delivery_address' => $serviceability['message']]);
         }
 
-        $cart = Cart::query()->whereKey($snapshot->cart_id)->where('user_id', $user->id)->where('status', 'active')->first();
+        $cart = Cart::query()->whereKey($snapshot->cart_id)->where('user_id', $user->id)->whereIn('status', Cart::OPEN_STATUSES)->first();
         if (! $cart) {
             throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
         }
@@ -287,7 +374,7 @@ class StoreCheckoutController extends Controller
         ] + $this->calculator->snapshots($calculation);
     }
 
-    private function addressCard(Address $address, $user, ?int $selectedId): array
+    private function addressCard(Address $address, $user, ?int $selectedId, Cart $cart): array
     {
         $serviceability = $this->pricing->serviceability($address->postal_code);
 
@@ -303,7 +390,7 @@ class StoreCheckoutController extends Controller
             'selected' => (int) $address->id === (int) $selectedId,
             'serviceable' => $serviceability['serviceable'],
             'serviceability_message' => $serviceability['message'],
-            'url' => route('store.checkout', ['address' => $address->id]),
+            'url' => $this->checkoutUrl($address->id, $cart),
         ];
     }
 
@@ -325,6 +412,33 @@ class StoreCheckoutController extends Controller
 
     private function activeCart(Request $request): ?Cart
     {
-        return Cart::query()->where('user_id', $request->user()->id)->where('status', 'active')->latest('id')->first();
+        return Cart::query()->where('user_id', $request->user()->id)->where('status', Cart::STATUS_ACTIVE)->latest('id')->first();
+    }
+
+    /** The customer's own Buy Now cart named by ?buy=, while it is still open. */
+    private function buyNowCart(Request $request): ?Cart
+    {
+        $id = $request->integer('buy');
+
+        return $id > 0
+            ? Cart::query()->whereKey($id)->where('user_id', $request->user()->id)->where('status', Cart::STATUS_BUY_NOW)->first()
+            : null;
+    }
+
+    /** The checkout page for this address, staying in Buy Now when that is what is being checked out. */
+    private function checkoutUrl(int $addressId, ?Cart $cart): string
+    {
+        return route('store.checkout', ['address' => $addressId] + ($cart?->status === Cart::STATUS_BUY_NOW ? ['buy' => $cart->id] : []));
+    }
+
+    /** A Buy Now product that can no longer be bought: say why on its own page, not in the cart. */
+    private function backToProduct(Cart $cart, ValidationException $exception): RedirectResponse
+    {
+        $product = $cart->items()->with('product.category')->first()?->product;
+        $message = str_replace(' Please remove it from your cart.', '', (string) collect($exception->errors())->flatten()->first());
+
+        return ($product?->active && $product->category?->active
+            ? redirect()->route('store.product', $product->slug)
+            : redirect()->route('store.index'))->with('error', $message);
     }
 }

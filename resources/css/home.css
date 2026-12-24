@@ -188,6 +188,7 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
     outline-color: rgba(200, 150, 46, .6);
     box-shadow: 0 22px 44px -20px rgba(74, 13, 8, .5);
 }
+.pg-card-gold { outline-color: rgba(200, 150, 46, .6); } /* gold border always visible, not only on hover (Popular Poojas) */
 .pg-card-media img { transition: transform .7s ease; }
 .pg-card:hover .pg-card-media img { transform: scale(1.07); }
 .pg-card-title { color: var(--pg-maroon-800); }

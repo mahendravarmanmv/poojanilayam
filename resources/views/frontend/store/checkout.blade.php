@@ -7,18 +7,27 @@
 @php
     $money = fn ($amount) => $cart['currency_symbol'] . number_format((float) $amount, 2);
     $selectedServiceable = $serviceability['serviceable'] ?? false;
-    $defaultMethod = old('payment_method', $paymentOptions['online'] ? 'payu' : ($paymentOptions['cod'] ? 'cod' : null));
+    $methods = [...$paymentOptions['online'], ...($paymentOptions['cod'] ? ['cod'] : [])];
+    $defaultMethod = in_array(old('payment_method'), $methods, true) ? old('payment_method') : ($methods[0] ?? null);
+    $online = count($paymentOptions['online']);
+    $gatewayNames = ['payu' => 'PayU', 'razorpay' => 'Razorpay'];
     $noAddresses = $addresses->isEmpty();
 @endphp
 
 @section('store')
+@include('frontend.poojas._temple-art')
+<div class="sc-page">
 <div class="container py-4 py-lg-5">
-    <div class="st-steps mb-4" aria-label="Checkout progress">
-        <a href="{{ route('store.cart') }}" class="st-step is-done text-reset"><span class="st-step-dot"><i class="bi bi-check" aria-hidden="true"></i></span> Cart</a>
-        <span class="st-step-line" aria-hidden="true"></span>
-        <span class="st-step is-current" aria-current="step"><span class="st-step-dot">2</span> Address & payment</span>
-        <span class="st-step-line" aria-hidden="true"></span>
-        <span class="st-step"><span class="st-step-dot">3</span> Confirmation</span>
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 mb-4">
+        <div class="text-center text-md-start">
+            <h1 class="st-title h2 mb-1">Checkout</h1>
+            <p class="sc-soft mb-0">Choose where to deliver and how to pay</p>
+        </div>
+        @include('frontend.store.partials.steps', [
+            'current' => 2,
+            'first' => $buyNowCartId ? 'Product' : 'Cart',
+            'firstUrl' => $buyNowCartId ? route('store.product', $cart['lines'][0]['slug']) : route('store.cart'),
+        ])
     </div>
 
     <form method="post" action="{{ route('store.checkout.store') }}" id="checkoutForm" novalidate>
@@ -29,9 +38,9 @@
         <div class="row g-4">
             <div class="col-lg-8">
                 {{-- Address --}}
-                <section class="st-card p-3 p-md-4 mb-4" aria-labelledby="addressHeading">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h1 class="st-title h4 mb-0" id="addressHeading"><span class="st-muted fs-6 me-2">1</span>Delivery address</h1>
+                <section class="sc-card rounded-4 p-3 p-md-4 mb-4" aria-labelledby="addressHeading">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="st-title h4 mb-0 d-flex align-items-center" id="addressHeading"><span class="sc-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 me-2">1</span>Delivery address</h2>
                         <button class="btn btn-sm st-btn st-btn-outline" type="button" data-bs-toggle="collapse" data-bs-target="#newAddress" aria-expanded="{{ $noAddresses ? 'true' : 'false' }}" aria-controls="newAddress">
                             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add address
                         </button>
@@ -63,8 +72,8 @@
 
                     {{-- New address --}}
                     <div class="collapse {{ $noAddresses ? 'show' : '' }} mt-4" id="newAddress">
-                        <div class="border rounded-3 p-3 p-md-4 bg-light-subtle" data-address-form>
-                            <h2 class="h6 fw-semibold mb-3">New address</h2>
+                        <div class="sc-inset rounded-3 p-3 p-md-4" data-address-form>
+                            <h3 class="h6 fw-semibold mb-3">New address</h3>
                             <div class="alert alert-danger small d-none" data-address-error role="alert"></div>
                             <div class="row g-3">
                                 <div class="col-md-6">
@@ -112,35 +121,37 @@
                                     @endforeach
                                 </div>
                             </div>
-                            <button type="button" class="btn st-btn st-btn-primary mt-4" data-save-address data-url="{{ route('store.checkout.address.store') }}">Save and deliver here</button>
+                            <button type="button" class="btn st-btn st-btn-primary mt-4" data-save-address data-url="{{ route('store.checkout.address.store', array_filter(['buy' => $buyNowCartId])) }}">Save and deliver here</button>
                         </div>
                     </div>
                 </section>
 
                 {{-- Payment --}}
-                <section class="st-card p-3 p-md-4 mb-4" aria-labelledby="paymentHeading">
-                    <h2 class="st-title h4 mb-3" id="paymentHeading"><span class="st-muted fs-6 me-2">2</span>Payment method</h2>
+                <section class="sc-card rounded-4 p-3 p-md-4 mb-4" aria-labelledby="paymentHeading">
+                    <h2 class="st-title h4 mb-3 d-flex align-items-center" id="paymentHeading"><span class="sc-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 me-2">2</span>Payment method</h2>
                     @if (! $paymentOptions['online'] && ! $paymentOptions['cod'])
                         <div class="alert alert-warning mb-0">Payments are temporarily unavailable. Please try again later or contact support.</div>
                     @else
                         <div class="row g-3" role="radiogroup" aria-labelledby="paymentHeading">
-                            @if ($paymentOptions['online'])
-                                <div class="col-md-6">
+                            @foreach ($paymentOptions['online'] as $method)
+                                <div class="{{ $online > 1 || $paymentOptions['cod_shown'] ? 'col-md-6' : 'col-12' }}">
                                     <label class="st-option">
-                                        <input class="form-check-input" type="radio" name="payment_method" value="payu" @checked($defaultMethod === 'payu')>
-                                        <strong class="d-block">Pay online</strong>
-                                        <span class="small st-muted">UPI, cards, net banking and wallets via PayU</span>
+                                        <input class="form-check-input" type="radio" name="payment_method" value="{{ $method }}" @checked($defaultMethod === $method)>
+                                        <strong class="d-block">{{ $online > 1 ? 'Pay with ' . $gatewayNames[$method] : 'Pay online' }}</strong>
+                                        <span class="small st-muted">UPI, cards, net banking and wallets{{ $online > 1 ? '' : ' via ' . $gatewayNames[$method] }}</span>
                                         <span class="d-block mt-2 st-text-gold"><i class="bi bi-phone me-1"></i><i class="bi bi-credit-card me-1"></i><i class="bi bi-bank"></i></span>
                                     </label>
                                 </div>
-                            @endif
-                            <div class="col-md-6">
+                            @endforeach
+                            @if ($paymentOptions['cod_shown'])
+                            <div class="{{ $online > 1 ? 'col-12' : 'col-md-6' }}">
                                 <label class="st-option {{ $paymentOptions['cod'] ? '' : 'is-disabled' }}">
                                     <input class="form-check-input" type="radio" name="payment_method" value="cod" @checked($defaultMethod === 'cod') @disabled(! $paymentOptions['cod'])>
                                     <strong class="d-block">Cash on delivery</strong>
                                     <span class="small st-muted">{{ $paymentOptions['cod'] ? 'Pay in cash or UPI when your order arrives' : 'Not available for this address' }}</span>
                                 </label>
                             </div>
+                            @endif
                         </div>
                     @endif
 
@@ -153,54 +164,54 @@
 
             {{-- Summary --}}
             <div class="col-lg-4">
-                <aside class="st-card st-summary p-4" aria-label="Order summary">
-                    <h2 class="st-title h5 mb-3">Order summary</h2>
-                    <ul class="list-unstyled mb-3">
+                <aside class="sc-plate ts-offer rounded-4" aria-label="Order summary">
+                    <h2 class="ts-gold h4 font-serif text-center mb-3">Order summary</h2>
+                    <ul class="sc-lines list-unstyled mb-2">
                         @foreach ($cart['lines'] as $line)
-                            <li class="d-flex gap-3 align-items-center mb-3">
-                                <span class="st-line-thumb st-thumb-sm position-relative flex-shrink-0">
-                                    @if ($line['image'])<img src="{{ asset($line['image']) }}" alt="" width="56" height="56" loading="lazy">@endif
+                            <li class="d-flex gap-3 align-items-center mb-3 pe-1">
+                                <span class="sc-thumb rounded-3 overflow-hidden flex-shrink-0">
+                                    @if ($line['image'])<img src="{{ asset($line['image']) }}" alt="" class="w-100 h-100 object-fit-cover" width="56" height="56" loading="lazy">@endif
                                 </span>
                                 <span class="flex-grow-1 small min-w-0">
                                     <span class="d-block text-truncate fw-semibold">{{ $line['name'] }}</span>
-                                    <span class="st-muted">Qty {{ $line['quantity'] }}</span>
+                                    <span class="ts-soft">Qty {{ $line['quantity'] }}</span>
                                 </span>
                                 <span class="small fw-semibold text-nowrap">{{ $money($line['line_subtotal']) }}</span>
                             </li>
                         @endforeach
                     </ul>
-                    <hr class="st-divider">
-                    <div class="st-summary-row"><span class="st-muted">Subtotal</span><span>{{ $money($cart['subtotal']) }}</span></div>
+                    <div class="sc-line d-flex justify-content-between gap-3 py-2"><span class="ts-soft">Subtotal</span><span>{{ $money($cart['subtotal']) }}</span></div>
                     @if ($cart['tax'] > 0)
-                        <div class="st-summary-row"><span class="st-muted">Tax{{ $cart['tax_labels'] ? ' (' . implode(', ', array_keys($cart['tax_labels'])) . ')' : '' }}</span><span>{{ $money($cart['tax']) }}</span></div>
+                        <div class="sc-line d-flex justify-content-between gap-3 py-2"><span class="ts-soft">Tax{{ $cart['tax_labels'] ? ' (' . implode(', ', array_keys($cart['tax_labels'])) . ')' : '' }}</span><span>{{ $money($cart['tax']) }}</span></div>
                     @endif
-                    <div class="st-summary-row">
-                        <span class="st-muted">Delivery{{ $serviceability ? ' to ' . $serviceability['pincode'] : '' }}</span>
+                    <div class="sc-line d-flex justify-content-between gap-3 py-2">
+                        <span class="ts-soft">Delivery{{ $serviceability ? ' to ' . $serviceability['pincode'] : '' }}</span>
                         <span>{{ $cart['shipping'] > 0 ? $money($cart['shipping']) : 'Free' }}</span>
                     </div>
                     @if ($selectedServiceable)
                         @php [$dMin, $dMax] = $serviceability['days']; @endphp
-                        <p class="small st-success mb-0 text-success"><i class="bi bi-truck me-1" aria-hidden="true"></i>Arrives by {{ now('Asia/Kolkata')->addWeekdays($dMax)->format('D, d M') }}</p>
+                        <p class="small ts-open mt-2 mb-0"><i class="bi bi-truck me-1" aria-hidden="true"></i>Arrives by {{ now('Asia/Kolkata')->addWeekdays($dMax)->format('D, d M') }}</p>
                     @endif
-                    <div class="st-summary-total">
+                    <div class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-3 mt-3">
                         <span class="fw-semibold">Total</span>
-                        <span class="st-amount">{{ $money($cart['total']) }}</span>
+                        <span class="sc-sum font-serif fw-bold">{{ $money($cart['total']) }}</span>
                     </div>
 
-                    <button type="submit" class="btn st-btn st-btn-primary w-100 mt-4" data-place-order @disabled($noAddresses || ! $selectedServiceable || (! $paymentOptions['online'] && ! $paymentOptions['cod']))>
-                        <span data-label-online @class(['d-none' => $defaultMethod !== 'payu'])>Pay {{ $money($cart['total']) }} securely</span>
-                        <span data-label-cod @class(['d-none' => $defaultMethod === 'payu'])>Place order</span>
+                    <button type="submit" class="btn ts-btn rounded-pill w-100 mt-3 py-3" data-place-order @disabled($noAddresses || ! $selectedServiceable || (! $paymentOptions['online'] && ! $paymentOptions['cod']))>
+                        <span data-label-online @class(['d-none' => ! in_array($defaultMethod, $paymentOptions['online'], true)])>Pay {{ $money($cart['total']) }} securely</span>
+                        <span data-label-cod @class(['d-none' => in_array($defaultMethod, $paymentOptions['online'], true)])>Place order</span>
                     </button>
                     @if ($noAddresses)
-                        <p class="small st-muted text-center mt-2 mb-0">Add a delivery address to continue.</p>
+                        <p class="small ts-soft text-center mt-2 mb-0">Add a delivery address to continue.</p>
                     @elseif (! $selectedServiceable)
-                        <p class="small text-danger text-center mt-2 mb-0">{{ $serviceability['message'] ?? 'Choose an address we deliver to.' }}</p>
+                        <p class="small sc-warn text-center mt-2 mb-0">{{ $serviceability['message'] ?? 'Choose an address we deliver to.' }}</p>
                     @endif
-                    <p class="small st-muted text-center mt-3 mb-0">By placing your order you agree to our <a href="{{ route('terms') }}" class="st-text-maroon" target="_blank" rel="noopener">terms</a>, <a href="{{ route('privacy') }}" class="st-text-maroon" target="_blank" rel="noopener">privacy policy</a> and <a href="{{ route('refund') }}" class="st-text-maroon" target="_blank" rel="noopener">refund policy</a>.</p>
+                    <p class="small ts-soft text-center mt-3 mb-0">By placing your order you agree to our <a href="{{ route('terms') }}" class="ts-link" target="_blank" rel="noopener">terms</a>, <a href="{{ route('privacy') }}" class="ts-link" target="_blank" rel="noopener">privacy policy</a> and <a href="{{ route('refund') }}" class="ts-link" target="_blank" rel="noopener">refund policy</a>.</p>
                 </aside>
             </div>
         </div>
     </form>
+</div>
 </div>
 @endsection
 
@@ -217,7 +228,7 @@
 
     form.querySelectorAll('input[name="payment_method"]').forEach(input => {
         input.addEventListener('change', () => {
-            const online = input.value === 'payu';
+            const online = input.value !== 'cod';
             form.querySelector('[data-label-online]')?.classList.toggle('d-none', !online);
             form.querySelector('[data-label-cod]')?.classList.toggle('d-none', online);
         });

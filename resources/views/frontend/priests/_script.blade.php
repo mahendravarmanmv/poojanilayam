@@ -5,15 +5,7 @@
         var token = document.querySelector('meta[name="csrf-token"]');
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        var toastEl = document.querySelector('[data-pd-toast]');
-        var toastTimer;
-        var toast = function (text) {
-            if (!toastEl) return;
-            toastEl.textContent = text;
-            toastEl.classList.add('is-visible');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 2200);
-        };
+        var toast = function (text, kind) { if (window.pgToast) window.pgToast(text, { kind: kind }); };
 
         // Wishlist hearts (portrait and the other priests).
         document.querySelectorAll('[data-pd-wish]').forEach(function (btn) {
@@ -36,7 +28,7 @@
                     btn.setAttribute('aria-label', data.saved ? label.replace(/^Save (.*)to wishlist$/, 'Remove $1from wishlist') : label.replace(/^Remove (.*)from wishlist$/, 'Save $1to wishlist'));
                     if (btn.hasAttribute('title')) btn.setAttribute('title', data.saved ? 'Saved to wishlist' : 'Save to wishlist');
                     btn.querySelector('i').className = 'bi ' + (data.saved ? 'bi-heart-fill' : 'bi-heart');
-                    toast(data.saved ? 'Saved to your wishlist' : 'Removed from your wishlist');
+                    toast(data.saved ? 'Saved to your wishlist' : 'Removed from your wishlist', data.saved ? 'saved' : 'removed');
                 }).catch(function (e) {
                     if (e.message !== 'session') { btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
                 }).finally(function () { btn.disabled = false; });
@@ -49,9 +41,9 @@
             var data = { title: share.getAttribute('data-title'), url: share.getAttribute('data-url') };
             if (navigator.share) { navigator.share(data).catch(function () {}); return; }
             if (navigator.clipboard) {
-                navigator.clipboard.writeText(data.url).then(function () { toast('Link copied'); }, function () { toast(data.url); });
+                navigator.clipboard.writeText(data.url).then(function () { toast('Link copied', 'link'); }, function () { toast(data.url, 'link'); });
             } else {
-                toast(data.url);
+                toast(data.url, 'link');
             }
         });
 

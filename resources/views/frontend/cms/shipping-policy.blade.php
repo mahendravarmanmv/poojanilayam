@@ -2,12 +2,14 @@
 
 @php
     $c = \App\Support\LegalDetails::all();
+    $codOn = app(\App\Services\Store\StoreSettings::class)->codEnabled(); // admin > Store Settings > Allow Cash on Delivery
 
     $legal = [
         'route' => 'shipping',
+        'updated' => '2026-12-24', // Cash on Delivery follows the admin switch
         'title' => 'Shipping Policy',
         'seo_title' => 'Shipping Policy | Pooja Go – Delivery Across India',
-        'description' => 'Where Pooja Go delivers, dispatch and delivery times, shipping charges, Cash on Delivery, order tracking, failed deliveries and prasadam shipping in India.',
+        'description' => 'Where Pooja Go delivers, dispatch and delivery times, shipping charges, ' . ($codOn ? 'Cash on Delivery, ' : '') . 'order tracking, failed deliveries and prasadam shipping in India.',
         'eyebrow' => 'Shipping & delivery',
         'summary' => 'From sacred samagri to idols and prasadam, here is how we pack, ship and deliver your order across India, what it costs and how to track it.',
         'read_time' => 6,
@@ -15,7 +17,9 @@
         'highlights' => [
             ['bi-geo-alt', 'Delivery within India', 'We ship to serviceable pincodes in India. Check your pincode on the product or checkout page.'],
             ['bi-box-seam', 'Usually 3 to 7 working days', 'Orders are dispatched in 1 to 2 working days; the delivery estimate for your pincode is shown at checkout.'],
-            ['bi-cash-coin', 'Online payment or COD', 'Pay securely online or choose Cash on Delivery where it is available for your pincode.'],
+            $codOn
+                ? ['bi-cash-coin', 'Online payment or COD', 'Pay securely online or choose Cash on Delivery where it is available for your pincode.']
+                : ['bi-shield-lock', 'Secure online payment', 'Pay safely online with UPI, cards, net banking or wallets.'],
             ['bi-truck', 'Track every order', 'Get tracking details once your order ships and follow it from your account or the Track Order page.'],
         ],
         'sections' => [
@@ -24,7 +28,7 @@
             'dispatch' => 'Processing and dispatch',
             'delivery-time' => 'Delivery times',
             'charges' => 'Shipping charges',
-            'cod' => 'Cash on Delivery',
+            ...($codOn ? ['cod' => 'Cash on Delivery'] : []),
             'tracking' => 'Tracking your order',
             'receiving' => 'Receiving your order',
             'failed' => 'Failed delivery and returned parcels',
@@ -46,7 +50,7 @@
 <x-legal.section id="areas" :sections="$s">
     <ul>
         <li>We deliver <strong>only within India</strong>, to addresses with a valid 6-digit pincode. We do not ship internationally at present.</li>
-        <li>Enter your pincode on a product page or at checkout to see whether we deliver there, the expected delivery time, the shipping charge and whether Cash on Delivery is available.</li>
+        <li>Enter your pincode on a product page or at checkout to see whether we deliver there, the expected delivery time{{ $codOn ? ', the shipping charge and whether Cash on Delivery is available' : ' and the shipping charge' }}.</li>
         <li>Some remote areas may not be serviceable, or may take longer. If we cannot deliver to your pincode, checkout will tell you before you pay.</li>
         <li>We do not deliver to PO boxes. Please give a complete address with a landmark and a reachable mobile number.</li>
     </ul>
@@ -54,7 +58,7 @@
 
 <x-legal.section id="dispatch" :sections="$s">
     <ul>
-        <li>Online orders are processed once payment is confirmed. Cash on Delivery orders are processed once confirmed by our team.</li>
+        <li>{{ $codOn ? 'Online orders are processed once payment is confirmed. Cash on Delivery orders are processed once confirmed by our team.' : 'Orders are processed once payment is confirmed.' }}</li>
         <li>We usually pack and dispatch orders within <strong>1 to 2 working days</strong>. Working days are Monday to Saturday, excluding public holidays and major festivals.</li>
         <li>Made-to-order, personalised or energised items may need more time; any extra time is shown on the product page.</li>
         <li>An order with several items may arrive in more than one parcel. You will not be charged extra for this.</li>
@@ -84,11 +88,12 @@
         <li>The shipping charge for your order is shown in the cart and at checkout <strong>before you pay</strong>. It depends on your pincode and may be a standard flat fee.</li>
         <li>When a free-shipping offer is active, orders above the stated amount ship free; the cart shows how much more you need to add.</li>
         <li>Digital products do not have a shipping charge.</li>
-        <li>We do not add any extra fee for Cash on Delivery.</li>
+        @if ($codOn)<li>We do not add any extra fee for Cash on Delivery.</li>@endif
         <li>Prices include applicable taxes unless shown otherwise. No customs duty applies, as we ship only within India.</li>
     </ul>
 </x-legal.section>
 
+@if ($codOn)
 <x-legal.section id="cod" :sections="$s">
     <ul>
         <li>Cash on Delivery (COD) is offered where it is available for your pincode and order. If it is not available, checkout will ask you to pay online.</li>
@@ -96,6 +101,7 @@
         <li>We may confirm a COD order by phone or message before dispatch, and may limit COD for addresses or accounts with repeated refused deliveries.</li>
     </ul>
 </x-legal.section>
+@endif
 
 <x-legal.section id="tracking" :sections="$s">
     <ul>
@@ -117,7 +123,7 @@
     <ul>
         <li>Couriers usually make up to <strong>3 delivery attempts</strong>. If they cannot reach you or the address is wrong or incomplete, the parcel is returned to us (return to origin).</li>
         <li><strong>Prepaid orders:</strong> once the parcel returns, we can re-ship it (you pay the shipping charge again) or refund the product value less the forward shipping charge.</li>
-        <li><strong>COD orders</strong> that are refused or undeliverable are cancelled. Repeated refusals may stop COD on your account.</li>
+        @if ($codOn)<li><strong>COD orders</strong> that are refused or undeliverable are cancelled. Repeated refusals may stop COD on your account.</li>@endif
         <li>Want to change the delivery address? Contact us before dispatch. After dispatch, changes depend on the courier and may not be possible.</li>
     </ul>
 </x-legal.section>

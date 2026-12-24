@@ -1,5 +1,7 @@
 /* PoojaGo Store: cart, wishlist, gallery, delivery check and filters.
    Everything is progressive: pages work without JS, these handlers add instant feedback. */
+import { pgToast } from './toast';
+
 (() => {
     const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
     const root = document.querySelector('[data-store]');
@@ -11,7 +13,6 @@
         cartUpdate: root.dataset.cartUpdateUrl,
         cartRemove: root.dataset.cartRemoveUrl,
         cartPage: root.dataset.cartUrl,
-        checkout: root.dataset.checkoutUrl,
         wishAdd: root.dataset.wishlistAddUrl,
         wishRemove: root.dataset.wishlistRemoveUrl,
         serviceability: root.dataset.serviceabilityUrl,
@@ -38,40 +39,12 @@
         return data;
     }
 
-    /* Toasts ------------------------------------------------------------- */
-    function toast(message, type = 'success', action = null) {
-        let wrap = document.querySelector('.st-toast-wrap');
-        if (!wrap) {
-            wrap = document.createElement('div');
-            wrap.className = 'st-toast-wrap';
-            wrap.setAttribute('aria-live', 'polite');
-            document.body.appendChild(wrap);
-        }
-        const el = document.createElement('div');
-        el.className = `toast st-toast show align-items-center text-bg-${type === 'error' ? 'danger' : 'dark'} mb-2`;
-        el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-        const body = document.createElement('div');
-        body.className = 'd-flex align-items-center gap-3 p-3';
-        const text = document.createElement('div');
-        text.className = 'small flex-grow-1';
-        text.textContent = message;
-        body.appendChild(text);
-        if (action) {
-            const link = document.createElement('a');
-            link.href = action.href;
-            link.className = 'btn btn-sm st-btn st-btn-gold py-1 px-2';
-            link.textContent = action.label;
-            body.appendChild(link);
-        }
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'btn-close btn-close-white';
-        close.setAttribute('aria-label', 'Close');
-        close.addEventListener('click', () => el.remove());
-        body.appendChild(close);
-        el.appendChild(body);
-        wrap.appendChild(el);
-        setTimeout(() => el.remove(), 5000);
+    /* Photo and name of the product a button belongs to, for the popup. */
+    function productOf(button) {
+        const card = button.closest('.st-product-card, .pdp-card');
+        const name = card ? card.querySelector('.st-product-name, .pdp-card-name') : document.querySelector('.pdp-page h1');
+        const photo = card ? card.querySelector('.st-product-media img, .pdp-card-media img') : document.querySelector('[data-gallery-main]');
+        return { detail: name?.textContent.trim() || '', image: photo?.currentSrc || photo?.src || '' };
     }
 
     function setCartCount(count) {
@@ -114,26 +87,46 @@
     }
     document.querySelectorAll('.st-qty').forEach(syncSteppers);
 
-    /* Add to cart / buy now ------------------------------------------------ */
+    const chosenQuantity = button => {
+        const input = button.dataset.qtyInput ? document.querySelector(button.dataset.qtyInput) : null;
+        return Math.max(1, Number(input?.value || 1));
+    };
+
+    /* Buy now: straight to checkout with this product only (guests sign in first, then continue) */
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-buy-now]');
+        if (!button || button.disabled) return;
+        event.preventDefault();
+        busy(button, true);
+        window.location.href = `${button.dataset.buyNow}?quantity=${chosenQuantity(button)}`;
+    });
+    // Coming back with the browser's Back button can restore the page with the button still waiting.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) document.querySelectorAll('[data-buy-now]:disabled').forEach(button => busy(button, false));
+    });
+
+    /* Add to cart ---------------------------------------------------------- */
     document.addEventListener('click', async event => {
         const button = event.target.closest('[data-add-to-cart]');
         if (!button || button.disabled) return;
         event.preventDefault();
         if (!authed) { window.location.href = urls.login; return; }
 
-        const qtyInput = button.dataset.qtyInput ? document.querySelector(button.dataset.qtyInput) : null;
-        const quantity = Math.max(1, Number(qtyInput?.value || 1));
-        const buyNow = button.hasAttribute('data-buy-now');
         busy(button, true);
         try {
-            const data = await send(urls.cartAdd, 'POST', { product_id: Number(button.dataset.productId), quantity });
+            const data = await send(urls.cartAdd, 'POST', { product_id: Number(button.dataset.productId), quantity: chosenQuantity(button) });
             setCartCount(data.cart_count);
-            if (buyNow) { window.location.href = urls.checkout; return; }
-            toast(data.message, 'success', { href: urls.cartPage, label: 'View cart' });
+            const product = productOf(button);
+            const count = Number(data.cart_count) || 0;
+            pgToast(product.detail ? 'Added to your cart' : data.message, {
+                ...product,
+                note: count ? `${count} item${count === 1 ? '' : 's'} in your cart` : '',
+                action: { href: urls.cartPage, label: 'View cart' },
+            });
         } catch (error) {
-            if (error.message !== 'auth') toast(error.message, 'error');
+            if (error.message !== 'auth') pgToast(error.message, { kind: 'error' });
         } finally {
-            if (!buyNow) busy(button, false);
+            busy(button, false);
         }
     });
 
@@ -155,14 +148,15 @@
                 heart.querySelector('i')?.classList.toggle('bi-heart', active);
                 heart.querySelector('i')?.classList.toggle('bi-heart-fill', !active);
             });
+            const product = productOf(button);
             const card = button.closest('[data-wishlist-card]');
             if (active && card) {
                 card.remove();
                 if (!document.querySelector('[data-wishlist-card]')) window.location.reload();
             }
-            toast(data.message);
+            pgToast(product.detail ? (active ? 'Removed from your wishlist' : 'Saved to your wishlist') : data.message, { ...product, kind: active ? 'removed' : 'saved' });
         } catch (error) {
-            if (error.message !== 'auth') toast(error.message, 'error');
+            if (error.message !== 'auth') pgToast(error.message, { kind: 'error' });
         } finally {
             button.disabled = false;
         }
@@ -181,6 +175,9 @@
                 freeNote.classList.toggle('d-none', !summary.amount_to_free_shipping);
                 const amount = freeNote.querySelector('[data-free-shipping-amount]');
                 if (amount && summary.amount_to_free_shipping) amount.textContent = summary.amount_to_free_shipping;
+                const progress = freeNote.querySelector('[data-free-shipping-bar]');
+                const subtotal = summary.subtotal?.match(/[\d,]+(\.\d+)?$/)?.[0].replaceAll(',', '');
+                if (progress && subtotal) progress.value = Number(subtotal);
             }
             Object.entries(summary.lines || {}).forEach(([id, line]) => {
                 const row = cartPage.querySelector(`[data-cart-item="${id}"]`);
@@ -190,13 +187,29 @@
                 row.classList.toggle('has-problem', !!line.problem);
                 if (problem) { problem.textContent = line.problem || ''; problem.classList.toggle('d-none', !line.problem); }
             });
-            const checkout = cartPage.querySelector('[data-checkout-button]');
-            if (checkout) {
+            cartPage.querySelectorAll('[data-checkout-button]').forEach(checkout => {
                 checkout.classList.toggle('disabled', !!summary.has_problems);
                 checkout.setAttribute('aria-disabled', summary.has_problems ? 'true' : 'false');
-            }
+            });
             cartPage.querySelector('[data-problem-note]')?.classList.toggle('d-none', !summary.has_problems);
         };
+
+        const applyCount = count => {
+            setCartCount(count);
+            const label = cartPage.querySelector('[data-cart-item-count]');
+            if (label) label.textContent = `${count} item${count === 1 ? '' : 's'}`;
+        };
+
+        // Phones: the bottom checkout bar shows while the summary is still further down the page.
+        const bar = cartPage.querySelector('[data-cart-bar]');
+        const mainButton = cartPage.querySelector('[data-checkout-button]');
+        if (bar && mainButton && 'IntersectionObserver' in window) {
+            new IntersectionObserver(([entry]) => {
+                const show = !entry.isIntersecting && entry.boundingClientRect.top > 0 && getComputedStyle(bar).display !== 'none';
+                bar.classList.toggle('is-visible', show);
+                document.body.classList.toggle('pd-bar-on', show);
+            }).observe(mainButton);
+        }
 
         cartPage.addEventListener('change', async event => {
             const input = event.target.closest('[data-cart-qty]');
@@ -207,11 +220,11 @@
             try {
                 const data = await send(urls.cartUpdate, 'PATCH', { item_id: Number(row.dataset.cartItem), quantity: Number(input.value) });
                 input.dataset.previous = input.value;
-                setCartCount(data.cart_count);
+                applyCount(data.cart_count);
                 applySummary(data.summary);
             } catch (error) {
                 input.value = previous;
-                toast(error.message, 'error');
+                pgToast(error.message, { kind: 'error' });
             } finally {
                 row.classList.remove('is-busy');
                 syncSteppers(input.closest('.st-qty'));
@@ -225,16 +238,14 @@
             row.classList.add('is-busy');
             try {
                 const data = await send(urls.cartRemove, 'DELETE', { item_id: Number(row.dataset.cartItem) });
-                setCartCount(data.cart_count);
+                applyCount(data.cart_count);
                 row.remove();
                 if (!cartPage.querySelector('[data-cart-item]')) { window.location.reload(); return; }
                 applySummary(data.summary);
-                const countLabel = cartPage.querySelector('[data-cart-item-count]');
-                if (countLabel) countLabel.textContent = `${data.cart_count} item${data.cart_count === 1 ? '' : 's'}`;
-                toast(data.message);
+                pgToast(data.message);
             } catch (error) {
                 row.classList.remove('is-busy');
-                toast(error.message, 'error');
+                pgToast(error.message, { kind: 'error' });
             }
         });
     }

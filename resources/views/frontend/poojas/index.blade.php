@@ -220,12 +220,6 @@
                     </div>
                 </div>
 
-                @if (session('success'))
-                    <div class="pj-flash rounded-pill d-inline-flex align-items-center gap-2 mb-3" role="status">
-                        <i class="bi bi-heart-fill"></i> {{ session('success') }}
-                    </div>
-                @endif
-
                 {{-- Pooja Grid --}}
                 <div class="row g-3 g-lg-4" id="poojas">
                     @forelse ($poojas as $pooja)
@@ -460,6 +454,15 @@
         // Wishlist heart: saved to the customer's account without leaving the page.
         var token = document.querySelector('meta[name="csrf-token"]');
         var counters = document.querySelectorAll('[data-pj-saved-count]');
+        var popup = function (btn, title, kind, name) {
+            if (!window.pgToast) return;
+            var photo = btn && btn.closest('.pj-card').querySelector('.pj-media img');
+            window.pgToast(title, { kind: kind, detail: name || '', image: photo ? photo.currentSrc || photo.src : '' });
+        };
+        @if (session('success'))
+            // Back from the login page: the page opens at the saved card, so the message is a popup too.
+            window.addEventListener('DOMContentLoaded', function () { popup(null, @json(session('success')), 'saved'); });
+        @endif
         document.querySelectorAll('[data-pj-wish]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (btn.disabled) return;
@@ -480,8 +483,9 @@
                     btn.setAttribute('title', data.saved ? 'Saved to wishlist' : 'Save to wishlist');
                     btn.querySelector('i').className = 'bi ' + (data.saved ? 'bi-heart-fill' : 'bi-heart');
                     counters.forEach(function (el) { el.textContent = data.count; });
+                    popup(btn, data.saved ? 'Saved to your wishlist' : 'Removed from your wishlist', data.saved ? 'saved' : 'removed', name);
                 }).catch(function (e) {
-                    if (e.message !== 'session') { btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
+                    if (e.message !== 'session') { popup(null, 'We could not update your wishlist. Please try again.', 'error'); btn.classList.add('is-error'); setTimeout(function () { btn.classList.remove('is-error'); }, 1200); }
                 }).finally(function () { btn.disabled = false; });
             });
         });

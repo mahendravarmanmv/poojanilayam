@@ -127,15 +127,16 @@
 
     {{-- Flash messages --}}
     @if (session('success') || session('error') || session('status'))
-        <div class="ac-toasts toast-container position-fixed bottom-0 end-0 p-3">
+        <div class="pg-toasts position-fixed d-grid gap-2" aria-live="polite">
             @foreach (['success' => session('success') ?? session('status'), 'error' => session('error')] as $kind => $message)
                 @if ($message)
-                    <div @class(['toast ac-toast show rounded-4', 'ac-toast-error' => $kind === 'error']) role="{{ $kind === 'error' ? 'alert' : 'status' }}" aria-live="polite" data-ac-toast>
+                    <div class="pg-toast is-{{ $kind }} position-relative overflow-hidden rounded-4" role="{{ $kind === 'error' ? 'alert' : 'status' }}" data-pg-toast="7000">
                         <div class="d-flex align-items-center gap-3 p-3">
-                            <span class="ac-toast-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $kind === 'error' ? 'bi-exclamation-lg' : 'bi-check-lg' }}" aria-hidden="true"></i></span>
-                            <p class="mb-0 small fw-semibold ac-ink flex-grow-1">{{ $message }}</p>
-                            <button type="button" class="btn-close" aria-label="Close" data-ac-toast-close></button>
+                            <span class="pg-toast-mark rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi {{ $kind === 'error' ? 'bi-exclamation-lg' : 'bi-check-lg' }}" aria-hidden="true"></i></span>
+                            <p class="pg-toast-title font-serif fw-semibold lh-sm text-break mb-0 flex-grow-1">{{ $message }}</p>
+                            <button type="button" class="pg-toast-close btn-close flex-shrink-0 align-self-start" aria-label="Close" data-pg-toast-close></button>
                         </div>
+                        <span class="pg-toast-life is-long position-absolute bottom-0 start-0 w-100" aria-hidden="true"></span>
                     </div>
                 @endif
             @endforeach

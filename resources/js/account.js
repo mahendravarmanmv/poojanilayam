@@ -1,21 +1,10 @@
 /*
- * Devotee account pages (views/frontend/account): toasts for saved changes,
- * print buttons, password show/hide + strength meter, and the profile photo
- * preview on Edit Profile.
+ * Devotee account pages (views/frontend/account): print buttons, password
+ * show/hide + strength meter, and the profile photo preview on Edit Profile.
  */
 const page = document.querySelector('[data-ac-page]');
 
 if (page) {
-    // Toasts: shown on load, fade away after a few seconds or on close.
-    document.querySelectorAll('[data-ac-toast]').forEach((toast) => {
-        const hide = () => {
-            toast.classList.remove('show');
-            setTimeout(() => toast.remove(), 300);
-        };
-        toast.querySelector('[data-ac-toast-close]')?.addEventListener('click', hide);
-        setTimeout(hide, 6000);
-    });
-
     // Phone/tablet pill menu: bring the current page's pill into view.
     const pills = page.querySelector('.ac-pills');
     const activePill = pills?.querySelector('.active');

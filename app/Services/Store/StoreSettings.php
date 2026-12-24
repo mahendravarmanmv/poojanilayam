@@ -18,6 +18,7 @@ class StoreSettings
         'store.free_shipping_threshold' => 0.0,
         'store.cod_enabled' => true,
         'store.online_payment_enabled' => true,
+        'store.razorpay_enabled' => true,
         'store.restrict_to_serviceable_pincodes' => false,
         'store.low_stock_threshold' => 5,
         'store.payment_window_minutes' => 30,
@@ -73,10 +74,22 @@ class StoreSettings
         return (bool) $this->get('store.cod_enabled');
     }
 
-    public function onlinePaymentEnabled(): bool
+    /** One of StoreOrderService::ONLINE_METHODS: switched on in the admin panel and its keys are in .env. */
+    public function onlineMethodEnabled(string $method): bool
     {
-        return (bool) $this->get('store.online_payment_enabled')
-            && \App\Services\Payments\PayuPaymentService::configured();
+        return match ($method) {
+            StoreOrderService::METHOD_PAYU => (bool) $this->get('store.online_payment_enabled')
+                && \App\Services\Payments\PayuPaymentService::configured(),
+            StoreOrderService::METHOD_RAZORPAY => (bool) $this->get('store.razorpay_enabled')
+                && \App\Services\Payments\RazorpayPaymentService::configured(),
+            default => false,
+        };
+    }
+
+    /** @return array<int, string> the online payment methods customers can choose right now */
+    public function onlineMethods(): array
+    {
+        return array_values(array_filter(StoreOrderService::ONLINE_METHODS, $this->onlineMethodEnabled(...)));
     }
 
     public function restrictToServiceablePincodes(): bool

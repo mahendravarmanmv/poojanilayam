@@ -2,9 +2,11 @@
 
 @php
     $c = \App\Support\LegalDetails::all();
+    $codOn = app(\App\Services\Store\StoreSettings::class)->codEnabled(); // admin > Store Settings > Allow Cash on Delivery
 
     $legal = [
         'route' => 'terms',
+        'updated' => '2026-12-24', // Razorpay added
         'title' => 'Terms & Conditions',
         'seo_title' => 'Terms & Conditions | Pooja Go – Pooja, Priest & Store Bookings',
         'description' => 'Terms for using Pooja Go: booking poojas, priests and astrology consultations, store orders, donations, payments and cancellations in India.',
@@ -14,7 +16,7 @@
         'glance_intro' => 'The most important points in plain words:',
         'highlights' => [
             ['bi-person-check', 'You must be 18 or older', 'Bookings and purchases are for adults. Keep your login and OTPs private.'],
-            ['bi-calendar2-check', 'Confirmed after payment', 'A booking or order is confirmed only after payment succeeds (or a Cash on Delivery order is accepted).'],
+            ['bi-calendar2-check', 'Confirmed after payment', 'A booking or order is confirmed only after payment succeeds' . ($codOn ? ' (or a Cash on Delivery order is accepted).' : '.')],
             ['bi-arrow-counterclockwise', 'Clear cancellation rules', 'Cancellations, rescheduling and refunds follow our Cancellation & Refund Policy.'],
             ['bi-stars', 'Spiritual services, no guarantees', 'Poojas and astrology are performed in faith. We cannot promise any particular result.'],
         ],
@@ -112,7 +114,7 @@
 <x-legal.section id="store" :sections="$s">
     <ul>
         <li>Product photos are for illustration. Natural items (such as rudraksha, gemstones, wood, brass and handmade items) can vary slightly in colour, size, weight and finish.</li>
-        <li>An order is a request to buy. It is accepted when we confirm it after payment (or, for Cash on Delivery, when we confirm and dispatch it). We may cancel an order and refund any amount paid if an item is out of stock, wrongly priced or cannot be delivered to your pincode.</li>
+        <li>An order is a request to buy. It is accepted when we confirm it after payment{{ $codOn ? ' (or, for Cash on Delivery, when we confirm and dispatch it)' : '' }}. We may cancel an order and refund any amount paid if an item is out of stock, wrongly priced or cannot be delivered to your pincode.</li>
         <li>Delivery estimates (usually 3 to 7 working days) and shipping charges are shown at checkout. Delays caused by couriers, weather or other events beyond our control may happen.</li>
         <li>Quantity limits may apply per item. Orders placed for resale may be refused.</li>
         <li>Returns, replacements and refunds for damaged, defective or wrong items are covered in the <a href="{{ route('refund') }}#store">Cancellation &amp; Refund Policy</a>; shipping details are in our <a href="{{ route('shipping') }}">Shipping Policy</a>.</li>
@@ -131,8 +133,8 @@
 <x-legal.section id="payments" :sections="$s">
     <ul>
         <li>All prices are in Indian Rupees (INR). Applicable taxes (such as GST) and any delivery charges are shown before you pay.</li>
-        <li>Online payments are processed securely by our payment partner, <strong>PayU</strong>, through UPI, debit or credit cards, net banking and wallets. Store orders may also offer <strong>Cash on Delivery</strong> where available.</li>
-        <li>We do not see or store your full card number, CVV, UPI PIN or net-banking password. Your payment is also subject to the terms of PayU and your bank.</li>
+        <li>Online payments are processed securely by our payment partners, <strong>PayU</strong> and, for store orders, <strong>Razorpay</strong>, through UPI, debit or credit cards, net banking and wallets.@if ($codOn) Store orders may also offer <strong>Cash on Delivery</strong> where available.@endif</li>
+        <li>We do not see or store your full card number, CVV, UPI PIN or net-banking password. Your payment is also subject to the terms of the payment partner you use and your bank.</li>
         <li>If your account is debited but your booking or order is not confirmed, the amount is usually reversed automatically by the bank or gateway. Please contact us with the transaction details if it is not.</li>
         <li>If a price is shown wrongly because of an obvious error, we may cancel the booking or order and refund you in full, or offer it at the correct price.</li>
         <li>Invoices or receipts are available in your account or by email.</li>

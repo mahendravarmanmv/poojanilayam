@@ -249,7 +249,7 @@
     <div class="container py-4">
         <div class="row g-3 text-center text-md-start">
             <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-truck" aria-hidden="true"></i><div><strong>Delivery across India</strong>Check your pincode on any product.</div></div></div>
-            <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-cash-coin" aria-hidden="true"></i><div><strong>Pay your way</strong>UPI, cards, net banking or cash on delivery.</div></div></div>
+            <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-cash-coin" aria-hidden="true"></i><div><strong>Pay your way</strong>{{ app(\App\Services\Store\StoreSettings::class)->codEnabled() ? 'UPI, cards, net banking or cash on delivery.' : 'UPI, cards, net banking and wallets.' }}</div></div></div>
             <div class="col-md-4"><div class="st-feature justify-content-center justify-content-md-start"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><strong>Track your order</strong><a href="{{ route('store.track-order') }}" class="st-text-maroon">Find an order</a> with its number and email.</div></div></div>
         </div>
     </div>

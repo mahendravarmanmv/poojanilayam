@@ -9,6 +9,7 @@
 
 @php
     $abUrl = route('about');
+    $codOn = app(\App\Services\Store\StoreSettings::class)->codEnabled(); // admin > Store Settings > Allow Cash on Delivery
     $abSupport = \App\Support\SupportContact::details();
     $abTitle = 'About Pooja Go | Pooja Booking, Verified Priests, Astrology & Pooja Store';
     $abDescription = 'Pooja Go helps devotees book poojas, find verified priests, consult astrology, buy pooja samagri and make donations online, with clear prices and real support.';
@@ -46,7 +47,7 @@
         ],
         [
             'title' => 'Pooja store',
-            'text' => 'Order pooja samagri, idols and essentials for your rituals and festivals at home, with online payment or cash on delivery.',
+            'text' => 'Order pooja samagri, idols and essentials for your rituals and festivals at home, with ' . ($codOn ? 'online payment or cash on delivery.' : 'secure online payment.'),
             'route' => 'store.index',
             'cta' => 'Shop the store',
             'img' => 'images/menu/store-gift-bag.webp',
@@ -68,7 +69,7 @@
     $abSteps = [
         ['bi-search-heart', 'Choose', 'Pick a pooja, a priest, an astrology service, a store item or a donation.'],
         ['bi-calendar2-check', 'Plan', 'Select the date, time, package or quantity, and add your family details for the sankalpam.'],
-        ['bi-shield-lock', 'Pay securely', 'Pay online through a secure payment gateway. Store orders can also be paid on delivery.'],
+        ['bi-shield-lock', 'Pay securely', 'Pay online through a secure payment gateway.' . ($codOn ? ' Store orders can also be paid on delivery.' : '')],
         ['bi-bell', 'Stay updated', 'Find every booking, order and donation in your account, with help a message away.'],
     ];
 

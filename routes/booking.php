@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\BookingController;
 use App\Http\Controllers\Web\PayuController;
+use App\Http\Controllers\Web\RazorpayWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'customer.profile.complete'])
@@ -49,3 +50,13 @@ Route::post('/payments/payu/webhook', [PayuController::class, 'webhook'])
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
     ])
     ->name('payu.webhook');
+
+// Razorpay (store orders): server-to-server notifications. Also without session and CSRF; the signature is checked instead.
+Route::post('/payments/razorpay/webhook', RazorpayWebhookController::class)
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->name('razorpay.webhook');

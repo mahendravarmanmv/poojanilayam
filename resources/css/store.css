@@ -511,9 +511,6 @@
 
 .st-spinner { width: 1rem; height: 1rem; border-width: 0.15em; }
 
-.st-toast-wrap { position: fixed; right: 1rem; bottom: 1rem; z-index: 1090; max-width: calc(100vw - 2rem); }
-.st-toast { border: 0; border-radius: var(--st-radius-sm); box-shadow: var(--st-shadow-hover); }
-
 /* Pagination ------------------------------------------------------------------------ */
 .st-page .pagination { --bs-pagination-color: var(--st-maroon); --bs-pagination-active-bg: var(--st-maroon); --bs-pagination-active-border-color: var(--st-maroon); --bs-pagination-hover-color: var(--st-maroon); --bs-pagination-focus-box-shadow: 0 0 0 0.2rem rgba(184, 137, 61, 0.25); --bs-pagination-border-color: var(--st-line); gap: 0.35rem; }
 .st-page .page-link { border-radius: var(--st-radius-sm) !important; min-width: 2.5rem; text-align: center; }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\BookingPayment;
 use App\Models\DonationPayment;
 use App\Models\Order;
-use App\Models\Payment;
 use App\Models\PriestBookingPayment;
 use App\Services\Booking\PoojaBookingPayments;
 use App\Services\Donation\DonationPaymentService;
@@ -54,7 +53,7 @@ class PayuController extends Controller
         // Record the result now, so it is saved even if the browser never reaches the next page.
         if ($hashValid) {
             try {
-                $this->settle($module, $payment);
+                $this->settle($module, $payment, $txnid);
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -82,7 +81,7 @@ class PayuController extends Controller
         }
 
         try {
-            $this->settle($module, $payment);
+            $this->settle($module, $payment, $txnid);
         } catch (Throwable $exception) {
             Log::error('PayU webhook failed', ['txnid' => $txnid, 'module' => $module, 'error' => $exception->getMessage()]);
 
@@ -126,11 +125,7 @@ class PayuController extends Controller
                 'pooja' => BookingPayment::query()->where('gateway', 'payu')->where('gateway_order_id', $txnid)->first(),
                 'priest' => PriestBookingPayment::query()->where('gateway', 'payu')->where('gateway_order_id', $txnid)->first(),
                 'donation' => DonationPayment::query()->where('gateway', 'payu')->where('gateway_order_id', $txnid)->first(),
-                'store' => Payment::query()
-                    ->where('gateway_name', StoreOrderService::GATEWAY_ONLINE)
-                    ->where('gateway_reference', $txnid)
-                    ->where('payable_type', Order::class)
-                    ->first(),
+                'store' => app(StoreOrderService::class)->findPayuPayment($txnid),
             };
 
             if ($payment) {
@@ -141,13 +136,13 @@ class PayuController extends Controller
         return [null, null];
     }
 
-    private function settle(string $module, Model $payment): void
+    private function settle(string $module, Model $payment, string $txnid): void
     {
         match ($module) {
             'pooja' => app(PoojaBookingPayments::class)->sync($payment),
             'priest' => app(PriestBookingPayments::class)->sync($payment),
             'donation' => app(DonationPaymentService::class)->sync($payment),
-            'store' => app(StoreOrderService::class)->syncPayuPayment($payment, app(PayuPaymentService::class)),
+            'store' => app(StoreOrderService::class)->syncPayuPayment($payment, app(PayuPaymentService::class), $txnid),
         };
     }
 

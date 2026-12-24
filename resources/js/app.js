@@ -1,4 +1,5 @@
 import './bootstrap';
+import './toast';
 import './store';
 import './auth';
 import './legal';

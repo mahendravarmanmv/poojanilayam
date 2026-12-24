@@ -189,7 +189,7 @@
         <div class="row g-4 pg-scroll-row pg-reveal">
             @forelse($featuredPoojas as $pooja)
                 <div class="col-9 col-sm-6 col-lg-3">
-                    <article class="card pg-card pg-card-compact h-100 border-0 rounded-4 overflow-hidden position-relative">
+                    <article class="card pg-card pg-card-compact pg-card-gold h-100 border-0 rounded-4 overflow-hidden position-relative">
 
                         {{-- Photo inset with white space around it, same as the Poojas page --}}
                         <div class="pj-media position-relative overflow-hidden">
@@ -249,7 +249,7 @@
             @if (count($featuredPoojas))
                 {{-- Phone only: end-of-row arrow to the full list --}}
                 <div class="col-5 d-sm-none">
-                    <a href="{{ route('pooja.index') }}" class="card pg-card h-100 border-0 rounded-4 d-flex flex-column align-items-center justify-content-center gap-3 text-center text-decoration-none p-3">
+                    <a href="{{ route('pooja.index') }}" class="card pg-card pg-card-gold h-100 border-0 rounded-4 d-flex flex-column align-items-center justify-content-center gap-3 text-center text-decoration-none p-3">
                         <span class="pg-arrow-btn rounded-circle d-inline-flex align-items-center justify-content-center" aria-hidden="true">
                             <i class="bi bi-chevron-right fs-5"></i>
                         </span>

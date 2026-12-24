@@ -2,9 +2,11 @@
 
 @php
     $c = \App\Support\LegalDetails::all();
+    $codOn = app(\App\Services\Store\StoreSettings::class)->codEnabled(); // admin > Store Settings > Allow Cash on Delivery
 
     $legal = [
         'route' => 'refund',
+        'updated' => '2026-12-24', // Razorpay added
         'title' => 'Cancellation & Refund Policy',
         'seo_title' => 'Cancellation & Refund Policy | Pooja Go',
         'description' => 'How to cancel or reschedule a pooja, priest or astrology booking, return a store order, and how quickly Pooja Go refunds you.',
@@ -136,7 +138,7 @@
 
 <x-legal.section id="payments" :sections="$s">
     <ul>
-        <li>If money is debited but your booking, order or donation is not confirmed, the bank or our payment partner PayU usually reverses it <strong>automatically within 5 to 7 working days</strong>. If it is not reversed, contact us with the transaction reference and we will refund it.</li>
+        <li>If money is debited but your booking, order or donation is not confirmed, the bank or our payment partner (PayU or Razorpay) usually reverses it <strong>automatically within 5 to 7 working days</strong>. If it is not reversed, contact us with the transaction reference and we will refund it.</li>
         <li>If you are charged twice for the same booking or order, we refund the extra payment in full.</li>
         <li>A slot or item is held only for a short time while you pay. If payment is confirmed after the hold expires and the slot is no longer available, we refund you in full or offer another slot.</li>
     </ul>
@@ -145,11 +147,11 @@
 <x-legal.section id="timeline" :sections="$s">
     <ol>
         <li><strong>Review:</strong> we confirm receipt of your request and approve or decline it within <strong>3 working days</strong>, telling you the reason if declined.</li>
-        <li><strong>Refund issued:</strong> approved refunds are initiated within <strong>2 working days</strong> to the <strong>original payment method</strong> (UPI, card, net banking or wallet) through PayU.</li>
+        <li><strong>Refund issued:</strong> approved refunds are initiated within <strong>2 working days</strong> to the <strong>original payment method</strong> (UPI, card, net banking or wallet) through PayU or Razorpay, whichever you paid with.</li>
         <li><strong>Credit:</strong> the amount usually reaches your account in <strong>5 to 7 working days</strong> after it is initiated, depending on your bank.</li>
     </ol>
     <ul>
-        <li><strong>Cash on Delivery orders:</strong> we refund to your bank account or UPI ID; we will ask you for these details securely.</li>
+        @if ($codOn)<li><strong>Cash on Delivery orders:</strong> we refund to your bank account or UPI ID; we will ask you for these details securely.</li>@endif
         <li>Refunds are made in Indian Rupees for the amount you paid. Any charges your own bank levies are not refunded by us.</li>
         <li>If you have not received a refund after the expected time, please contact us with the refund reference and we will follow it up with the bank.</li>
     </ul>

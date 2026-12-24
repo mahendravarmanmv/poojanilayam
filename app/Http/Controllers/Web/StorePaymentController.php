@@ -4,28 +4,31 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Payment;
+use App\Models\User;
 use App\Services\Payments\PayuPaymentService;
+use App\Services\Payments\RazorpayPaymentService;
 use App\Services\Store\StoreOrderService;
+use App\Services\Store\StoreSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
 /**
- * PayU payment for Store orders, plus the order confirmation and payment-failed pages.
- * Results are always verified with PayU server to server; the browser return and the
- * webhook (both through PayuController) only tell us when to check.
+ * PayU and Razorpay payments for Store orders, plus the order confirmation and payment-failed pages.
+ * Results are always verified with the gateway server to server; the browser return and the
+ * webhooks (PayuController, RazorpayWebhookController) only tell us when to check.
  */
 class StorePaymentController extends Controller
 {
-    public function __construct(private readonly StoreOrderService $orders)
+    public function __construct(private readonly StoreOrderService $orders, private readonly StoreSettings $settings)
     {
     }
 
-    /** Start a new PayU attempt for the order and show the "Pay securely" page. */
-    public function pay(Request $request, string $order, PayuPaymentService $payu): View|RedirectResponse
+    /** Start a payment for the order and show the "Pay securely" page. ?method= switches to the other gateway. */
+    public function pay(Request $request, string $order, PayuPaymentService $payu, RazorpayPaymentService $razorpay): View|RedirectResponse
     {
         $order = $this->ownedOrder($request, $order);
 
@@ -33,8 +36,22 @@ class StorePaymentController extends Controller
             return redirect()->route('store.order.confirmation', $order->order_id);
         }
 
+        $method = $this->methodFor($order, (string) $request->query('method'));
+        $user = $request->user()->loadMissing('profile');
+
         try {
-            $started = $this->orders->startOnlinePayment($order, $request->user()->loadMissing('profile'), $payu);
+            // A payment already made (or still being confirmed) must be found before a new one is offered.
+            $order = $this->checkEarlierAttempt($order, $method, $payu);
+            if ($order->payment_status === 'paid') {
+                return redirect()->route('store.order.confirmation', $order->order_id);
+            }
+            if ($this->orders->isConfirming($this->orders->onlinePayment($order))) {
+                return redirect()->route('store.payment.failed', $order->order_id);
+            }
+
+            $view = $method === StoreOrderService::METHOD_RAZORPAY
+                ? ['razorpay' => $this->razorpayCheckout($order, $user, $razorpay)]
+                : ['payuForm' => $this->orders->startOnlinePayment($order, $user, $payu)['form']];
         } catch (ValidationException $exception) {
             return redirect()->route('store.payment.failed', $order->order_id)
                 ->with('error', collect($exception->errors())->flatten()->first());
@@ -45,22 +62,61 @@ class StorePaymentController extends Controller
                 ->with('error', 'We could not reach the payment gateway. Please try again in a moment.');
         }
 
-        return view('frontend.store.payment', [
+        return view('frontend.store.payment', $view + [
             'order' => $order->fresh(['items', 'addresses']),
-            'payuForm' => $started['form'],
             'currencySymbol' => '₹',
         ]);
     }
 
-    /** Customer is back from PayU (redirected by PayuController::return). */
-    public function paymentReturn(Request $request, string $order, PayuPaymentService $payu): RedirectResponse
+    /**
+     * Razorpay Checkout finished in the browser. The signature proves the payment belongs to this order;
+     * whether the money was really taken is then read from Razorpay by paymentReturn().
+     */
+    public function verifyRazorpay(Request $request, string $order, PayuPaymentService $payu, RazorpayPaymentService $razorpay): RedirectResponse
+    {
+        $data = $request->validate([
+            'razorpay_payment_id' => ['required', 'string', 'max:64', 'regex:/^pay_[A-Za-z0-9]+$/'],
+            'razorpay_order_id' => ['required', 'string', 'max:64', 'regex:/^order_[A-Za-z0-9]+$/'],
+            'razorpay_signature' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
+        ]);
+
+        $owned = $this->ownedOrder($request, $order);
+        $payment = $this->orders->onlinePayment($owned);
+
+        if (! $payment
+            || ! $this->orders->hasAttempt($payment, StoreOrderService::METHOD_RAZORPAY, $data['razorpay_order_id'])
+            || ! $razorpay->verifyCheckoutSignature($data['razorpay_order_id'], $data['razorpay_payment_id'], $data['razorpay_signature'])) {
+            Log::warning('Razorpay checkout: signature check failed', ['order' => $owned->order_id]);
+
+            return redirect()->route('store.payment.failed', $owned->order_id)
+                ->with('error', 'We could not verify this payment. If money left your account, please contact support with your order number.');
+        }
+
+        $this->orders->rememberSignedPayment($payment, $data['razorpay_payment_id']);
+
+        // Paid in one tab after switching to PayU in another: settle that attempt by its own id.
+        if ($payment->gateway_reference !== $data['razorpay_order_id']) {
+            try {
+                $this->orders->syncRazorpayPayment($payment, $razorpay, $data['razorpay_order_id']);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $this->paymentReturn($request, $order, $payu, $razorpay);
+    }
+
+    /** Customer is back from the gateway: PayU through PayuController::return, Razorpay through verifyRazorpay(). */
+    public function paymentReturn(Request $request, string $order, PayuPaymentService $payu, RazorpayPaymentService $razorpay): RedirectResponse
     {
         $order = $this->ownedOrder($request, $order);
-        $payment = $this->latestOnlinePayment($order);
+        $payment = $this->orders->onlinePayment($order);
 
-        if ($payment && $payment->status !== 'paid') {
+        if ($payment && ! in_array($payment->status, ['paid', 'refunded'], true)) {
             try {
-                $this->orders->syncPayuPayment($payment, $payu);
+                $payment->gateway_name === StoreOrderService::METHOD_RAZORPAY
+                    ? $this->orders->syncRazorpayPayment($payment, $razorpay)
+                    : $this->orders->syncPayuPayment($payment, $payu);
             } catch (Throwable $exception) {
                 report($exception);
             }
@@ -96,12 +152,18 @@ class StorePaymentController extends Controller
             return redirect()->route('store.order.confirmation', $order->order_id);
         }
 
-        $payment = $this->latestOnlinePayment($order);
+        $payment = $this->orders->onlinePayment($order);
+        $canRetry = $order->status === 'awaiting_payment';
+        $current = $this->methodFor($order);
 
         return view('frontend.store.order-failed', [
             'order' => $order->load(['items', 'addresses']),
             'reason' => session('error') ?: ($payment?->failure_reason),
-            'canRetry' => $order->status === 'awaiting_payment',
+            'canRetry' => $canRetry,
+            'confirming' => $canRetry && $this->orders->isConfirming($payment),
+            'gateway' => StoreOrderService::gatewayName($payment?->gateway_name),
+            'retryMethod' => $current,
+            'otherMethods' => array_values(array_diff($this->settings->onlineMethods(), [$current])),
         ]);
     }
 
@@ -111,6 +173,17 @@ class StorePaymentController extends Controller
 
         // Changing an unpaid online order closes it first so its held stock is free again.
         if ($order->status === 'awaiting_payment' && $order->payment_status !== 'paid') {
+            try {
+                $order = $this->orders->syncOpenAttempts($order);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+            if ($order->payment_status === 'paid') {
+                return redirect()->route('store.order.confirmation', $order->order_id);
+            }
+            if ($this->orders->isConfirming($this->orders->onlinePayment($order))) {
+                return redirect()->route('store.payment.failed', $order->order_id);
+            }
             $order = $this->orders->cancelUnpaid($order, 'Customer chose to change the order before paying. Reserved stock released.', 'Cancelled by customer before payment.', 'customer');
         }
 
@@ -137,13 +210,61 @@ class StorePaymentController extends Controller
             ->firstOrFail();
     }
 
-    private function latestOnlinePayment(Order $order): ?Payment
+    /** The gateway to use: the one asked for, else the order's own, else whichever is switched on. */
+    private function methodFor(Order $order, string $wanted = ''): string
     {
-        return Payment::query()
-            ->where('payable_type', Order::class)
-            ->where('payable_id', $order->id)
-            ->whereIn('gateway_name', StoreOrderService::ONLINE_GATEWAYS)
-            ->latest('id')
-            ->first();
+        $enabled = $this->settings->onlineMethods();
+
+        foreach ([$wanted, $order->payment_method] as $method) {
+            if (in_array($method, $enabled, true)) {
+                return $method;
+            }
+        }
+
+        return $enabled[0] ?? StoreOrderService::METHOD_PAYU;
+    }
+
+    private function checkEarlierAttempt(Order $order, string $method, PayuPaymentService $payu): Order
+    {
+        $payment = $this->orders->onlinePayment($order);
+
+        try {
+            if ($payment?->gateway_name === StoreOrderService::METHOD_PAYU && $method !== StoreOrderService::METHOD_PAYU && PayuPaymentService::configured()) {
+                $this->orders->syncPayuPayment($payment, $payu);
+            }
+
+            return $this->orders->syncOpenAttempts($order);
+        } catch (Throwable $exception) {
+            // The other gateway is not answering; that must not stop the customer from paying.
+            report($exception);
+
+            return $order->fresh();
+        }
+    }
+
+    /** Options for Razorpay's checkout window. Nothing here is secret: the key id is public. */
+    private function razorpayCheckout(Order $order, User $user, RazorpayPaymentService $razorpay): array
+    {
+        $payment = $this->orders->startRazorpayPayment($order, $razorpay);
+        $phone = substr(preg_replace('/\D/', '', (string) ($user->mobile ?: $order->addresses()->value('phone'))), -10);
+        $logo = asset('images/favicon-192.png');
+
+        return array_filter([
+            'key' => $razorpay->keyId(),
+            'order_id' => $payment->gateway_reference,
+            'amount' => RazorpayPaymentService::toPaise((float) $payment->amount),
+            'currency' => $payment->currency_code,
+            'name' => 'PoojaGo',
+            'description' => 'Store order ' . $order->order_id,
+            'image' => str_starts_with($logo, 'https://') ? $logo : null,
+            'prefill' => array_filter([
+                'name' => $user->profile?->display_name ?: $user->name,
+                'email' => $user->email,
+                'contact' => strlen($phone) === 10 ? '+91' . $phone : null,
+            ]),
+            'theme' => ['color' => '#6b1a12'],
+            // Close the window when the held items are released.
+            'timeout' => $order->payment_due_at ? max(60, (int) now()->diffInSeconds($order->payment_due_at)) : null,
+        ]);
     }
 }

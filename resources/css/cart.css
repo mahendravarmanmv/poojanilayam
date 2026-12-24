@@ -1,0 +1,96 @@
+/* ==========================================================================
+   Store cart (full and empty) and checkout.
+   Layout and spacing come from Bootstrap classes in the view. The lamps, gold
+   button and dark offering plate (ts-*) and the phone checkout bar (pd-bar)
+   come from pooja-detail.css; --pg-* colours from header.css.
+   ========================================================================== */
+.sc-page { background: linear-gradient(180deg, #fdf3e1, #fffaf2 60%, #fff); }
+
+/* The three steps, one lamp each: lit up to the current one */
+.sc-steps { width: 100%; max-width: 27rem; }
+.sc-steps li + li::before { content: ""; position: absolute; top: 29px; left: -50%; width: 100%; height: 1px; background: linear-gradient(90deg, transparent 22%, var(--pg-gold-600) 38%, var(--pg-gold-600) 62%, transparent 78%); }
+.sc-lamp { width: 46px; height: 48px; }
+.sc-steps li:not(.is-lit) .sc-lamp { opacity: .5; }
+.sc-steps li:not([aria-current]) { color: #75594d; }
+.sc-step-link { color: var(--pg-maroon-700); }
+.sc-steps [aria-current] { color: var(--pg-maroon-800); font-weight: 700; }
+
+/* ---------- Items ---------- */
+.sc-item {
+    display: grid;
+    grid-template: "photo info info remove" auto "qty qty total total" auto / auto minmax(0, 1fr) auto auto;
+    gap: .9rem 1rem;
+    align-items: center;
+    background: radial-gradient(circle at 0 0, rgba(233, 196, 106, .2), transparent 42%), #fffdf8;
+    border: 1px solid rgba(200, 150, 46, .45);
+    box-shadow: 0 18px 36px -28px rgba(46, 7, 4, .65);
+    transition: border-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.sc-item:hover { border-color: var(--pg-gold-600); box-shadow: 0 22px 40px -24px rgba(46, 7, 4, .7); }
+.sc-item.is-busy { opacity: .55; pointer-events: none; }
+.sc-item.has-problem { border-color: #c0392b; background: #fff6f2; }
+
+.sc-photo { grid-area: photo; width: 88px; height: 88px; color: var(--pg-gold-600); background: var(--pg-cream); border: 1px solid rgba(200, 150, 46, .6); }
+.sc-info { grid-area: info; }
+.sc-cat { color: #8a5f14; font-size: .7rem; letter-spacing: .12em; }
+.sc-name { color: var(--pg-maroon-800); font-size: 1.12rem; }
+.sc-name:hover { color: #a3261a; }
+.sc-soft { color: #75594d; }
+
+.sc-qty { grid-area: qty; justify-self: start; background: #fff; border-color: rgba(200, 150, 46, .6); border-radius: 50rem; }
+.sc-qty button { width: 2.75rem; }
+.sc-qty button:hover:not(:disabled) { color: var(--pg-gold-200); background: var(--pg-maroon-700); }
+.sc-qty input { width: 2.5rem; color: var(--pg-maroon-800); background: transparent; }
+
+.sc-total { grid-area: total; justify-self: end; color: var(--pg-maroon-800); font-size: 1.25rem; }
+.sc-remove { grid-area: remove; align-self: start; justify-self: end; min-width: 44px; min-height: 44px; margin: -.4rem -.4rem 0 0; color: #75594d; border: 0; }
+.sc-remove:hover, .sc-remove:focus-visible { color: #b3261a; background: rgba(179, 38, 26, .07); }
+.sc-note { grid-column: 1 / -1; color: #a5281b; }
+.sc-page :is(.sc-name, .sc-remove, .sc-door):focus-visible { outline: 3px solid var(--pg-gold-600); outline-offset: 2px; }
+.sc-qty :is(button, input):focus-visible { outline: 2px solid var(--pg-gold-600); outline-offset: -5px; border-radius: 50rem; }
+
+/* ---------- Summary: the offering plate ---------- */
+.sc-plate { margin-top: 0; color: #fdeed2; background: linear-gradient(180deg, #5c0f0a, #280604); box-shadow: 0 24px 44px -26px rgba(46, 7, 4, .8); }
+.sc-line { border-bottom: 1px dashed rgba(226, 176, 74, .35); }
+.sc-sum { color: #ffe3a0; font-size: clamp(1.7rem, 2.4vw, 2.1rem); line-height: 1.15; }
+.sc-plate .ts-btn.disabled { filter: grayscale(.7); opacity: .6; box-shadow: none; }
+.sc-free { height: 8px; accent-color: var(--pg-gold-400); }
+
+.sc-plate .ts-btn:disabled { color: #3b0703; filter: grayscale(.7); opacity: .6; box-shadow: none; }
+.sc-thumb { width: 3.5rem; height: 3.5rem; background: var(--pg-cream); border: 1px solid rgba(226, 176, 74, .7); }
+.sc-warn { color: #ffb4a8; }
+
+/* ---------- Checkout: address and payment ---------- */
+.sc-card { background: radial-gradient(circle at 0 0, rgba(233, 196, 106, .2), transparent 32%), #fffdf8; border: 1px solid rgba(200, 150, 46, .45); box-shadow: 0 18px 36px -28px rgba(46, 7, 4, .65); }
+.sc-no { width: 2rem; height: 2rem; color: var(--pg-gold-200); background: linear-gradient(135deg, var(--pg-maroon-700), var(--pg-maroon-900)); box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3px var(--pg-gold-600); font: 700 .95rem/1 system-ui, sans-serif; }
+.sc-inset { background: #fdf6ea; border: 1px solid rgba(200, 150, 46, .4); }
+.sc-card .st-option { border-color: rgba(200, 150, 46, .4); }
+.sc-card .st-option.is-disabled { opacity: 1; background: #f7f0e6; } /* the reason stays easy to read */
+.sc-card .st-option.is-disabled :is(strong, .badge) { opacity: .6; }
+.sc-card .form-check-input:not(:checked, :disabled) { border-color: #b08f5c; }
+.sc-card .st-option:not(.is-disabled):hover { border-color: var(--pg-gold-600); }
+.sc-card .st-option:has(.form-check-input:checked) { background: linear-gradient(135deg, #fffaf0, #fdf1dc); border-color: var(--pg-gold-600); box-shadow: 0 0 0 1px var(--pg-gold-600), 0 12px 24px -18px rgba(106, 22, 14, .6); }
+.sc-card :is(.form-control, .form-select):not(.is-invalid) { border-color: rgba(200, 150, 46, .5); }
+.sc-card :is(.form-control, .form-select):focus { border-color: var(--pg-gold-600); box-shadow: 0 0 0 .2rem rgba(233, 196, 106, .3); }
+
+/* ---------- Empty cart: where to go next ---------- */
+.sc-door { color: var(--pg-maroon-800); background: #fffdf8; border: 1px solid rgba(200, 150, 46, .45); box-shadow: 0 18px 36px -28px rgba(46, 7, 4, .65); transition: transform .25s ease, border-color .25s ease; }
+.sc-door:hover { color: var(--pg-maroon-800); border-color: var(--pg-gold-600); transform: translateY(-3px); }
+.sc-empty { background: radial-gradient(circle at 50% 0, rgba(233, 196, 106, .32), transparent 58%), #fffdf8; border: 1px solid rgba(200, 150, 46, .45); box-shadow: 0 18px 36px -28px rgba(46, 7, 4, .65); }
+.sc-lamp-big { width: 116px; height: 120px; }
+
+@media (min-width: 768px) {
+    .sc-item { grid-template: "photo info qty total" auto "photo info qty remove" auto / auto minmax(0, 1fr) auto minmax(7rem, auto); gap: 0 1.25rem; }
+    .sc-photo { width: 104px; height: 104px; }
+    .sc-name { font-size: 1.2rem; }
+    .sc-total { align-self: end; }
+    .sc-remove { margin: 0 -.5rem 0 0; }
+    .sc-note { padding-top: .75rem; }
+}
+@media (min-width: 992px) {
+    .sc-plate { position: sticky; top: calc(var(--pg-header-h, 82px) + 1rem); }
+    .sc-lines { max-height: 14rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(226, 176, 74, .6) transparent; } /* a long order keeps the button in view */
+}
+@media (prefers-reduced-motion: reduce) {
+    .sc-item, .sc-door, .sc-door:hover { transition: none; transform: none; }
+}

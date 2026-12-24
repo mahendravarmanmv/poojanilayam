@@ -43,6 +43,14 @@ return [
         'environment' => env('PAYU_ENV', 'test'),
     ],
 
+    // Razorpay (store orders). Keys starting rzp_test_ take no real money and are ignored when APP_ENV=production.
+    // Razorpay stays switched off until the key id and secret are set. The webhook has its own secret.
+    'razorpay' => [
+        'key_id' => env('RAZORPAY_KEY_ID'),
+        'key_secret' => env('RAZORPAY_KEY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+    ],
+
     // "Continue with Google" (Laravel Socialite). The button only shows when both keys are set.
     // A redirect starting with "/" is joined to APP_URL, so local and live need no separate value.
     'google' => [

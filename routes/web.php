@@ -324,12 +324,14 @@ Route::prefix('store')
             Route::delete('/cart/items', [StoreCartController::class, 'remove'])->name('cart.remove');
             Route::delete('/cart', [StoreCartController::class, 'clear'])->name('cart.clear');
 
+            Route::get('/buy-now/{slug}', [StoreCheckoutController::class, 'buyNow'])->middleware('throttle:60,1,store-buy-now')->name('buy-now');
             Route::get('/checkout', [StoreCheckoutController::class, 'index'])->name('checkout');
             Route::post('/checkout/address', [StoreCheckoutController::class, 'storeCheckoutAddress'])->name('checkout.address.store');
             Route::post('/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 
             Route::get('/orders/{order}/pay', [StorePaymentController::class, 'pay'])->name('payment.pay');
             Route::get('/orders/{order}/payment-return', [StorePaymentController::class, 'paymentReturn'])->name('payment.return');
+            Route::post('/orders/{order}/payment-verify', [StorePaymentController::class, 'verifyRazorpay'])->middleware('throttle:20,1,store-pay-verify')->name('payment.verify');
             Route::get('/orders/{order}/payment-failed', [StorePaymentController::class, 'failed'])->name('payment.failed');
             Route::get('/orders/{order}/confirmation', [StorePaymentController::class, 'confirmation'])->name('order.confirmation');
             Route::post('/orders/{order}/reorder', [StorePaymentController::class, 'reorder'])->name('order.reorder');

@@ -24,3 +24,5 @@
 @import "./contact.css";    /* Contact Us page */
 @import "./about.css";      /* About Us page */
 @import "./priest-join.css"; /* priest registration page */
+@import "./cart.css";       /* store cart page */
+@import "./toast.css";      /* notification popup, all pages */

@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\PaymentStatusHistory;
 use App\Models\User;
 use App\Services\Payments\PayuPaymentService;
+use App\Services\Payments\RazorpayPaymentService;
 use App\Services\Email\TransactionalEmails;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -33,11 +34,14 @@ use RuntimeException;
 class StoreOrderService
 {
     public const METHOD_COD = 'cod';
-    public const METHOD_ONLINE = 'payu';
+    public const METHOD_PAYU = 'payu';
+    public const METHOD_RAZORPAY = 'razorpay';
 
-    /** Gateway of new online payments, and every online gateway old orders may still carry. */
-    public const GATEWAY_ONLINE = 'payu';
-    public const ONLINE_GATEWAYS = ['payu', 'cashfree'];
+    /** Online methods a customer can choose; the method name is also the payment's gateway_name. */
+    public const ONLINE_METHODS = [self::METHOD_PAYU, self::METHOD_RAZORPAY];
+
+    /** Every online gateway an order may carry ('cashfree' only on old orders). */
+    public const ONLINE_GATEWAYS = ['payu', 'razorpay', 'cashfree'];
 
     public function __construct(
         private readonly StoreCartCalculator $calculator,
@@ -55,13 +59,13 @@ class StoreOrderService
         $user->loadMissing(['profile', 'customerProfile']);
         $settings = $this->pricing->settings();
 
-        if (! in_array($method, [self::METHOD_COD, self::METHOD_ONLINE], true)) {
+        if (! in_array($method, [self::METHOD_COD, ...self::ONLINE_METHODS], true)) {
             throw ValidationException::withMessages(['payment_method' => 'Please choose a payment method.']);
         }
         if ($method === self::METHOD_COD && ! $settings->codEnabled()) {
             throw ValidationException::withMessages(['payment_method' => 'Cash on Delivery is not available right now.']);
         }
-        if ($method === self::METHOD_ONLINE && ! $settings->onlinePaymentEnabled()) {
+        if ($method !== self::METHOD_COD && ! $settings->onlineMethodEnabled($method)) {
             throw ValidationException::withMessages(['payment_method' => 'Online payment is not available right now.']);
         }
 
@@ -107,7 +111,7 @@ class StoreOrderService
                 $cart = Cart::query()
                     ->whereKey($snapshot->cart_id)
                     ->where('user_id', $user->id)
-                    ->where('status', 'active')
+                    ->whereIn('status', Cart::OPEN_STATUSES)
                     ->lockForUpdate()
                     ->first();
 
@@ -127,7 +131,7 @@ class StoreOrderService
                 }
 
                 $currency = Currency::query()->where('code', $calculation['currency_code'])->first();
-                $online = $method === self::METHOD_ONLINE;
+                $online = $method !== self::METHOD_COD;
                 $dueAt = $online ? now()->addMinutes($this->pricing->settings()->paymentWindowMinutes()) : null;
 
                 $order = Order::create([
@@ -204,7 +208,7 @@ class StoreOrderService
                     'payable_type' => Order::class,
                     'payable_id' => $order->id,
                     'customer_profile_id' => $user->customerProfile->id,
-                    'gateway_name' => $online ? self::GATEWAY_ONLINE : 'cod',
+                    'gateway_name' => $method,
                     'currency_code' => $calculation['currency_code'],
                     'currency_id' => $currency?->id,
                     'amount' => $calculation['total'],
@@ -256,48 +260,8 @@ class StoreOrderService
      */
     public function startOnlinePayment(Order $order, User $user, PayuPaymentService $payu): array
     {
-        $order = $this->expireIfOverdue($order);
-
-        if ($order->payment_status === 'paid') {
-            throw ValidationException::withMessages(['payment' => 'This order has already been paid.']);
-        }
-        if ($order->status !== 'awaiting_payment') {
-            throw ValidationException::withMessages(['payment' => 'This order can no longer be paid online. Please place a new order.']);
-        }
-
-        $payment = DB::transaction(function () use ($order) {
-            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
-
-            // Orders placed before the switch to PayU carry a 'cashfree' payment row; it moves to PayU here.
-            $payment = Payment::query()
-                ->where('payable_type', Order::class)
-                ->where('payable_id', $locked->id)
-                ->whereIn('gateway_name', self::ONLINE_GATEWAYS)
-                ->latest('id')
-                ->lockForUpdate()
-                ->first();
-
-            $attempt = (int) data_get($payment?->metadata, 'attempt', 0) + 1;
-            $metadata = array_merge($payment?->metadata ?? [], [
-                'method' => self::METHOD_ONLINE,
-                'attempt' => $attempt,
-                'gateway_order_id' => $locked->order_id . '-' . $attempt,
-            ]);
-
-            if (! $payment || in_array($payment->status, ['paid', 'refunded'], true)) {
-                throw ValidationException::withMessages(['payment' => 'This order cannot be paid again.']);
-            }
-
-            $payment->update([
-                'gateway_name' => self::GATEWAY_ONLINE,
-                'gateway_reference' => $metadata['gateway_order_id'],
-                'status' => 'pending',
-                'failure_reason' => null,
-                'metadata' => $metadata,
-            ]);
-
-            return $payment;
-        });
+        $order = $this->ensurePayable($order);
+        $payment = $this->startAttempt($order, self::METHOD_PAYU, fn (int $attempt) => $order->order_id . '-' . $attempt);
 
         $form = $payu->checkoutForm(
             (string) $payment->gateway_reference,
@@ -315,13 +279,152 @@ class StoreOrderService
     }
 
     /**
-     * Verify the latest PayU attempt directly with PayU and update order, payment and stock.
-     * Never trusts query strings or posted bodies for the result.
+     * Start (or continue) a Razorpay payment. One Razorpay order takes any number of tries but only one
+     * successful payment, so it is used again on a refresh or retry instead of opening a second one.
      */
-    public function syncPayuPayment(Payment $payment, PayuPaymentService $payu): Payment
+    public function startRazorpayPayment(Order $order, RazorpayPaymentService $razorpay): Payment
     {
-        $txnid = (string) $payment->gateway_reference;
-        if ($txnid === '' || $payment->gateway_name !== self::GATEWAY_ONLINE || in_array($payment->status, ['paid', 'refunded'], true)) {
+        $order = $this->ensurePayable($order);
+        $payment = $this->onlinePayment($order);
+
+        if ($payment?->gateway_name === self::METHOD_RAZORPAY && $payment->gateway_reference && in_array($payment->status, ['pending', 'failed'], true)) {
+            $payment->update(['status' => 'pending', 'failure_reason' => null]);
+
+            return $payment;
+        }
+
+        $razorpayOrderId = $razorpay->createOrder(
+            $order->order_id . '-' . strtolower(Str::random(6)),
+            (float) $order->total_amount,
+            $order->currency_code,
+            ['store_order' => $order->order_id],
+            $this->pricing->settings()->paymentWindowMinutes(),
+        );
+
+        return $this->startAttempt($order, self::METHOD_RAZORPAY, fn () => $razorpayOrderId);
+    }
+
+    private function ensurePayable(Order $order): Order
+    {
+        $order = $this->expireIfOverdue($order);
+
+        if ($order->payment_status === 'paid') {
+            throw ValidationException::withMessages(['payment' => 'This order has already been paid.']);
+        }
+        if ($order->status !== 'awaiting_payment') {
+            throw ValidationException::withMessages(['payment' => 'This order can no longer be paid online. Please place a new order.']);
+        }
+
+        return $order;
+    }
+
+    /** The order's online payment row. An order has one; it moves between gateways when the customer switches. */
+    public function onlinePayment(Order $order): ?Payment
+    {
+        return Payment::query()
+            ->where('payable_type', Order::class)
+            ->where('payable_id', $order->id)
+            ->whereIn('gateway_name', self::ONLINE_GATEWAYS)
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Point the order's payment at a new attempt. Earlier attempts stay listed in metadata.attempts, so
+     * money that arrives late on one of them is still recognised.
+     *
+     * @param  \Closure(int): string  $reference  gives the gateway's id for this attempt number
+     */
+    private function startAttempt(Order $order, string $gateway, \Closure $reference): Payment
+    {
+        return DB::transaction(function () use ($order, $gateway, $reference) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $payment = $this->onlinePayment($locked);
+            $payment = $payment ? Payment::query()->lockForUpdate()->find($payment->id) : null;
+
+            if (! $payment || $locked->status !== 'awaiting_payment' || in_array($payment->status, ['paid', 'refunded'], true)) {
+                throw ValidationException::withMessages(['payment' => 'This order cannot be paid again.']);
+            }
+
+            $attempt = (int) data_get($payment->metadata, 'attempt', 0) + 1;
+            $id = $reference($attempt);
+            $attempts = (array) data_get($payment->metadata, 'attempts', []);
+            if (! $attempts && $payment->gateway_reference) {
+                $attempts[] = ['gateway' => $payment->gateway_name, 'reference' => $payment->gateway_reference]; // started before attempts were listed
+            }
+
+            $payment->update([
+                'gateway_name' => $gateway,
+                'gateway_reference' => $id,
+                'status' => 'pending',
+                'failure_reason' => null,
+                'metadata' => array_merge($payment->metadata ?? [], [
+                    'method' => $gateway,
+                    'attempt' => $attempt,
+                    'gateway_order_id' => $id,
+                    'attempts' => [...$attempts, ['gateway' => $gateway, 'reference' => $id]],
+                ]),
+            ]);
+            $locked->update(['payment_method' => $gateway]);
+
+            return $payment;
+        });
+    }
+
+    /** True when this gateway id belongs to one of the payment's attempts, the current one included. */
+    public function hasAttempt(Payment $payment, string $gateway, string $reference): bool
+    {
+        return ($payment->gateway_name === $gateway && $payment->gateway_reference === $reference)
+            || collect(data_get($payment->metadata, 'attempts', []))
+                ->contains(fn ($a) => ($a['gateway'] ?? null) === $gateway && ($a['reference'] ?? null) === $reference);
+    }
+
+    /** The payment for a PayU transaction id (<order number>-<attempt>), also when a newer attempt has started. */
+    public function findPayuPayment(string $txnid): ?Payment
+    {
+        $payment = Payment::query()
+            ->where('gateway_name', self::METHOD_PAYU)
+            ->where('gateway_reference', $txnid)
+            ->where('payable_type', Order::class)
+            ->first();
+
+        return $payment ?? $this->paymentWithAttempt(Str::beforeLast($txnid, '-'), self::METHOD_PAYU, $txnid);
+    }
+
+    /** The payment for a Razorpay order id, also when the customer has switched to another gateway since. */
+    public function findRazorpayPayment(string $razorpayOrderId, RazorpayPaymentService $razorpay): ?Payment
+    {
+        $payment = Payment::query()
+            ->where('gateway_name', self::METHOD_RAZORPAY)
+            ->where('gateway_reference', $razorpayOrderId)
+            ->where('payable_type', Order::class)
+            ->first();
+        if ($payment) {
+            return $payment;
+        }
+
+        $orderNumber = $razorpay->orderNotes($razorpayOrderId)['store_order'] ?? null;
+
+        return is_string($orderNumber) ? $this->paymentWithAttempt($orderNumber, self::METHOD_RAZORPAY, $razorpayOrderId) : null;
+    }
+
+    private function paymentWithAttempt(string $orderNumber, string $gateway, string $reference): ?Payment
+    {
+        $order = Order::query()->where('order_id', $orderNumber)->first();
+        $payment = $order ? $this->onlinePayment($order) : null;
+
+        return $payment && $this->hasAttempt($payment, $gateway, $reference) ? $payment : null;
+    }
+
+    /**
+     * Verify a PayU attempt (the latest one unless $txnid is given) directly with PayU and update order,
+     * payment and stock. Never trusts query strings or posted bodies for the result.
+     */
+    public function syncPayuPayment(Payment $payment, PayuPaymentService $payu, ?string $txnid = null): Payment
+    {
+        $current = $payment->gateway_name === self::METHOD_PAYU ? (string) $payment->gateway_reference : '';
+        $txnid ??= $current;
+        if ($txnid === '' || ($txnid === $current && in_array($payment->status, ['paid', 'refunded'], true))) {
             return $payment;
         }
 
@@ -332,29 +435,102 @@ class StoreOrderService
                 throw new RuntimeException('PayU amount mismatch for ' . $txnid . '.');
             }
 
-            $this->markPaid($payment, $verified['mihpayid'], ['payment_group' => $verified['mode']]);
-        } elseif ($verified['status'] === 'failure') {
+            $this->markPaid($payment, $verified['mihpayid'], ['payment_group' => $verified['mode'], 'gateway' => self::METHOD_PAYU, 'reference' => $txnid]);
+        } elseif ($verified['status'] === 'failure' && $txnid === $current) {
             $this->markAttemptFailed($payment, $verified['message'] ?: 'Payment was not completed.');
         }
 
         return $payment->fresh();
     }
 
-    /** Idempotent: a second success callback for the same payment does nothing. */
+    /**
+     * Read a Razorpay order (the latest one unless $razorpayOrderId is given) from Razorpay and bring order,
+     * payment, stock and refunds in step with it. Safe to call any number of times.
+     */
+    public function syncRazorpayPayment(Payment $payment, RazorpayPaymentService $razorpay, ?string $razorpayOrderId = null): Payment
+    {
+        $current = $payment->gateway_name === self::METHOD_RAZORPAY ? (string) $payment->gateway_reference : '';
+        $razorpayOrderId ??= $current;
+        if ($razorpayOrderId === '') {
+            return $payment;
+        }
+
+        $verified = $razorpay->verifyOrder($razorpayOrderId);
+
+        if ($verified['status'] === 'success') {
+            if (! RazorpayPaymentService::isPaid($verified, (float) $payment->amount, $payment->currency_code)) {
+                throw new RuntimeException('Razorpay amount mismatch for ' . $razorpayOrderId . '.');
+            }
+
+            $this->markPaid($payment, $verified['payment_id'], ['payment_group' => $verified['mode'], 'gateway' => self::METHOD_RAZORPAY, 'reference' => $razorpayOrderId]);
+            if ($verified['refunded'] > 0) {
+                $this->recordRefund($payment, $verified['payment_id'], $verified['refunded'] / 100, $verified['refunded'] >= $verified['amount']);
+            }
+        } elseif ($verified['status'] === 'failure' && $razorpayOrderId === $current) {
+            $this->markAttemptFailed($payment, $verified['message'] ?: 'Payment was not completed.');
+        }
+
+        return $payment->fresh();
+    }
+
+    /**
+     * Before an unpaid order is closed or moved to another gateway: ask about the attempts already made, in
+     * case one was paid without the customer coming back to the site.
+     */
+    public function syncOpenAttempts(Order $order): Order
+    {
+        $payment = $this->onlinePayment($order);
+        $attempts = collect(data_get($payment?->metadata, 'attempts', []))->where('gateway', self::METHOD_RAZORPAY);
+
+        if (RazorpayPaymentService::configured()) {
+            foreach ($attempts as $attempt) {
+                $payment = $this->syncRazorpayPayment($payment, app(RazorpayPaymentService::class), $attempt['reference']);
+            }
+        }
+
+        return $order->fresh();
+    }
+
+    /** Checkout gave us a payment id with a valid Razorpay signature: remember it until Razorpay confirms the money. */
+    public function rememberSignedPayment(Payment $payment, string $razorpayPaymentId): void
+    {
+        DB::transaction(function () use ($payment, $razorpayPaymentId) {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $locked->update(['metadata' => array_merge($locked->metadata ?? [], ['signed_payment_id' => $razorpayPaymentId])]);
+        });
+    }
+
+    /** The customer has paid by Razorpay's word, but the money is not confirmed yet: they must not pay again. */
+    public function isConfirming(?Payment $payment): bool
+    {
+        return $payment?->status === 'pending'
+            && $payment->gateway_name === self::METHOD_RAZORPAY
+            && filled(data_get($payment->metadata, 'signed_payment_id'));
+    }
+
+    /**
+     * Idempotent: a second success callback for the same payment does nothing. A different successful
+     * payment for an order that is already paid is written down for the team to refund.
+     */
     public function markPaid(Payment $payment, string $gatewayPaymentId, array $details = []): void
     {
         $paidOrderId = null;
 
         DB::transaction(function () use ($payment, $gatewayPaymentId, $details, &$paidOrderId) {
-            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             $order = Order::query()->lockForUpdate()->findOrFail($payment->payable_id);
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-            if ($payment->status === 'paid') {
+            if (in_array($payment->status, ['paid', 'refunded'], true)) {
+                $this->recordSecondPayment($payment, $order, $gatewayPaymentId, $details);
+
                 return;
             }
 
             $from = $payment->status;
+            $gateway = $details['gateway'] ?? $payment->gateway_name;
             $payment->update([
+                'gateway_name' => $gateway,
+                'gateway_reference' => $details['reference'] ?? $payment->gateway_reference,
                 'status' => 'paid',
                 'paid_at' => now(),
                 'failure_reason' => null,
@@ -363,7 +539,7 @@ class StoreOrderService
                     'payment_group' => $details['payment_group'] ?? null,
                 ]),
             ]);
-            $this->paymentHistory($payment, $from, 'paid', null, 'gateway', 'Payment verified with PayU.');
+            $this->paymentHistory($payment, $from, 'paid', null, 'gateway', 'Payment verified with ' . self::gatewayName($gateway) . '.');
 
             $lines = $order->items()->get()->map(fn ($item) => ['product_id' => $item->product_id, 'quantity' => $item->quantity, 'name' => $item->product_name])->all();
             $shortfalls = $this->inventory->commit($order, $lines, null);
@@ -371,6 +547,7 @@ class StoreOrderService
             $fromStatus = $order->status;
             $wasCancelled = $fromStatus === 'cancelled';
             $order->update([
+                'payment_method' => $gateway,
                 'payment_status' => 'paid',
                 'status' => $wasCancelled ? 'cancelled' : 'pending',
                 'fulfillment_status' => $wasCancelled ? 'cancelled' : 'pending',
@@ -392,12 +569,82 @@ class StoreOrderService
         }
     }
 
+    /** Called inside markPaid's transaction, with both rows locked. */
+    private function recordSecondPayment(Payment $payment, Order $order, string $gatewayPaymentId, array $details): void
+    {
+        $metadata = $payment->metadata ?? [];
+        $known = (string) ($metadata['gateway_payment_id'] ?? '');
+        if ($gatewayPaymentId === '' || $known === '' || $known === $gatewayPaymentId || isset($metadata['second_payments'][$gatewayPaymentId])) {
+            return;
+        }
+
+        $gateway = self::gatewayName($details['gateway'] ?? $payment->gateway_name);
+        $metadata['second_payments'][$gatewayPaymentId] = ['gateway' => $details['gateway'] ?? $payment->gateway_name, 'refunded' => false];
+        $payment->update(['metadata' => $metadata]);
+
+        $note = 'The customer paid twice. Refund ₹' . number_format((float) $payment->amount, 2) . ' from the ' . $gateway . ' dashboard, payment ' . $gatewayPaymentId . '.';
+        $order->update(['admin_notes' => trim(($order->admin_notes ?? '') . "\n" . $note)]);
+        $this->orderHistory($order, $order->status, $order->status, null, 'gateway', $note);
+        Log::warning('Store order paid twice', ['order' => $order->order_id, 'gateway' => $gateway]);
+    }
+
+    /** A refund made in the Razorpay dashboard. $amount is the total refunded so far for this payment. */
+    private function recordRefund(Payment $payment, string $gatewayPaymentId, float $amount, bool $full): void
+    {
+        DB::transaction(function () use ($payment, $gatewayPaymentId, $amount, $full) {
+            $order = Order::query()->lockForUpdate()->findOrFail($payment->payable_id);
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $metadata = $payment->metadata ?? [];
+
+            // The extra payment of an order paid twice: the order itself stays paid.
+            if (isset($metadata['second_payments'][$gatewayPaymentId])) {
+                if ($full && ! $metadata['second_payments'][$gatewayPaymentId]['refunded']) {
+                    $metadata['second_payments'][$gatewayPaymentId]['refunded'] = true;
+                    $payment->update(['metadata' => $metadata]);
+                    $note = 'The second payment ' . $gatewayPaymentId . ' has been refunded.';
+                    $order->update(['admin_notes' => trim(($order->admin_notes ?? '') . "\n" . $note)]);
+                    $this->orderHistory($order, $order->status, $order->status, null, 'gateway', $note);
+                }
+
+                return;
+            }
+
+            if (($metadata['gateway_payment_id'] ?? null) !== $gatewayPaymentId || (float) ($metadata['refunded_amount'] ?? 0) >= $amount) {
+                return;
+            }
+
+            $from = $payment->status;
+            $payment->update([
+                'status' => $full ? 'refunded' : $from,
+                'refunded_at' => $full ? now() : $payment->refunded_at,
+                'metadata' => array_merge($metadata, ['refunded_amount' => $amount]),
+            ]);
+            if ($full) {
+                $order->update(['payment_status' => 'refunded']);
+            }
+
+            $note = 'Refund of ₹' . number_format($amount, 2) . ($full ? '' : ' in total (part of the payment)') . ' made in Razorpay.';
+            $this->paymentHistory($payment, $from, $payment->status, null, 'gateway', $note);
+            $this->orderHistory($order, $order->status, $order->status, null, 'gateway', $note);
+        });
+    }
+
+    public static function gatewayName(?string $gateway): string
+    {
+        return match ($gateway) {
+            'razorpay' => 'Razorpay',
+            'cashfree' => 'Cashfree',
+            default => 'PayU',
+        };
+    }
+
     /** A failed attempt keeps the order open (and stock held) until payment_due_at, so the customer can retry. */
     public function markAttemptFailed(Payment $payment, string $reason): void
     {
         DB::transaction(function () use ($payment, $reason) {
+            Order::query()->lockForUpdate()->findOrFail($payment->payable_id);
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-            if (in_array($payment->status, ['paid', 'failed'], true)) {
+            if ($payment->status !== 'pending') {
                 return;
             }
 
@@ -411,6 +658,20 @@ class StoreOrderService
     public function expireIfOverdue(Order $order): Order
     {
         if ($order->status !== 'awaiting_payment' || ! $order->payment_due_at || $order->payment_due_at->isFuture()) {
+            return $order;
+        }
+
+        try {
+            $order = $this->syncOpenAttempts($order);
+        } catch (\Throwable $exception) {
+            // Razorpay did not answer: keep the hold and ask again soon, but not for ever. Money that is
+            // confirmed after the order is closed is still recorded, with a note for the team.
+            report($exception);
+            if ($order->payment_due_at->gt(now()->subHours(2))) {
+                return $order;
+            }
+        }
+        if ($order->status !== 'awaiting_payment') {
             return $order;
         }
 

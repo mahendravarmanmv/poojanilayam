@@ -439,7 +439,7 @@ class CustomerAccount
     {
         return match (strtolower((string) $method)) {
             'cod' => 'Cash on Delivery',
-            'payu', 'cashfree', 'online' => 'Paid online',
+            'payu', 'razorpay', 'cashfree', 'online' => 'Paid online',
             '' => 'Not selected',
             default => ucfirst((string) $method),
         };

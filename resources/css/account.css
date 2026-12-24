@@ -234,12 +234,6 @@
     --bs-pagination-active-border-color: var(--pg-maroon-800);
 }
 
-/* ---------- Toasts ---------- */
-.ac-toasts { z-index: 1090; }
-.ac-toast { border: 1px solid var(--pg-gold-400); background: #fff; box-shadow: 0 20px 40px -22px rgba(46, 7, 4, .6); }
-.ac-toast-icon { width: 34px; height: 34px; color: var(--pg-maroon-900); background: linear-gradient(135deg, var(--pg-gold-200), var(--pg-gold-400)); }
-.ac-toast-error .ac-toast-icon { color: #fff; background: #b02a1f; }
-
 /* ---------- Password strength ---------- */
 .ac-meter { height: 6px; background: var(--ac-cream); }
 .ac-meter-bar { width: 0; transition: width .3s ease, background-color .3s ease; }

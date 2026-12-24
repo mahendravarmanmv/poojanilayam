@@ -5,7 +5,7 @@
 
     $legal = [
         'route' => 'privacy',
-        'updated' => '2026-12-22', // Google Analytics added
+        'updated' => '2026-12-24', // Razorpay added
         'title' => 'Privacy Policy',
         'seo_title' => 'Privacy Policy | Pooja Go – How We Protect Your Data',
         'description' => 'How Pooja Go collects, uses, shares and protects your personal data, and your rights under India\'s Digital Personal Data Protection Act, 2023.',
@@ -16,7 +16,7 @@
         'highlights' => [
             ['bi-bag-x', 'We never sell your data', 'Your details are used only to provide and improve our services, never sold or rented.'],
             ['bi-people', 'Shared only to serve you', 'Priests, couriers and our payment partner get only what they need for your booking or order.'],
-            ['bi-credit-card-2-front', 'No card details stored', 'Payments are handled by PayU. We never see your full card number, CVV or UPI PIN.'],
+            ['bi-credit-card-2-front', 'No card details stored', 'Payments are handled by PayU and Razorpay. We never see your full card number, CVV or UPI PIN.'],
             ['bi-person-gear', 'You stay in control', 'Ask to see, correct or delete your data, or withdraw consent, at any time.'],
         ],
         'sections' => [
@@ -106,7 +106,7 @@
             <tbody>
                 <tr><td>Priests, astrologers and temples</td><td>Name, phone, service address, date and time, sankalpa or birth details</td><td>To perform your booked service</td></tr>
                 <tr><td>Courier and delivery partners</td><td>Name, phone and delivery address</td><td>To deliver orders and prasadam</td></tr>
-                <tr><td>PayU</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
+                <tr><td>PayU and Razorpay</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
                 <tr><td>Email, SMS and messaging providers</td><td>Name, email or phone number and message</td><td>To send OTPs, confirmations and updates</td></tr>
                 <tr><td>Google (Google Analytics)</td><td>Pages visited, approximate location (city), device and browser type, and how you reached us; never your name, contact details or booking details</td><td>To count visitors and improve the website</td></tr>
                 <tr><td>Hosting and IT service providers</td><td>Data stored on our systems</td><td>To run and secure the Platform</td></tr>
@@ -117,7 +117,7 @@
 </x-legal.section>
 
 <x-legal.section id="payments" :sections="$s">
-    <p>Online payments are processed by <strong>PayU</strong>, a payment aggregator regulated by the Reserve Bank of India and compliant with PCI-DSS. Card numbers, CVV, UPI PIN and net-banking passwords are entered on PayU's secure pages and are <strong>never stored by us</strong>. We keep only the transaction reference, amount and status. PayU's own privacy policy applies to the data it processes.</p>
+    <p>Online payments are processed by <strong>PayU</strong> or, for store orders, by <strong>Razorpay</strong> if you choose it. Both are payment aggregators regulated by the Reserve Bank of India and compliant with PCI-DSS. Card numbers, CVV, UPI PIN and net-banking passwords are entered on their secure pages and are <strong>never stored by us</strong>. We keep only the transaction reference, amount and status. Their own privacy policies apply to the data they process.</p>
 </x-legal.section>
 
 <x-legal.section id="cookies" :sections="$s">

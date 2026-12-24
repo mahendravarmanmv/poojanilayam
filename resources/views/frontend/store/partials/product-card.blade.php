@@ -57,13 +57,18 @@
 
         <div class="st-product-actions position-relative z-2 mt-auto">
             @if ($product['in_stock'])
-                <button type="button"
-                        class="btn st-btn st-btn-primary w-100"
-                        data-add-to-cart
-                        data-product-id="{{ $product['id'] }}">
-                    <i class="bi bi-bag-plus me-1" aria-hidden="true"></i> Add to cart
-                    <span class="visually-hidden">: {{ $product['name'] }}</span>
-                </button>
+                <div class="row row-cols-1 row-cols-xl-2 g-2">
+                    <div class="col">
+                        <button type="button" class="btn st-btn st-btn-outline w-100 px-1 text-nowrap" data-add-to-cart data-product-id="{{ $product['id'] }}">
+                            Add to cart<span class="visually-hidden">: {{ $product['name'] }}</span>
+                        </button>
+                    </div>
+                    <div class="col">
+                        <button type="button" class="btn st-btn btn-pn w-100 px-1 text-nowrap" data-buy-now="{{ route('store.buy-now', $product['slug']) }}">
+                            Buy Now<span class="visually-hidden">: {{ $product['name'] }}</span>
+                        </button>
+                    </div>
+                </div>
             @else
                 <a href="{{ $product['url'] }}" class="btn st-btn st-btn-outline w-100">View details</a>
             @endif

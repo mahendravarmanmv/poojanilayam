@@ -22,12 +22,13 @@ return Application::configure(basePath: dirname(__DIR__))
         'customer.profile.complete' => \App\Http\Middleware\EnsureCustomerProfileComplete::class,
     ]);
 
-    // PayU posts the payment result (browser return) and its webhook from payu.in, so these two
-    // cannot carry our CSRF token. Both check PayU's hash and then re-verify with PayU's API.
+    // PayU posts the payment result (browser return) and its webhook from payu.in, and Razorpay posts its
+    // webhook, so these cannot carry our CSRF token. Each checks the signature, then asks the gateway's API.
     $middleware->validateCsrfTokens(
         except: [
             'payments/payu/return',
             'payments/payu/webhook',
+            'payments/razorpay/webhook',
         ]
     );
 	})
