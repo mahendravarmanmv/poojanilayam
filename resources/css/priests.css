@@ -125,43 +125,8 @@
     background: linear-gradient(180deg, rgba(31, 4, 2, .35) 0%, transparent 30%, transparent 62%, rgba(31, 4, 2, .55) 100%);
 }
 
-.pr-placeholder { /* .ratio already positions it absolutely over the whole box */
-    background:
-        radial-gradient(circle at 50% 42%, rgba(233, 196, 106, .22), transparent 55%),
-        linear-gradient(160deg, var(--pg-maroon-700), var(--pg-maroon-900));
-}
-.pr-placeholder::before, .pr-placeholder::after { /* mandala rings */
-    content: "";
-    position: absolute;
-    left: 50%; top: 47%;
-    border-radius: 50%;
-    border: 1px dashed rgba(233, 196, 106, .28);
-    transform: translate(-50%, -50%);
-    transition: transform 1.2s ease;
-}
-.pr-placeholder::before { width: 130px; height: 130px; }
-.pr-placeholder::after { width: 190px; height: 190px; border-style: solid; border-color: rgba(233, 196, 106, .1); }
-.pr-card:hover .pr-placeholder::before { transform: translate(-50%, -50%) rotate(90deg); }
-.pr-monogram {
-    width: 78px; height: 78px;
-    font-size: 1.7rem;
-    letter-spacing: .04em;
-    color: var(--pg-gold-200);
-    background:
-        radial-gradient(circle at 30% 25%, rgba(233, 196, 106, .3), transparent 55%),
-        linear-gradient(135deg, var(--pg-maroon-800), var(--pg-maroon-900));
-    box-shadow: 0 0 0 4px rgba(233, 196, 106, .2), 0 0 0 5px var(--pg-gold-400), 0 18px 34px -12px rgba(0, 0, 0, .7);
-    transition: transform .45s cubic-bezier(.2, .7, .2, 1), box-shadow .35s ease;
-}
-.pr-card:hover .pr-monogram {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 4px rgba(233, 196, 106, .3), 0 0 0 6px var(--pg-gold-400), 0 0 36px rgba(233, 196, 106, .45);
-}
-/* Priest profile and booking pages: monogram when there is no photo */
-.pr-monogram-xl { width: 128px; height: 128px; font-size: 2.8rem; }
-.pr-monogram-92 { width: 92px; height: 92px; font-size: 2rem; }
-
-.pr-placeholder-om { right: .8rem; bottom: .4rem; font-size: 1.8rem; color: rgba(233, 196, 106, .14); }
+.pr-card:hover .pp-empty-lotus { rotate: 22.5deg; }
+.pr-card:hover .pp-empty-front { rotate: -22.5deg; }
 
 .pr-chip { gap: .35rem; padding: .25rem .6rem; font-size: .68rem; letter-spacing: .02em; }
 .pr-chip-gold {
@@ -306,11 +271,9 @@
     .pr-tools { gap: .3rem !important; }
     .pr-actions { gap: .4rem !important; padding-top: .6rem; }
     .pr-actions .btn { min-height: 34px; font-size: .8rem; }
-    .pr-card .pr-monogram { width: 52px; height: 52px; font-size: 1.15rem; box-shadow: 0 0 0 3px rgba(233, 196, 106, .2), 0 0 0 4px var(--pg-gold-400); }
-    .pr-placeholder::after { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .pr-status.is-on .pr-dot, .pr-wish.is-active i, .pr-wish.is-error { animation: none; }
-    .pr-card, .pr-media img, .pr-step, .pr-monogram, .pr-placeholder::before { transition: none; }
+    .pr-card, .pr-media img, .pr-step, .pp-empty-lotus { transition: none; }
 }

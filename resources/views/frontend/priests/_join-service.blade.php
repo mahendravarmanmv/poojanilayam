@@ -4,6 +4,7 @@
     $error = fn (string $key) => $rowErrors?->first("services.{$index}.{$key}") ?: null;
 @endphp
 <div class="pj-service rounded-4 p-3" data-pj-service>
+    @if ($value('id'))<input type="hidden" name="services[{{ $index }}][id]" value="{{ $value('id') }}">@endif
     <div class="row g-3">
         <div class="col-12 col-md-5">
             <label for="joinService{{ $index }}Name" class="form-label">Pooja name <span class="text-danger" aria-hidden="true">*</span></label>
@@ -12,7 +13,7 @@
         </div>
         <div class="col-6 col-md-3">
             <label for="joinService{{ $index }}Price" class="form-label">Price (₹) <span class="text-danger" aria-hidden="true">*</span></label>
-            <input type="number" id="joinService{{ $index }}Price" name="services[{{ $index }}][price]" value="{{ $value('price') }}" min="1" max="999999" step="1" inputmode="numeric" @class(['form-control ct-input', 'is-invalid' => $error('price')]) placeholder="e.g. 3100" required>
+            <input type="number" id="joinService{{ $index }}Price" name="services[{{ $index }}][price]" value="{{ $value('price') }}" min="1" max="999999" step="{{ str_contains($value('price'), '.') ? '0.01' : '1' }}" inputmode="numeric" @class(['form-control ct-input', 'is-invalid' => $error('price')]) placeholder="e.g. 3100" required>
             <div class="invalid-feedback">{{ $error('price') ?: 'Please enter your price in whole rupees.' }}</div>
         </div>
         <div class="col-6 col-md-4">

@@ -6,6 +6,7 @@
 
     $images = array_values(array_filter(array_map($imageUrl, $pooja['images'] ?? [])));
     $mainImage = $images[0] ?? null;
+    $nameLength = mb_strlen($pooja['name']); // long names get a smaller size, so they stay on one line
     $tiers = $pooja['tiers'] ?? [];
     $tier = $pooja['default_tier'] ?? null;
     $hasReviews = $pooja['reviews'] > 0;
@@ -211,7 +212,7 @@
                         @endif
                     </div>
 
-                    <h1 class="ts-title font-serif fw-bold mb-3">{{ $pooja['name'] }}</h1>
+                    <h1 @class(['ts-title font-serif fw-bold mb-3', 'ts-title-md' => $nameLength > 16 && $nameLength < 23, 'ts-title-lg' => $nameLength > 22])>{{ $pooja['name'] }}</h1>
                     <p class="ts-prayer mb-3">{{ $devotion['prayer'] }}</p>
                     @if ($pooja['short_description'])
                         <p class="ts-soft small mb-3">{{ $pooja['short_description'] }}</p>

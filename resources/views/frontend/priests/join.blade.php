@@ -174,7 +174,7 @@
                                             <div class="flex-grow-1 pd-minw-0">
                                                 <input type="file" id="joinPhoto" name="photo" accept="image/jpeg,image/png,image/webp" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('photo')]) aria-describedby="joinPhotoHelp">
                                                 <div class="invalid-feedback" data-pj-photo-error>{{ $pjErrors->first('photo') ?: 'Please choose a JPG, PNG or WebP photo.' }}</div>
-                                                <div id="joinPhotoHelp" class="form-text">A clear face photo. Devotees see it on your profile.</div>
+                                                <div id="joinPhotoHelp" class="form-text">A clear face photo. Devotees see it on your profile. No photo now? No problem, you can send it to us later.</div>
                                             </div>
                                         </div>
                                     </div>

@@ -246,7 +246,11 @@ body.pd-bar-on { padding-bottom: 68px; }
 .ts-link:hover { color: #fff; }
 .ts-open { color: #a9e3b8; }
 .ts-prayer { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.75; }
-.ts-title { color: transparent; background: linear-gradient(180deg, #fff6d8, #eebf58); background-clip: text; font-size: clamp(2.2rem, 3.6vw, 3rem); line-height: 1.15; overflow-wrap: break-word; }
+.ts-title { color: transparent; background: linear-gradient(180deg, #fff6d8, #eebf58); background-clip: text; font-size: clamp(1.25rem, calc(100cqi / var(--ts-fit, 11.2)), 2.8rem); line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
+/* The name sits on one line: its size follows the column width and the length of the name (width in em) */
+.ts-name { container-type: inline-size; }
+.ts-title-md { --ts-fit: 14.5; }
+.ts-title-lg { --ts-fit: 17.2; }
 
 /* Phones: shrine, name, offering. Tablets landscape: shrine left. Desktop: name, shrine, offering. */
 .ts-grid { display: grid; gap: 1.5rem; }
@@ -300,13 +304,14 @@ li:nth-child(3) > .ts-diya .ts-flame { animation-duration: 2.9s; }
 
 @media (min-width: 992px) {
     .ts-grid { grid-template: "shrine name" auto "shrine offer" 1fr / 1.15fr 1fr; column-gap: 2.5rem; }
+    .ts-shrine { max-width: clamp(400px, calc((100vh - 245px) * .9), 500px); } /* the whole doorway fits a laptop screen */
     .ts-darshan { grid-area: shrine; position: sticky; top: calc(var(--pg-header-h, 82px) + 1rem); align-self: start; }
     .ts-name { grid-area: name; }
     .ts-offer { grid-area: offer; align-self: start; }
 }
 @media (min-width: 1200px) {
-    .ts-grid { grid-template: "name shrine offer" / minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1.12fr); column-gap: 1.75rem; align-items: start; }
-    .ts-title { font-size: clamp(2rem, 2.9vw, 2.6rem); }
+    .ts-grid { grid-template: "name shrine offer" / minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr); column-gap: 1.75rem; align-items: start; }
+    .ts-darshan { transform: translateX(-10px); } /* the text on the left ends unevenly, so the arch looks centred a touch to the left */
     .ts-name { margin-top: 3rem; }
     .ts-offer { align-self: center; margin-top: 2.5rem; }
 }

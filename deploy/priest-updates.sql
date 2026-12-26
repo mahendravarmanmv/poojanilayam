@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS `priest_updates` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pujari_profile_id` bigint unsigned NOT NULL,
+  `token_hash` char(64) DEFAULT NULL,
+  `expires_at` timestamp NULL DEFAULT NULL,
+  `attempts` tinyint unsigned NOT NULL DEFAULT 0,
+  `opened_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `details` longtext DEFAULT NULL,
+  `submitted_at` timestamp NULL DEFAULT NULL,
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  `reviewed_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `priest_updates_pujari_profile_id_unique` (`pujari_profile_id`),
+  UNIQUE KEY `priest_updates_token_hash_unique` (`token_hash`),
+  KEY `priest_updates_submitted_at_index` (`submitted_at`),
+  CONSTRAINT `priest_updates_pujari_profile_id_foreign` FOREIGN KEY (`pujari_profile_id`) REFERENCES `pujari_profiles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

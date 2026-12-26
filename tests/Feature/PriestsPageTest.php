@@ -381,3 +381,30 @@ it('takes a priest review, marks a real booking as verified and shows a missing 
     expect($review->status)->toBe('pending')->and($review->is_verified)->toBeTrue()->and($review->review_text)->toBe('Very helpful');
     $this->get(route('priest.show', ['slug' => $priest->slug]))->assertDontSee('Very helpful');
 });
+
+it('shows the lotus design with initials for a priest without a photo', function () {
+    $tag = 'Zq' . Str::lower(Str::random(6));
+    $priest = testPriest($tag, ['display_name' => "Sri {$tag} Kumar"]);
+
+    $html = $this->get(route('priest.index', ['search' => $tag]))->assertOk()->getContent();
+    expect($html)->toContain('pp-empty-lotus')
+        ->toContain('<span class="pp-empty-name font-serif">ZK</span>')
+        ->and(substr_count($html, 'id="ppLotus"'))->toBe(1);
+
+    $this->get(route('priest.book', $priest->slug))->assertOk()->assertSee('bk-thumb-empty font-serif">ZK</span>', false);
+
+    // With a photo, the photo is shown instead.
+    DB::table('user_profiles')->updateOrInsert(['user_id' => $priest->user_id], ['first_name' => $tag, 'profile_photo' => 'images/home/priests/priest-1.webp']);
+    $this->get(route('priest.index', ['search' => $tag]))->assertOk()
+        ->assertSee('images/home/priests/priest-1.webp', false)
+        ->assertDontSee('pp-empty-lotus', false);
+});
+
+it('shows the design in the saved priests list too', function () {
+    $user = accountUser();
+    $priest = testPriest('Zq' . Str::lower(Str::random(6)));
+    PriestWishlistItem::query()->create(['user_id' => $user->id, 'pujari_profile_id' => $priest->id]);
+
+    $this->actingAs($user)->get(route('dashboard.wishlist'))->assertOk()
+        ->assertSee('pp-empty-lotus', false)->assertSee('id="ppLotus"', false);
+});

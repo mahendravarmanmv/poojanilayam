@@ -53,6 +53,8 @@
                         <header class="pp-done-ticket-head p-3 p-sm-4 d-flex flex-wrap align-items-center gap-3">
                             @if ($photo)
                                 <img src="{{ $photo }}" class="bk-summary-img rounded-circle object-fit-cover flex-shrink-0 pp-rel-img" alt="" width="56" height="56">
+                            @else
+                                <span class="bk-summary-img pp-site-initials rounded-circle d-none d-sm-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" aria-hidden="true">{{ \App\Services\Priests\PriestProfilePage::initials($priest->display_name) }}</span>
                             @endif
                             <div class="flex-grow-1 pd-minw-0 lh-sm">
                                 <span class="bk-label text-uppercase fw-semibold d-block mb-1">Booking reference</span>

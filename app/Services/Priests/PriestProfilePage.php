@@ -84,8 +84,8 @@ class PriestProfilePage
         ], $groups);
     }
 
-    /** Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), same rule as the listing. */
-    private static function initials(string $name): string
+    /** Initials for priests without a photo ("Sri Narasimha Shastry" -> "NS"), used on every page. */
+    public static function initials(string $name): string
     {
         $words = array_values(array_filter(
             preg_split('/\s+/', trim($name)),

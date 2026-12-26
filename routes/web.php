@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\DigitalPoojaController;
 use App\Http\Controllers\Web\PriestController;
 use App\Http\Controllers\Web\PriestRegistrationController;
+use App\Http\Controllers\Web\PriestUpdateController;
 use App\Http\Controllers\Web\PriestWishlistController;
 use App\Http\Controllers\Web\PoojaWishlistController;
 use App\Http\Controllers\Web\TempleController;
@@ -207,6 +208,13 @@ Route::get('/join-as-priest', [PriestRegistrationController::class, 'create'])->
 Route::post('/join-as-priest', [PriestRegistrationController::class, 'store'])
     ->middleware('throttle:6,1,priest-join')
     ->name('priest.join.store');
+
+// Private link from the team: a registered priest adds or corrects their details.
+Route::prefix('priest-update/{token}')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+    Route::get('/', [PriestUpdateController::class, 'show'])->middleware('throttle:60,1,priest-update')->name('priest.update');
+    Route::post('/confirm', [PriestUpdateController::class, 'confirm'])->middleware('throttle:10,1,priest-update-confirm')->name('priest.update.confirm');
+    Route::post('/', [PriestUpdateController::class, 'store'])->middleware('throttle:10,1,priest-update-store')->name('priest.update.store');
+});
 
 Route::prefix('priests')
     ->name('priest.')

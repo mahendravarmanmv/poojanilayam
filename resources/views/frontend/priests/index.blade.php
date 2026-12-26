@@ -11,20 +11,10 @@
     $edge = 'container';
     $total = $priests instanceof \Illuminate\Pagination\LengthAwarePaginator ? $priests->total() : count($priests);
     $hasFilters = filled(request('search')) || ($locationFilter && filled(request('location'))) || filled(request('specialization')) || filled(request('language'));
-
-    // "Sri Narasimha Shastry" -> "NS": initials for priests without a photo.
-    $initials = function (string $name): string {
-        $words = array_values(array_filter(
-            preg_split('/\s+/', trim($name)),
-            fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)
-        ));
-        $letters = array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, 0, 2));
-
-        return implode('', $letters) ?: mb_strtoupper(mb_substr($name, 0, 1));
-    };
 @endphp
 
 @section('content')
+@include('frontend.priests._mandala')
 
 {{-- ============================================================
      PAGE HEADER + FILTERS
@@ -146,10 +136,7 @@
                                          alt="{{ $priest['name'] }}"
                                          loading="lazy">
                                 @else
-                                    <div class="pr-placeholder d-flex flex-column align-items-center justify-content-center" role="img" aria-label="{{ $priest['name'] }}">
-                                        <span class="pr-monogram position-relative z-1 font-serif rounded-circle d-flex align-items-center justify-content-center">{{ $initials($priest['name']) }}</span>
-                                        <span class="pr-placeholder-om position-absolute lh-1 d-none d-sm-block" aria-hidden="true">ॐ</span>
-                                    </div>
+                                    @include('frontend.priests._no-photo', ['name' => $priest['name'], 'lotus' => true])
                                 @endif
                             </div>
 

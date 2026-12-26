@@ -368,9 +368,7 @@
                                                 loading="lazy"
                                             >
                                         @else
-                                            <div class="d-flex align-items-center justify-content-center pg-priest-placeholder" aria-label="Priest photo unavailable">
-                                                <i class="bi bi-person fs-1"></i>
-                                            </div>
+                                            @include('frontend.priests._no-photo', ['name' => $priest['name']])
                                         @endif
                                     </div>
                                 </div>

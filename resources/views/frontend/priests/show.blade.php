@@ -387,7 +387,7 @@
                                     @if ($otherPhoto)
                                         <img src="{{ $otherPhoto }}" class="w-100 h-100 object-fit-cover pp-rel-img" alt="" loading="lazy" width="400" height="300">
                                     @else
-                                        <span class="pd-placeholder d-flex align-items-center justify-content-center"><i class="bi bi-person"></i></span>
+                                        @include('frontend.priests._no-photo', ['name' => $other['name'], 'lotus' => true])
                                     @endif
                                 </div>
                                 @auth
@@ -427,6 +427,8 @@
     <div class="container d-flex align-items-center gap-2 gap-sm-3 py-2">
         @if ($photo)
             <img src="{{ $photo }}" class="pd-bar-thumb rounded-circle object-fit-cover flex-shrink-0 d-none d-sm-block" alt="" width="48" height="48" loading="lazy">
+        @else
+            <span class="pd-bar-thumb pp-site-initials rounded-circle d-none d-sm-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" aria-hidden="true">{{ $initials }}</span>
         @endif
         <div class="flex-grow-1 pd-minw-0 lh-sm">
             <div class="pd-bar-name fw-semibold text-truncate">{{ $priest['name'] }}</div>

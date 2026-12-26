@@ -107,6 +107,16 @@
 .pp-site-seal { width: 82%; aspect-ratio: 1; color: var(--pg-gold-400); opacity: .55; }
 .pp-site-om { color: var(--pg-gold-400); font-size: 5.5rem; }
 .pp-site-mono { color: var(--pg-gold-200); font-size: 1.6rem; letter-spacing: .3em; text-indent: .3em; }
+/* No photo: gold initials, sized by the box they fill, so one design serves every card and circle */
+.pp-empty { container-type: size; }
+.pp-empty-om { color: var(--pg-gold-400); font-size: 34cqmin; }
+.pp-empty-name { margin-top: 5cqmin; color: var(--pg-gold-200); font-size: 25cqmin; letter-spacing: .08em; text-indent: .08em; }
+.pp-empty-halo { width: 118cqmin; height: 118cqmin; color: var(--pg-gold-400); opacity: .22; }
+.pp-empty-lotus { width: 92cqmin; height: 92cqmin; color: var(--pg-maroon-800); transition: rotate 1.2s ease; }
+.pp-empty-front { width: 80cqmin; height: 80cqmin; color: transparent; }
+.pp-empty-medal { width: 56cqmin; height: 56cqmin; box-shadow: 0 0 0 1.5cqmin var(--pg-gold-400), 0 0 0 3cqmin var(--pg-maroon-900), 0 0 12cqmin 2cqmin rgba(233, 196, 106, .4); }
+.pp-empty-medal .pp-empty-om { font-size: 20cqmin; }
+.pp-empty-medal .pp-empty-name { margin-top: 3cqmin; font-size: 16cqmin; }
 /* Small Om symbols rising softly behind the hero, always upright, like incense */
 .pp-oms span { left: 3%; color: var(--pg-gold-400); font-size: 2rem; opacity: 0; animation: pp-rise 16s linear infinite; }
 .pp-oms span:nth-child(2) { left: 52%; font-size: 3.2rem; animation-delay: -4s; }

@@ -15,6 +15,7 @@
 @endphp
 
 @section('account_content')
+    @includeWhen($groups['priests']->isNotEmpty(), 'frontend.priests._mandala')
     @if ($counts['all'] === 0)
         <section class="ac-card rounded-4">
             <x-account.empty icon="bi-heart" title="Your wishlist is waiting" text="Tap the heart on any pooja, priest or store item to keep it here for later.">
@@ -57,6 +58,8 @@
                                 <a href="{{ $item['url'] }}" class="ac-wish-media d-block position-relative" aria-label="{{ $item['name'] }}">
                                     @if ($item['image'])
                                         <img src="{{ filter_var($item['image'], FILTER_VALIDATE_URL) ? $item['image'] : asset($item['image']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="320" height="240">
+                                    @elseif ($group === 'priests')
+                                        <span class="d-block position-absolute top-0 start-0 w-100 h-100">@include('frontend.priests._no-photo', ['name' => $item['name'], 'lotus' => true])</span>
                                     @else
                                         <span class="w-100 h-100 d-flex align-items-center justify-content-center ac-gold fs-1" aria-hidden="true"><i class="bi {{ $icon }}"></i></span>
                                     @endif

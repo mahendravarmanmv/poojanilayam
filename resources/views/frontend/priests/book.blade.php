@@ -5,8 +5,7 @@
     $photo = $priest['image'] ? (filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image'])) : null;
     $profileUrl = route('priest.show', ['slug' => $priest['slug']]);
     $firstName = trim(preg_replace('/^(sri|shri|sree|pandit|pt\.?|acharya)\s+/i', '', $priest['name'])) ?: $priest['name'];
-    $words = array_values(array_filter(preg_split('/\s+/', trim($priest['name'])), fn ($w) => $w !== '' && ! in_array(mb_strtolower(rtrim($w, '.')), ['sri', 'shri', 'sree', 'pandit', 'pt', 'acharya'], true)));
-    $initials = implode('', array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, 0, 2))) ?: mb_strtoupper(mb_substr($priest['name'], 0, 1));
+    $initials = \App\Services\Priests\PriestProfilePage::initials($priest['name']);
 
     $value = fn (string $field) => old($field, $prefill[$field] ?? '');
     $requestedDate = (string) request('date', '');
@@ -277,6 +276,8 @@
                             <div class="bk-summary-head p-3 p-sm-4 d-flex align-items-center gap-3">
                                 @if ($photo)
                                     <img src="{{ $photo }}" class="bk-summary-img rounded-circle object-fit-cover flex-shrink-0 pp-rel-img" alt="" width="56" height="56">
+                                @else
+                                    <span class="bk-summary-img pp-site-initials rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" aria-hidden="true">{{ $initials }}</span>
                                 @endif
                                 <div class="pd-minw-0 lh-sm">
                                     <span class="bk-summary-sub small d-block">Booking summary</span>

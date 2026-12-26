@@ -238,6 +238,26 @@ class TransactionalEmails
         });
     }
 
+    /**
+     * A priest edited their details through the private link: an alert so the team can check them.
+     *
+     * @param  array<int, string>  $details  keys of PriestUpdate::DETAILS
+     */
+    public static function priestEditedDetails(PujariProfile $priest, array $details): void
+    {
+        self::run('priestEditedDetails', fn () => SafeMail::toAdmin(new AdminAlertMail(
+            subjectText: 'Priest changed details: ' . $priest->display_name,
+            heading: 'A priest changed their details',
+            intro: $priest->display_name . ' sent new details and is waiting for you to accept them.',
+            rows: [
+                'Name' => $priest->display_name,
+                'Priest number' => $priest->pujari_number,
+                'Changed' => implode(', ', array_intersect_key(\App\Models\PriestUpdate::DETAILS, array_flip($details))),
+            ],
+            note: 'Nothing changes on the website until you accept it. See the old and new details in the admin panel, Priests, Manage Priests.',
+        ), ['priest' => $priest->pujari_number]));
+    }
+
     private static function run(string $email, \Closure $build): void
     {
         try {
