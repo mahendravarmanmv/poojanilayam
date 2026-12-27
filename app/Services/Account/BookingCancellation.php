@@ -341,13 +341,21 @@ class BookingCancellation
         };
         TransactionalEmails::bookingCancelled($user, $record, $label, $service);
 
+        // The priest who was going to perform it. An unpaid or "under review" booking was never given to them.
+        $priest = match ($type) {
+            'pooja' => $booking->assignedPriest(),
+            'priest' => $record->previous_status === 'confirmed' ? $booking->pujariProfile : null,
+            default => null,
+        };
+        $priestEmailed = $priest && TransactionalEmails::priestNotice($priest, $booking, true);
+
         // Admin team: MAIL_ADMIN_ADDRESS, else BOOKING_ALERT_EMAIL, else the "from" address.
         $email = SafeMail::adminAddress();
         if (! $email) {
             return;
         }
 
-        SafeMail::notify(NotificationFacade::route('mail', $email), new BookingCancelledAlert($record, $label, $user), [
+        SafeMail::notify(NotificationFacade::route('mail', $email), new BookingCancelledAlert($record, $label, $user, $priest, $priestEmailed), [
             'cancellation' => $record->id,
         ]);
     }

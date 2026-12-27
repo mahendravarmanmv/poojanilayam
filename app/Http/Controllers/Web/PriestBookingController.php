@@ -257,6 +257,13 @@ class PriestBookingController extends Controller
                 ]);
             }
 
+            // The priest may be performing a pooja booked from the Poojas pages at this time.
+            if (app(PriestSlotService::class)->hasPooja($priest->id, $bookingDate->toDateString(), $start->format('H:i:s'), $end->format('H:i:s'))) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Sorry, this slot has just been booked. Please select another slot.',
+                ]);
+            }
+
             // Calculate only taxes enabled for the Priest module.
             $taxes = Tax::query()
                 ->where('is_active', true)

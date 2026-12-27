@@ -198,6 +198,8 @@ it('confirms a password reset and a password change by email', function () {
 // ---------------------------------------------------------------- bookings
 
 it('emails the pooja booking confirmation and the team alert once, however often PayU calls back', function () {
+    // No priest to assign: the booking stays "confirmed" (assigning is covered in PoojaPriestChoiceTest).
+    \Illuminate\Support\Facades\DB::table('pujari_profiles')->update(['is_active' => false]);
     Mail::fake();
     $user = accountUser();
     [$booking, $payment] = emailPendingPoojaBooking($user);
@@ -231,8 +233,9 @@ it('emails the priest booking confirmation once after a verified payment', funct
 
     expect($booking->fresh()->payment_status)->toBe('paid');
     Mail::assertSent(PriestBookingConfirmedMail::class, fn ($mail) => $mail->hasTo($booking->email));
-    Mail::assertSent(AdminAlertMail::class, fn ($mail) => str_contains($mail->subjectLine(), $booking->booking_number));
-    Mail::assertSentCount(2);
+    Mail::assertSent(AdminAlertMail::class, fn ($mail) => str_contains($mail->subjectLine(), $booking->booking_number) && str_contains($mail->note, 'go to the priest by email'));
+    Mail::assertSent(\App\Mail\PriestBookingNoticeMail::class, fn ($mail) => $mail->hasTo($booking->pujariProfile->user->email) && ! $mail->cancelled);
+    Mail::assertSentCount(3);
 });
 
 it('emails the customer and the team when a booking is cancelled from the account', function () {
@@ -245,6 +248,7 @@ it('emails the customer and the team when a booking is cancelled from the accoun
 
     expect($record)->toBeInstanceOf(CustomerBookingCancellation::class);
     Mail::assertSent(BookingCancelledMail::class, fn ($mail) => $mail->hasTo($user->email) && $mail->serviceName === 'Griha Pravesam');
+    Mail::assertSent(\App\Mail\PriestBookingNoticeMail::class, fn ($mail) => $mail->hasTo($booking->pujariProfile->user->email) && $mail->cancelled);
     Notification::assertSentOnDemand(BookingCancelledAlert::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'team@poojago.test');
 });
 
@@ -460,6 +464,9 @@ function everyEmail(User $user): array
         'Priest booking under review' => new PriestBookingConfirmedMail($review),
         'Store order paid online' => new StoreOrderConfirmedMail($order('paid')),
         'Store order COD' => new StoreOrderConfirmedMail($order('pending')),
+        'Priest: new pooja' => new \App\Mail\PriestBookingNoticeMail($priest->pujariProfile, $booking),
+        'Priest: new direct booking' => new \App\Mail\PriestBookingNoticeMail($priest->pujariProfile, $priest),
+        'Priest: booking cancelled' => new \App\Mail\PriestBookingNoticeMail($priest->pujariProfile, $priest, true),
         'Booking cancelled (refund)' => new BookingCancelledMail($cancellation, 'Priest', $user->name, 'Griha Pravesam'),
         'Booking cancelled (no refund)' => new BookingCancelledMail($noRefund, 'Pooja', $user->name, null),
         'Donation receipt' => new DonationReceiptMail($donation),

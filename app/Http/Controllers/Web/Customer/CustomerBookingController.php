@@ -161,7 +161,8 @@ class CustomerBookingController extends Controller
             'Nakshatra' => $booking->sankalpam?->nakshatram,
             'Duration' => $pooja?->duration_minutes ? $pooja->duration_minutes . ' minutes' : null,
             'Temple' => $booking->templePooja?->temple?->name,
-            'Priest' => $booking->assignments->first()?->pujariProfile?->display_name ?? 'Our team will assign a priest',
+            'Priest' => $booking->assignedPriest()?->display_name
+                ?? ($booking->requestedPriest() ? $booking->requestedPriest()->display_name . ' (your choice, not confirmed yet)' : 'Our team will assign a priest'),
             'Your notes' => $booking->customer_notes,
         ], fn ($v) => filled($v));
 

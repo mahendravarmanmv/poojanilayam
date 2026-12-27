@@ -84,12 +84,13 @@ class PriestBookingPayments
         // however many times the return page or the webhook is hit.
         $justPaidBookingId = null;
 
-        DB::transaction(function () use ($payment, $verified, &$justPaidBookingId) {
+        $priestId = PriestBooking::query()
+            ->whereKey($payment->priest_booking_id)
+            ->value('pujari_profile_id');
+
+        DB::transaction(function () use ($payment, $verified, $priestId, &$justPaidBookingId) {
             // Same lock order as the booking form: priest first, then booking.
             // This serializes payment confirmation against new slot reservations.
-            $priestId = PriestBooking::query()
-                ->whereKey($payment->priest_booking_id)
-                ->value('pujari_profile_id');
 
             PujariProfile::query()->whereKey($priestId)->lockForUpdate()->firstOrFail();
 
@@ -123,7 +124,8 @@ class PriestBookingPayments
                                 ->where('payment_expires_at', '>', now());
                         });
                 })
-                ->exists();
+                ->exists()
+                || app(PriestSlotService::class)->hasPooja($booking->pujari_profile_id, $booking->booking_date->toDateString(), (string) $booking->start_time, (string) $booking->end_time);
 
             $lockedPayment->update([
                 'gateway_payment_id' => $gatewayPaymentId,

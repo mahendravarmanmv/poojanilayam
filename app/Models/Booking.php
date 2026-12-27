@@ -123,6 +123,18 @@ class Booking extends Model
         return $this->hasMany(BookingAssignment::class);
     }
 
+    /** The priest who performs this pooja (not one the devotee has only asked for). */
+    public function assignedPriest(): ?PujariProfile
+    {
+        return $this->assignments->first(fn ($item) => $item->is_primary && $item->status !== BookingAssignment::REQUESTED)?->pujariProfile;
+    }
+
+    /** The priest the devotee picked, while the booking is not settled yet. */
+    public function requestedPriest(): ?PujariProfile
+    {
+        return $this->assignments->first(fn ($item) => $item->status === BookingAssignment::REQUESTED)?->pujariProfile;
+    }
+
     public function sankalpam(): HasOne
     {
         return $this->hasOne(BookingSankalpam::class);

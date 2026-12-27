@@ -35,11 +35,12 @@ class PoojaBookingConfirmedMail extends TransactionalMail
 
     protected function templateData(): array
     {
-        $b = $this->booking->loadMissing(['pooja', 'templePooja.temple', 'address', 'extras', 'customerProfile.user']);
+        $b = $this->booking->loadMissing(['assignments.pujariProfile', 'pooja', 'templePooja.temple', 'address', 'extras', 'customerProfile.user']);
 
         return [
             'name' => self::firstName($b->devotee_name ?: $b->customerProfile?->user?->name),
             'needsResolution' => $this->needsResolution,
+            'priest' => $b->assignedPriest()?->display_name,
             'details' => self::details($b),
             'amounts' => self::amounts($b),
             'total' => self::money($b->total_amount),
@@ -68,6 +69,7 @@ class PoojaBookingConfirmedMail extends TransactionalMail
             'Date & time' => self::istDateTime($b->booking_date, $b->start_time),
             'Mode' => $b->service_mode ? ucwords(str_replace('_', ' ', (string) $b->service_mode)) : null,
             'Temple' => $b->templePooja?->temple?->name,
+            'Priest' => $b->assignedPriest()?->display_name,
             'Devotee' => $b->devotee_name,
             'Pooja address' => $address,
         ];

@@ -6,6 +6,7 @@ use App\Models\Tax;
 use App\Models\Address;
 use App\Models\Booking;
 use App\Models\BookingAddress;
+use App\Models\BookingAssignment;
 use App\Models\BookingExtra;
 use App\Models\BookingSankalpam;
 use App\Models\BookingSankalpamMember;
@@ -15,6 +16,7 @@ use App\Models\BookingStatusHistory;
 use App\Models\Currency;
 use App\Models\FamilyMember;
 use App\Models\PoojaExtraOption;
+use App\Services\Priests\PoojaPriests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,12 +24,19 @@ class BookingService
 {
     public function __construct(
         private readonly BookingAvailabilityService $availability,
+        private readonly PoojaPriests $priests,
     ) {
     }
 
     public function createPendingBooking(int $userId, array $data): Booking
     {
         return DB::transaction(function () use ($userId, $data) {
+            // Before anything else is read: the checks below must see every other booking of this priest.
+            $priestId = (int) ($data['priest_id'] ?? 0) ?: null;
+            if ($priestId) {
+                PoojaPriests::visible()->whereKey($priestId)->lockForUpdate()->first(['id']);
+            }
+
             $user = \App\Models\User::query()
                 ->with('customerProfile')
                 ->findOrFail($userId);
@@ -96,6 +105,11 @@ class BookingService
             }
 
             $this->availability->assertAvailable($slot);
+
+            if ($priestId && $this->priests->free($pooja, $slot->slot_date->toDateString(), (string) $slot->start_time, (string) $slot->end_time,
+                null, $customerProfile->id, [$priestId])->isEmpty()) {
+                throw new \DomainException('The priest you chose is no longer free at this time. Please choose another priest, or let us choose one for you.');
+            }
 
             $address = $this->resolveAddress($userId, $data);
             $extraRows = $this->resolveExtras($pooja->id, $data['extras'] ?? [], $currency->id);
@@ -181,6 +195,15 @@ class BookingService
                 'locked_at' => now(),
                 'expires_at' => now()->addMinutes(20),
             ]);
+
+            if ($priestId) {
+                BookingAssignment::query()->create([
+                    'booking_id' => $booking->id,
+                    'pujari_profile_id' => $priestId,
+                    'status' => BookingAssignment::REQUESTED,
+                    'is_primary' => true,
+                ]);
+            }
 
             foreach ($extraRows as $extra) {
                 BookingExtra::query()->create([

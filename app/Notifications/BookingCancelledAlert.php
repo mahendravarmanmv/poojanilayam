@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\CustomerBookingCancellation;
+use App\Models\PujariProfile;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -18,6 +19,8 @@ class BookingCancelledAlert extends Notification
         private readonly CustomerBookingCancellation $cancellation,
         private readonly string $typeLabel,
         private readonly User $customer,
+        private readonly ?PujariProfile $priest = null,
+        private readonly bool $priestEmailed = false,
     ) {
     }
 
@@ -42,6 +45,12 @@ class BookingCancelledAlert extends Notification
             $mail->line('Reason given: ' . $c->reason);
         }
 
+        $priest = $this->priest ? $this->priest->display_name . ($this->priest->user?->mobile ? ' (' . $this->priest->user->mobile . ')' : '') : null;
+        $priestNote = $this->priestEmailed ? 'They are told by email.' : 'No email is saved for them, so please call to say it is cancelled.';
+        if ($priest) {
+            $mail->line('Priest: ' . $priest . '. ' . $priestNote);
+        }
+
         if ($refund > 0) {
             $mail->line('Please issue the refund from the PayU dashboard, then mark it processed in the admin panel.');
         }
@@ -62,6 +71,7 @@ class BookingCancelledAlert extends Notification
                 'Paid' => '₹' . number_format((float) $c->paid_amount, 2),
                 'Refund due' => '₹' . number_format($refund, 2) . ' (' . $c->refund_percent . '%)',
                 'Reason given' => $c->reason,
+                'Priest' => $priest ? $priest . "\n" . $priestNote : null,
             ],
             'note' => $refund > 0 ? 'Please issue the refund from the PayU dashboard, then mark it processed in the admin panel.' : null,
             'adminUrl' => config('mail.admin_panel_url') ?: null,

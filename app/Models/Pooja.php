@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Schema;
 
 class Pooja extends Model
 {
@@ -56,6 +57,24 @@ class Pooja extends Model
             'is_primary',
             'is_active',
         ])->withTimestamps();
+    }
+
+    /** Priests ticked in the admin panel as performing this pooja. */
+    public function priests(): BelongsToMany
+    {
+        return $this->belongsToMany(PujariProfile::class, 'pooja_priests', 'pooja_id', 'pujari_profile_id');
+    }
+
+    /** False until deploy/pooja-priests.sql has been run, so nothing breaks before that. */
+    public static function priestTicksAvailable(): bool
+    {
+        static $ok = null;
+
+        try {
+            return $ok ??= Schema::hasTable('pooja_priests');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public function godPoojas(): HasMany

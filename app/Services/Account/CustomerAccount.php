@@ -222,7 +222,8 @@ class CustomerAccount
             $status = 'payment_incomplete';
         }
 
-        $priest = $b->assignments->first()?->pujariProfile?->display_name;
+        $priest = $b->assignedPriest()?->display_name;
+        $asked = $priest ? null : $b->requestedPriest()?->display_name;
         $place = $b->templePooja?->temple?->name;
 
         return $this->item([
@@ -234,7 +235,7 @@ class CustomerAccount
             'subtitle' => collect([
                 $b->package_name ? $b->package_name . ' package' : null,
                 $place,
-                $priest ? 'Priest: ' . $priest : null,
+                $priest ? 'Priest: ' . $priest : ($asked ? 'Priest you chose: ' . $asked : null),
             ])->filter()->implode(' · '),
             'status' => $status,
             'starts_at' => $start,

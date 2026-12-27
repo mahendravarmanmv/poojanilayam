@@ -22,7 +22,8 @@
 
     @unless ($needsResolution)
         <x-email.note>
-            Our team will share the priest's details before the pooja. Need to change or cancel? You can do it from My Bookings;
+            @if ($priest) Your priest is {{ $priest }}. My Bookings always shows who will perform your pooja. @else Our team will share the priest's details before the pooja. @endif
+            Need to change or cancel? You can do it from My Bookings;
             refunds follow our cancellation policy.
         </x-email.note>
     @endunless

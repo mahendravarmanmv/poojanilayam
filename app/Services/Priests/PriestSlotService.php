@@ -45,7 +45,7 @@ class PriestSlotService
         $from = self::today();
         $to = $from->copy()->addDays(($days ?? self::DAYS_AHEAD) - 1);
 
-        return PriestBooking::query()
+        $ranges = PriestBooking::query()
             ->where('pujari_profile_id', $priest->id)
             ->when($exceptBookingId, fn ($query) => $query->where(fn ($other) => $other
                 ->whereKeyNot($exceptBookingId)->orWhere('booking_status', '!=', 'pending_payment')))
@@ -59,6 +59,13 @@ class PriestSlotService
             ->groupBy(fn ($booking) => $booking->booking_date->toDateString())
             ->map(fn ($items) => $items->map(fn ($b) => [(string) $b->start_time, (string) $b->end_time])->all())
             ->all();
+
+        // Poojas booked from the Poojas pages keep the priest busy too.
+        foreach (PoojaPriests::poojaTimes([$priest->id], $from->toDateString(), $to->toDateString())[$priest->id] ?? [] as [$date, $start, $end]) {
+            $ranges[$date][] = [$start, $end];
+        }
+
+        return $ranges;
     }
 
     /**
@@ -141,6 +148,13 @@ class PriestSlotService
         }
 
         return false;
+    }
+
+    /** Does a pooja booking of this priest overlap the time? Call it with the priest row locked. */
+    public function hasPooja(int $priestId, string $date, string $start, string $end): bool
+    {
+        return $this->overlapsRanges(array_map(fn ($taken) => [$taken[1], $taken[2]],
+            PoojaPriests::poojaTimes([$priestId], $date, $date)[$priestId] ?? []), $start, $end);
     }
 
     private function overlapsWindow(Collection $blocked, string $dateValue, Carbon $start, Carbon $end): bool

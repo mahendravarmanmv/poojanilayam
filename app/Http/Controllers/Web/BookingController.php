@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Models\Tax;
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\BookingSlot;
 use App\Models\BookingStatusHistory;
 use App\Services\Booking\PoojaBookingPayments;
 use App\Services\Payments\PayuPaymentService;
@@ -18,6 +19,7 @@ use App\Models\PoojaPricing;
 use App\Models\PoojaExtra;
 use App\Services\Booking\BookingAvailabilityService;
 use App\Services\Booking\BookingService;
+use App\Services\Priests\PoojaPriests;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -198,6 +200,24 @@ class BookingController extends Controller
         ]);
     }
 
+    /** The free priests for one slot, as ready-made choices for the booking page. */
+    public function priests(Request $request, string $slug, PoojaPriests $priests): View
+    {
+        $validated = $request->validate(['slot' => ['required', 'integer'], 'picked' => ['nullable', 'integer']]);
+
+        $pooja = Pooja::query()->where('slug', $slug)->where('is_active', true)->where('status', 'active')->firstOrFail();
+        $slot = BookingSlot::query()
+            ->whereKey($validated['slot'])
+            ->whereHas('templePoojaSchedule', fn ($query) => $query->where('pooja_id', $pooja->id)->where('status', 'active'))
+            ->firstOrFail();
+
+        return view('frontend.poojas._priest-choices', [
+            'priests' => $priests->free($pooja, $slot->slot_date->toDateString(), (string) $slot->start_time, (string) $slot->end_time,
+                null, $request->user()->customerProfile?->id),
+            'picked' => (int) ($validated['picked'] ?? 0),
+        ]);
+    }
+
     public function store(Request $request, string $slug): RedirectResponse
     {
         $pooja = Pooja::query()
@@ -210,6 +230,7 @@ class BookingController extends Controller
             'booking_slot_id' => ['required', 'integer'],
             'pooja_pricing_id' => ['required', 'integer'],
             'currency_code' => ['nullable', 'string', 'size:3'],
+            'priest_id' => ['nullable', 'integer'],
             'customer_notes' => ['nullable', 'string', 'max:5000'],
             'devotee_name' => ['required', 'string', 'max:200'],
             'devotee_phone' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s-]{8,17}$/'],
@@ -415,6 +436,7 @@ class BookingController extends Controller
             'booking_date' => $booking->booking_date?->toDateString(),
             'booking_slot_id' => $booking->booking_slot_id,
             'pooja_pricing_id' => $booking->pooja_pricing_id,
+            'priest_id' => $booking->requestedPriest()?->id,
             'devotee_name' => $booking->devotee_name,
             'devotee_phone' => $booking->devotee_phone,
             'devotee_email' => $booking->devotee_email,

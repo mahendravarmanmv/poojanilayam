@@ -13,8 +13,9 @@ Route::middleware(['auth', 'customer.profile.complete'])
         Route::get('/poojas/{slug}/book/slots', [BookingController::class, 'slots'])
             ->name('pooja.book.slots');
 
-        /*Route::get('/poojas/{slug}/book/pujaris', [BookingController::class, 'pujaris'])
-            ->name('pooja.book.pujaris');*/
+        // Priests who are free at the chosen slot (the optional "Choose your priest" step).
+        Route::get('/poojas/{slug}/book/priests', [BookingController::class, 'priests'])
+            ->name('pooja.book.priests');
 
         Route::post('/poojas/{slug}/book', [BookingController::class, 'store'])
             ->name('pooja.book.store');

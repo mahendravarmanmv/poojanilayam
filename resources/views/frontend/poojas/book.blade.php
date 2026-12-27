@@ -50,6 +50,7 @@
     // Step numbers (the add-ons step only shows when this pooja has add-ons).
     $steps = array_values(array_filter([
         ['bkStepDate', 'Date & time'],
+        ['bkStepPriest', 'Priest'],
         ['bkStepPackage', 'Package'],
         ['bkStepDevotee', 'Sankalpam'],
         $addonOptions->isNotEmpty() ? ['bkStepAddons', 'Add-ons'] : null,
@@ -125,6 +126,7 @@
                 <div class="col-12 col-lg-8">
                     <form id="bookingForm" method="POST" action="{{ route('pooja.book.store', ['slug' => $pooja->slug]) }}" novalidate
                           data-slots-url="{{ route('pooja.book.slots', ['slug' => $pooja->slug]) }}"
+                          data-priests-url="{{ route('pooja.book.priests', ['slug' => $pooja->slug]) }}" data-picked-priest="{{ (int) old('priest_id') ?: '' }}"
                           data-currency-symbol="{{ $sym }}" data-selected-slot-id="{{ $selectedSlotId }}">
                         @csrf
                         <input type="hidden" name="currency_code" value="{{ $currencyCode ?? 'INR' }}">
@@ -209,6 +211,26 @@
                                 @endforelse
                             </div>
                             <div class="bk-field-error small mt-2 d-none" data-bk-error="slot"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Please choose a time slot.</div>
+                        </section>
+
+                        {{-- STEP: priest (optional) --}}
+                        <section id="bkStepPriest" class="bk-step rounded-4 p-3 p-sm-4 p-xl-5 mb-4" aria-labelledby="bkStepPriestTitle">
+                            <header class="d-flex align-items-center gap-3 mb-4">
+                                <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">{{ $stepNo['bkStepPriest'] + 1 }}</span>
+                                <div>
+                                    <h2 id="bkStepPriestTitle" class="bk-h2 font-serif fw-bold mb-0">Choose your priest <span class="bk-muted fs-6 fw-normal">(optional)</span></h2>
+                                    <p class="small bk-muted mb-0">The price stays the same whichever priest you choose.</p>
+                                </div>
+                            </header>
+                            <div class="mb-2">
+                                <input type="radio" class="btn-check" name="priest_id" id="priestAny" value="" data-bk-priest data-name="We choose for you" checked>
+                                <label for="priestAny" class="bk-pkg d-flex align-items-center gap-3 w-100 rounded-4 p-3">
+                                    <span class="bk-radio rounded-circle flex-shrink-0" aria-hidden="true"></span>
+                                    <span class="lh-sm"><strong class="d-block bk-ink">Choose a priest for me</strong><span class="d-block small bk-muted mt-1">We assign a verified priest who performs this pooja and is free at your time.</span></span>
+                                </label>
+                            </div>
+                            <div class="bk-field-error small my-2 d-none" role="status" data-bk-priest-note></div>
+                            <div data-bk-priests aria-live="polite"><p class="small bk-muted mb-0">Choose a time slot above to see the priests who perform this pooja and are free then.</p></div>
                         </section>
 
                         {{-- STEP: package --}}
@@ -465,6 +487,7 @@
                                 <dl class="bk-dl small mb-0">
                                     <div class="d-flex justify-content-between gap-2 mb-2"><dt class="fw-normal bk-muted"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>Date</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum-date>{{ $date->format('D, d M Y') }}</dd></div>
                                     <div class="d-flex justify-content-between gap-2 mb-2"><dt class="fw-normal bk-muted"><i class="bi bi-clock me-2" aria-hidden="true"></i>Muhurtham</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum-time>Choose a slot</dd></div>
+                                    <div class="d-flex justify-content-between gap-2 mb-2"><dt class="fw-normal bk-muted"><i class="bi bi-person me-2" aria-hidden="true"></i>Priest</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum-priest>We choose for you</dd></div>
                                     <div class="d-flex justify-content-between gap-2"><dt class="fw-normal bk-muted"><i class="bi bi-box2-heart me-2" aria-hidden="true"></i>Package</dt><dd class="mb-0 fw-semibold text-end" data-bk-sum-package>{{ $chosenPricing ? PoojaPricing::titleFor($chosenPricing->pricing_type) : '–' }}</dd></div>
                                 </dl>
                                 <div class="bk-divider my-3"></div>
@@ -585,7 +608,62 @@
         setAll('[data-bk-bar-info]', fmtDate(dateInput.value, { day: '2-digit', month: 'short' }) + ' · ' + (label || 'Choose a slot'));
         setAll('[data-bk-date-label]', fmtDate(dateInput.value, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }));
         if (label) showError('slot', false);
+        loadPriests();
     }
+
+    // ---------- Priest (optional): only those free at the chosen slot ----------
+    var priestsBox = $('[data-bk-priests]');
+    var priestNote = $('[data-bk-priest-note]');
+    var picked = { id: form.dataset.pickedPriest || '', name: 'The priest you chose' };
+    var priestsFor = '';
+    var priestToken = 0;
+    function updatePriest() {
+        var choice = $('[data-bk-priest]:checked') || $('#priestAny');
+        choice.checked = true;
+        setAll('[data-bk-sum-priest]', choice.dataset.name);
+    }
+    function loadPriests() {
+        var slot = $('[data-bk-slot]:checked');
+        var id = slot ? slot.value : '';
+        if (id === priestsFor) return;
+        priestsFor = id;
+        var mine = ++priestToken;
+        priestNote.classList.add('d-none');
+        if (!id) {
+            priestsBox.innerHTML = '<p class="small bk-muted mb-0">Choose a time slot above to see the priests who perform this pooja and are free then.</p>';
+            updatePriest();
+            return;
+        }
+        priestsBox.innerHTML = '<div class="bk-muted small py-2"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Finding free priests…</div>';
+        updatePriest();
+        var url = new URL(form.dataset.priestsUrl, window.location.origin);
+        url.searchParams.set('slot', id);
+        if (picked.id) url.searchParams.set('picked', picked.id);
+        fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            .then(function (res) { if (!res.ok || res.redirected) throw new Error('priests'); return res.text(); })
+            .then(function (html) {
+                if (mine !== priestToken) return;
+                priestsBox.innerHTML = html;
+                if (picked.id && !$('#priest' + Number(picked.id))) {
+                    priestNote.textContent = picked.name + ' is not free at this time. Choose another priest, or we will choose for you.';
+                    priestNote.classList.remove('d-none');
+                    picked = { id: '', name: '' };
+                }
+                updatePriest();
+            })
+            .catch(function () {
+                if (mine !== priestToken) return;
+                priestsFor = '';
+                priestsBox.innerHTML = '<div class="bk-empty rounded-4 p-3 text-center small">Could not load the priests. You can still book, and we will choose a priest for you.</div>';
+                updatePriest();
+            });
+    }
+    priestsBox.addEventListener('click', function (e) {
+        var more = e.target.closest('[data-bk-more-priests]');
+        if (!more) return;
+        $$('[data-bk-priest-col]', priestsBox).forEach(function (col) { col.classList.remove('d-none'); });
+        more.remove();
+    });
 
     var periods = [['Morning', 'bi-sunrise'], ['Afternoon', 'bi-sun'], ['Evening', 'bi-sunset']];
     var periodOf = function (t) { var h = parseInt(String(t).slice(0, 2), 10); return h < 12 ? 'Morning' : (h < 17 ? 'Afternoon' : 'Evening'); };
@@ -657,6 +735,7 @@
     form.addEventListener('change', function (e) {
         var t = e.target;
         if (t.matches('[data-bk-slot]')) { preferredSlot = t.value; updateWhen(); }
+        if (t.matches('[data-bk-priest]')) { picked = { id: t.value, name: t.dataset.name }; priestNote.classList.add('d-none'); updatePriest(); }
         if (t.matches('[data-bk-pricing]')) updateSummary();
         if (t.matches('[data-bk-member-check]')) $$('[data-bk-member-field]', t.closest('[data-bk-member]')).forEach(function (f) { f.disabled = !t.checked; });
         if (t.matches('[data-bk-addon-check]')) {

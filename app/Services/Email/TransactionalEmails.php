@@ -9,6 +9,7 @@ use App\Mail\DonationReceiptMail;
 use App\Mail\PasswordChangedMail;
 use App\Mail\PoojaBookingConfirmedMail;
 use App\Mail\PriestBookingConfirmedMail;
+use App\Mail\PriestBookingNoticeMail;
 use App\Mail\PriestRegistrationReceivedMail;
 use App\Mail\StoreOrderConfirmedMail;
 use App\Mail\SupportTicketReceivedMail;
@@ -47,10 +48,10 @@ class TransactionalEmails
         });
     }
 
-    public static function poojaBookingConfirmed(Booking $booking, bool $needsResolution = false): void
+    public static function poojaBookingConfirmed(Booking $booking, bool $needsResolution = false, bool $chosenPriestTaken = false): void
     {
-        self::run('poojaBookingConfirmed', function () use ($booking, $needsResolution) {
-            $booking->loadMissing(['pooja', 'templePooja.pooja', 'templePooja.temple', 'address', 'extras', 'customerProfile.user']);
+        self::run('poojaBookingConfirmed', function () use ($booking, $needsResolution, $chosenPriestTaken) {
+            $booking->loadMissing(['assignments.pujariProfile.user', 'pooja', 'templePooja.pooja', 'templePooja.temple', 'address', 'extras', 'customerProfile.user']);
             $context = ['booking' => $booking->booking_id];
 
             $user = $booking->customerProfile?->user;
@@ -58,6 +59,13 @@ class TransactionalEmails
 
             $details = PoojaBookingConfirmedMail::details($booking);
             unset($details['Pooja address']);
+            $priest = $booking->assignedPriest();
+            $emailed = ! $needsResolution && self::priestNotice($priest, $booking);
+            $priestNote = match (true) {
+                $priest !== null => 'The website assigned ' . $priest->display_name . '. ' . self::priestCallNote($emailed) . ' You can change the priest in the admin panel (Pooja Bookings).',
+                $chosenPriestTaken => 'The devotee chose ' . $booking->requestedPriest()?->display_name . ', who is no longer available for this pooja at this time. Please call the devotee and assign another priest in the admin panel (Pooja Bookings).',
+                default => 'No priest who performs this pooja was free at this time. Please assign one in the admin panel (Pooja Bookings). To let the website choose next time, tick the priests who perform this pooja on its page under Poojas.',
+            };
 
             SafeMail::toAdmin(new AdminAlertMail(
                 subjectText: ($needsResolution ? 'ACTION NEEDED - paid booking without a slot: ' : 'New pooja booking: ') . $booking->booking_id,
@@ -67,11 +75,12 @@ class TransactionalEmails
                     : 'A pooja booking was paid and confirmed on the website.',
                 rows: $details + [
                     'Customer' => self::who($user?->name ?: $booking->devotee_name, $user?->email ?: $booking->devotee_email, $user?->mobile ?: $booking->devotee_phone),
+                    'Priest mobile' => $priest?->user?->mobile,
                     'Pooja address' => PoojaBookingConfirmedMail::details($booking)['Pooja address'],
                     'Amount paid' => TransactionalMail::money($booking->total_amount),
                     'Customer notes' => $booking->customer_notes,
                 ],
-                note: $needsResolution ? 'The booking status is "payment received, pending resolution".' : 'Assign a priest from the admin panel (Bookings).',
+                note: $needsResolution ? 'The booking status is "payment received, pending resolution".' : $priestNote,
             ), $context);
         });
     }
@@ -79,11 +88,13 @@ class TransactionalEmails
     public static function priestBookingConfirmed(PriestBooking $booking): void
     {
         self::run('priestBookingConfirmed', function () use ($booking) {
-            $booking->loadMissing(['pujariProfile', 'user']);
+            $booking->loadMissing(['pujariProfile.user', 'user']);
             $context = ['booking' => $booking->booking_number];
             $review = $booking->booking_status === 'payment_review';
 
             SafeMail::send($booking->email ?: $booking->user?->email, new PriestBookingConfirmedMail($booking), $context);
+            // Under review: the team confirms it in the admin panel first, and the priest is told then.
+            $emailed = ! $review && self::priestNotice($booking->pujariProfile, $booking);
 
             SafeMail::toAdmin(new AdminAlertMail(
                 subjectText: ($review ? 'ACTION NEEDED - priest booking to review: ' : 'New priest booking: ') . $booking->booking_number,
@@ -93,9 +104,10 @@ class TransactionalEmails
                     : 'A priest booking was paid and confirmed on the website.',
                 rows: PriestBookingConfirmedMail::details($booking) + [
                     'Customer' => self::who(trim($booking->first_name . ' ' . $booking->last_name), $booking->email, $booking->mobile),
+                    'Priest mobile' => $booking->pujariProfile?->user?->mobile,
                     'Amount paid' => TransactionalMail::money($booking->total_amount),
                 ],
-                note: $review ? 'Open Priest Bookings in the admin panel: status "payment review".' : null,
+                note: $review ? 'Open Priest Bookings in the admin panel: status "payment review".' : self::priestCallNote($emailed),
             ), $context);
         });
     }
@@ -256,6 +268,32 @@ class TransactionalEmails
             ],
             note: 'Nothing changes on the website until you accept it. See the old and new details in the admin panel, Priests, Manage Priests.',
         ), ['priest' => $priest->pujari_number]));
+    }
+
+    /**
+     * Emails a priest about a booking (new or cancelled).
+     *
+     * @return bool false when the priest has no usable email, so the team must call
+     */
+    public static function priestNotice(?PujariProfile $priest, Booking|PriestBooking $booking, bool $cancelled = false): bool
+    {
+        $sent = false;
+
+        self::run('priestNotice', function () use ($priest, $booking, $cancelled, &$sent) {
+            $sent = $priest !== null && SafeMail::send($priest->user?->email, new PriestBookingNoticeMail($priest, $booking, $cancelled), [
+                'booking' => $booking instanceof PriestBooking ? $booking->booking_number : $booking->booking_id,
+                'priest' => $priest->pujari_number,
+            ]);
+        });
+
+        return $sent;
+    }
+
+    private static function priestCallNote(bool $emailed): string
+    {
+        return $emailed
+            ? 'The booking details go to the priest by email. Please also call to check that they can come.'
+            : 'This priest has no email saved, so please call them with the date, time and address.';
     }
 
     private static function run(string $email, \Closure $build): void

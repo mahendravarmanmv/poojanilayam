@@ -9,6 +9,7 @@ use App\Models\BookingSlotLock;
 use App\Models\BookingStatusHistory;
 use App\Services\Email\TransactionalEmails;
 use App\Services\Payments\PayuPaymentService;
+use App\Services\Priests\PoojaPriests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -20,7 +21,7 @@ use Throwable;
  */
 class PoojaBookingPayments
 {
-    public function __construct(private readonly PayuPaymentService $payu)
+    public function __construct(private readonly PayuPaymentService $payu, private readonly PoojaPriests $priests)
     {
     }
 
@@ -178,8 +179,18 @@ class PoojaBookingPayments
             return 'confirmed';
         });
 
+        // Settled on its own: a problem here must never undo or hide a paid booking.
+        $priest = 'skipped';
+        if ($justPaidBookingId && $result === 'confirmed') {
+            try {
+                $priest = $this->priests->assign($justPaidBookingId);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
         if ($justPaidBookingId && ($booking = Booking::query()->find($justPaidBookingId))) {
-            TransactionalEmails::poojaBookingConfirmed($booking, $result === 'resolution_required');
+            TransactionalEmails::poojaBookingConfirmed($booking, $result === 'resolution_required', $priest === 'unavailable');
         }
 
         return $result;

@@ -234,6 +234,8 @@ it('offers "Complete payment" only while the slot is held', function () {
 });
 
 it('confirms a paid booking once, and never revives a cancelled one', function () {
+    // No priest to assign: the booking stays "confirmed" (assigning is covered in PoojaPriestChoiceTest).
+    DB::table('pujari_profiles')->update(['is_active' => false]);
     fakePayuKeys();
     [$booking, $payment] = bookPoojaSlot($this);
     fakePayu('success', (float) $payment->amount, '40399371550' . random_int(1000000, 9999999));
