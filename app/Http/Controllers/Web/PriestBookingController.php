@@ -35,6 +35,7 @@ class PriestBookingController extends Controller
     ) {
         $validated = $request->validate([
             'service_choice' => ['required', 'integer'],
+            'package_choice' => ['nullable', 'integer'],
             'booking_date' => ['required', 'date_format:Y-m-d'],
             'availability_id' => ['required', 'integer'],
             'start_time' => ['required', 'date_format:H:i:s'],
@@ -48,6 +49,7 @@ class PriestBookingController extends Controller
             'city' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:100'],
             'pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+            'sankalpam' => ['nullable', 'string', 'max:500'],
             'terms_accepted' => ['required', 'accepted'],
         ], [
             'service_choice.required' => 'Please choose a service.',
@@ -61,8 +63,8 @@ class PriestBookingController extends Controller
         ]);
 
         // Plain text only in the stored customer details.
-        foreach (['first_name', 'last_name', 'address', 'city', 'state'] as $field) {
-            $validated[$field] = trim(strip_tags($validated[$field]));
+        foreach (['first_name', 'last_name', 'address', 'city', 'state', 'sankalpam'] as $field) {
+            $validated[$field] = trim(strip_tags($validated[$field] ?? ''));
         }
 
         // Use the same public visibility rules as PriestController.
@@ -78,12 +80,27 @@ class PriestBookingController extends Controller
         $service = PujariService::query()
             ->where('id', $validated['service_choice'])
             ->where('pujari_profile_id', $priest->id)
-            ->where('is_active', true)
+            ->onWebsite()
+            ->with('packages')
             ->first();
 
         if (! $service) {
             throw ValidationException::withMessages([
                 'service_choice' => 'This service is no longer offered. Please choose another service.',
+            ]);
+        }
+
+        // The price always comes from the chosen package; one package needs no choice.
+        $offers = $service->offers();
+        $package = filled($validated['package_choice'] ?? null)
+            ? $offers->firstWhere('id', (int) $validated['package_choice'])
+            : ($offers->count() === 1 ? $offers->first() : null);
+
+        if (! $package) {
+            throw ValidationException::withMessages([
+                'package_choice' => filled($validated['package_choice'] ?? null)
+                    ? 'This package is no longer offered. Please refresh the page and choose again.'
+                    : 'Please choose a package.',
             ]);
         }
 
@@ -113,7 +130,7 @@ class PriestBookingController extends Controller
             ]);
         }
 
-        $serviceAmount = round((float) $service->price, 2);
+        $serviceAmount = $package->payable();
 
         if ($serviceAmount <= 0) {
             throw ValidationException::withMessages([
@@ -139,6 +156,7 @@ class PriestBookingController extends Controller
         $booking = DB::transaction(function () use (
             $priest,
             $service,
+            $package,
             $validated,
             $bookingDate,
             $start,
@@ -302,6 +320,7 @@ class PriestBookingController extends Controller
                 'booking_number' => $bookingNumber,
                 'pujari_profile_id' => $priest->id,
                 'pujari_service_id' => $service->id,
+                'pujari_service_package_id' => $package->id,
                 'pujari_availability_id' => $availability->id,
 
                 'booking_date' => $bookingDate->format('Y-m-d'),
@@ -317,8 +336,12 @@ class PriestBookingController extends Controller
                 'city' => $validated['city'],
                 'state' => $validated['state'],
                 'pincode' => $validated['pincode'],
+                'sankalpam' => $validated['sankalpam'] ?: null,
 
-                'service_name' => $service->service_name,
+                // Kept as text, so the booking reads the same after the priest changes the packages.
+                'service_name' => $package->exists
+                    ? Str::limit($service->service_name, 75, '') . ' – ' . $package->title . ($package->includes_samagri ? ' (samagri)' : '')
+                    : $service->service_name,
                 'service_amount' => $serviceAmount,
                 'tax_details' => $taxDetails,
                 'tax_amount' => $taxAmount,
@@ -486,10 +509,11 @@ public function success(string $slug)
         }
 
         // Trying again: open the same service and date.
-        $again = $status === 'success' ? [] : [
+        $again = $status === 'success' ? [] : array_filter([
             'service' => $booking->pujari_service_id,
+            'package' => $booking->pujari_service_package_id,
             'date' => $booking->booking_date->toDateString(),
-        ];
+        ]);
 
         return redirect()->route($route, ['slug' => $slug] + $again)->with([
             'priest_booking_payment_status' => $status,

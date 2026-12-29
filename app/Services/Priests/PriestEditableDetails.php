@@ -19,8 +19,8 @@ class PriestEditableDetails
             'specialization' => (string) $priest->experiences()->orderBy('id')->value('title'),
             'languages' => self::sorted($priest->languages()->pluck('language_id')->all()),
             'bio' => self::lines((string) $priest->bio),
-            'services' => $priest->services()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
-                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->service_name, 'price' => $s->price + 0, 'duration' => $s->duration_minutes])->all(),
+            'services' => $priest->services()->with('packages')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+                ->map(fn ($service) => PriestPoojas::row($service))->all(),
             'times' => self::weeklyTimes($priest),
         ];
     }
@@ -31,6 +31,7 @@ class PriestEditableDetails
         $values = array_diff_key($sent, ['services' => 1, 'photo' => 1]) + $current;
 
         if ($services = $sent['services'] ?? null) {
+            $services['rows'] = array_map([PriestPoojas::class, 'upgrade'], $services['rows']);
             $edited = array_column(array_filter($services['rows'], fn ($row) => $row['id']), null, 'id');
             $rows = array_filter($current['services'], fn ($row) => !in_array($row['id'], $services['removed'], true));
             $values['services'] = array_merge(

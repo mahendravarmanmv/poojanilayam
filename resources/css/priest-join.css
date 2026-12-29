@@ -82,3 +82,4 @@
 
 .pj-service { background: rgba(255, 255, 255, .8); border: 1px solid rgba(200, 150, 46, .5); border-left: 4px solid var(--pg-gold-600); }
 .pj-photo { width: 84px; height: 84px; color: var(--pg-gold-600); background: var(--pg-cream); border: 1px solid rgba(200, 150, 46, .4); font-size: 2rem; }
+.pj-package { background: #fffdf7; border: 1px solid rgba(200, 150, 46, .35); }

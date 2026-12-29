@@ -11,6 +11,7 @@ use App\Models\BookingSlot;
 use App\Models\Review;
 use App\Models\Tax;
 use App\Services\Booking\BookingAvailabilityService;
+use App\Services\Priests\PriestOffers;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,7 @@ class PoojaController extends Controller
             ->whereIn('status', ['approved', 'published']);
 
         $all = Pooja::query()
-            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple', 'detail'])
+            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple', 'detail', ...PriestOffers::WITH])
             ->withAvg(['reviews as reviews_avg_rating' => $publishedReviews], 'rating')
             ->withCount(['reviews as reviews_count' => $publishedReviews, 'bookings'])
             ->where('is_active', true)
@@ -270,6 +271,7 @@ class PoojaController extends Controller
                 'requirements' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
                 'pricing.currency',
                 'templePoojas.temple',
+                ...PriestOffers::WITH,
             ])
             ->where('slug', $slug)
             ->where('is_active', true)
@@ -320,7 +322,8 @@ class PoojaController extends Controller
         $pooja = $this->poojaDetailData($poojaModel);
         $pooja['rating'] = $ratingAverage;
         $pooja['reviews'] = $reviewTotal;
-        $pooja['next_slot_date'] = $this->nextSlotDate($poojaModel->id);
+        $pooja['priests'] = PriestOffers::priests($poojaModel);
+        $pooja['next_slot_date'] = $pooja['priests'] ? null : $this->nextSlotDate($poojaModel->id);
 
         return view('frontend.poojas.show', [
             'pooja' => $pooja,
@@ -330,7 +333,7 @@ class PoojaController extends Controller
             'hasCustomerProfile' => (bool) $customerProfileId,
             'isSaved' => $isSaved,
             'relatedPoojas' => $this->relatedPoojas($poojaModel, $user?->id),
-            'taxNote' => $this->poojaTaxNote(),
+            'taxNote' => $this->taxNote($pooja['priests'] ? 'priests' : 'poojas'),
         ]);
     }
 
@@ -414,13 +417,13 @@ class PoojaController extends Controller
         return null;
     }
 
-    /** Taxes added at checkout for poojas (admin > Taxes), as a short line under the price. */
-    private function poojaTaxNote(): string
+    /** Taxes added at checkout (admin > Taxes; a priest's own packages follow the taxes for priests), as a short line under the price. */
+    private function taxNote(string $module): string
     {
         try {
             $hasTax = Tax::query()
                 ->where('is_active', true)
-                ->whereHas('modules', fn ($query) => $query->where('module', 'poojas')->where('is_enabled', true))
+                ->whereHas('modules', fn ($query) => $query->where('module', $module)->where('is_enabled', true))
                 ->exists();
         } catch (\Throwable) {
             $hasTax = false;
@@ -433,7 +436,7 @@ class PoojaController extends Controller
     private function relatedPoojas(Pooja $pooja, ?int $userId): array
     {
         $base = fn () => Pooja::query()
-            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple'])
+            ->with(['category', 'media', 'pricing.currency', 'templePoojas.temple', ...PriestOffers::WITH])
             ->withAvg(['reviews as reviews_avg_rating' => self::publishedReviewScope()], 'rating')
             ->withCount(['reviews as reviews_count' => self::publishedReviewScope()])
             ->where('id', '!=', $pooja->id)
@@ -547,10 +550,14 @@ class PoojaController extends Controller
 
     /**
      * Packages the booking page offers (active, in their date window, INR),
-     * default first, each with its payable price.
+     * default first, each with its payable price. When priests offer the pooja, their packages.
      */
     private function bookablePricing(Pooja $pooja): array
     {
+        if ($offers = PriestOffers::tiers($pooja)) {
+            return $offers;
+        }
+
         return $pooja->pricing
             ->filter(fn ($price) => $price->is_active
                 && (! $price->effective_from || $price->effective_from <= now())

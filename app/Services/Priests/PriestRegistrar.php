@@ -22,7 +22,7 @@ class PriestRegistrar
     /**
      * @param  array{name: string, mobile: string, email: string, location: string, experience_years: int|string,
      *     specialization: string, languages: array<int, int|string>, bio?: ?string,
-     *     services: array<int, array{name: string, price: int|string, duration: int|string}>}  $data
+     *     services: array<int, array>}  $data  services: see PriestPoojas::values()
      */
     public function register(array $data, ?string $photoPath = null): PujariProfile
     {
@@ -67,15 +67,7 @@ class PriestRegistrar
                 $priest->languages()->create(['language_id' => $languageId]);
             }
 
-            foreach (array_values($data['services']) as $order => $service) {
-                $priest->services()->create([
-                    'service_name' => $service['name'],
-                    'price' => $service['price'],
-                    'duration_minutes' => (int) $service['duration'],
-                    'is_active' => true,
-                    'sort_order' => $order,
-                ]);
-            }
+            PriestPoojas::save($priest, $data['services']);
 
             $priest->verifications()->create(['status' => 'pending', 'submitted_at' => now()]);
 

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Language;
-use App\Models\Pooja;
 use App\Models\PriestUpdate;
+use App\Models\PujariProfile;
+use App\Models\PujariServicePackage;
 use App\Services\Email\TransactionalEmails;
 use App\Services\Priests\PriestEditableDetails;
 use App\Services\Priests\PriestPhoto;
+use App\Services\Priests\PriestPoojas;
 use App\Services\Priests\PriestProfilePage;
 use App\Services\Priests\PriestSlotService;
 use App\Support\SupportContact;
@@ -73,7 +75,9 @@ class PriestUpdateController extends Controller
             'hours' => PriestProfilePage::groupHours((new PriestSlotService)->weeklyHours($priest)),
             'expires' => $update->expires_at->copy()->timezone(PriestSlotService::TIMEZONE),
             'languages' => Language::query()->orderBy('name')->get(['id', 'name']),
-            'poojaNames' => Pooja::query()->where('is_active', true)->where('status', 'active')->orderBy('name')->limit(100)->pluck('name'),
+            'choices' => PriestPoojas::choices(),
+            'requests' => $this->requests($priest),
+            'minServices' => $current['services'] ? 1 : 0,
             'specializations' => PriestRegistrationController::SPECIALIZATIONS,
             'durations' => $this->durations($values['services']),
             'maxServices' => $this->maxServices($current),
@@ -121,7 +125,7 @@ class PriestUpdateController extends Controller
             return $back->with('priest_update_result', 'refreshed');
         }
 
-        $sent = $this->validated($request, $current, $back->getTargetUrl());
+        $sent = $this->validated($request, $update->priest, $current, $back->getTargetUrl());
 
         $photo = null;
         if ($request->hasFile('photo')) {
@@ -149,15 +153,22 @@ class PriestUpdateController extends Controller
                 $earlier = $row->details['photo'] ?? null;
                 $chosen = $photo ?? ($request->boolean('remove_photo') ? null : $earlier);
                 $unused = $earlier !== $chosen ? $earlier : null;
-                $details = ($chosen ? ['photo' => $chosen] : []) + PriestEditableDetails::changes($current, $sent);
+                // Poojas missing from the list are saved now, hidden, for the team to approve one by one.
+                [$new, $listed] = collect($sent['services'])->partition(fn ($service) => ! empty($service['new']))->map(fn ($part) => $part->values()->all())->all();
+                $changedRequests = $this->saveRequests($row->priest, $new, $sent['take_back']);
+                $details = ($chosen ? ['photo' => $chosen] : []) + PriestEditableDetails::changes($current, ['services' => $listed] + $sent);
 
                 if ($details == ($row->details ?? [])) {
+                    if ($changedRequests) {
+                        return $new ? 'sent' : 'removed';
+                    }
+
                     return $details ? 'same' : 'nothing';
                 }
 
                 $row->update(['details' => $details ?: null, 'submitted_at' => $details ? now() : null]);
 
-                return $details ? 'sent' : 'removed';
+                return $details || $new ? 'sent' : 'removed';
             });
         } catch (\Throwable $e) {
             PriestPhoto::delete($photo);
@@ -168,10 +179,35 @@ class PriestUpdateController extends Controller
         PriestPhoto::delete($unused);
 
         if ($result === 'sent') {
-            TransactionalEmails::priestEditedDetails($update->priest, array_keys($update->fresh()?->details ?? []));
+            $changed = array_keys($update->fresh()?->details ?? []);
+            TransactionalEmails::priestEditedDetails($update->priest, array_filter($sent['services'], fn ($row) => ! empty($row['new'])) ? array_unique([...$changed, 'services']) : $changed);
         }
 
         return $result === 'closed' ? $back : $back->with('priest_update_result', $result);
+    }
+
+    /** The priest's poojas that wait for approval: [['id', 'name', 'packages' => ['Standard: ₹3,100', ...]], ...]. */
+    private function requests(PujariProfile $priest): array
+    {
+        return $priest->services()->with(['packages', 'pooja'])->whereHas('pooja', fn ($pooja) => $pooja->whereIn('status', [PriestPoojas::PENDING, PriestPoojas::REJECTED]))->orderBy('id')->get()
+            ->map(fn ($service) => [
+                'id' => $service->id,
+                'name' => $service->service_name,
+                'rejected' => $service->pooja->status === PriestPoojas::REJECTED,
+                'note' => (string) $service->pooja->review_note,
+                'packages' => $service->packages->map(fn (PujariServicePackage $package) => $package->title . ': ' . PriestProfilePage::money($package->payable())
+                    . ($package->includes_samagri ? ', samagri included' : ''))->all(),
+            ])->all();
+    }
+
+    /** @return bool whether anything changed */
+    private function saveRequests(PujariProfile $priest, array $new, array $takeBack): bool
+    {
+        $mine = array_intersect(array_column($this->requests($priest), 'id'), $takeBack);
+        PriestPoojas::remove($priest, $mine);
+        PriestPoojas::save($priest, array_map(fn ($row) => ['id' => null] + $row, $new));
+
+        return $mine || $new;
     }
 
     private function confirmed(Request $request, PriestUpdate $update): bool
@@ -225,21 +261,14 @@ class PriestUpdateController extends Controller
     }
 
     /** The checked values, in the same shape as PriestEditableDetails::current(). A saved detail cannot be emptied. */
-    private function validated(Request $request, array $current, string $back): array
+    private function validated(Request $request, PujariProfile $priest, array $current, string $back): array
     {
         $text = fn ($value) => is_string($value) ? trim(preg_replace('/\s+/u', ' ', $value) ?? '') : $value;
-        $services = $request->input('services');
         $request->merge([
             'location' => $text($request->input('location')),
             'specialization' => $text($request->input('specialization')),
             'bio' => is_string($request->input('bio')) ? PriestEditableDetails::lines($request->input('bio')) : $request->input('bio'),
-            'services' => is_array($services)
-                ? collect($services)
-                    // A new row left empty is dropped; an emptied saved pooja is a mistake to point out.
-                    ->filter(fn ($row) => is_array($row) && (filled($row['id'] ?? null) || filled($row['name'] ?? null) || filled($row['price'] ?? null)))
-                    ->map(fn ($row) => ['id' => $row['id'] ?? null, 'name' => $text($row['name'] ?? null), 'price' => $row['price'] ?? null, 'duration' => $row['duration'] ?? null])
-                    ->values()->all()
-                : $services,
+            'services' => PriestPoojas::tidy($request->input('services')),
         ]);
 
         $need = fn (string $key) => blank($current[$key]) ? 'nullable' : 'required';
@@ -255,10 +284,8 @@ class PriestUpdateController extends Controller
             'languages.*' => ['integer', Rule::exists('languages', 'id')],
             'bio' => ['nullable', 'string', 'max:' . max(1000, mb_strlen($current['bio']))],
             'services' => [$need('services'), 'array', 'max:' . $this->maxServices($current)],
-            'services.*.id' => ['nullable', 'integer'],
-            'services.*.name' => ['required', 'string', 'max:150', 'distinct:ignore_case'],
-            'services.*.price' => ['required', 'decimal:0,2', 'min:1', 'max:999999'],
-            'services.*.duration' => ['required', 'integer', Rule::in(array_keys($this->durations($current['services'])))],
+            'take_back' => ['nullable', 'array'],
+            'take_back.*' => ['integer'],
             'days' => ['nullable', 'array'],
             'days.*' => ['integer', 'between:0,6'],
             'from1' => $time, 'to1' => $time, 'from2' => $time, 'to2' => $time,
@@ -273,13 +300,16 @@ class PriestUpdateController extends Controller
             'bio.*' => 'Please keep this under 1000 characters.',
             'services.required' => 'Please keep at least one pooja.',
             'services.max' => 'You can have up to ' . $this->maxServices($current) . ' poojas.',
-            'services.*.name.distinct' => 'This pooja is already in your list.',
-            'services.*.name.*' => 'Please enter the pooja name.',
-            'services.*.price.*' => 'Please enter your price in rupees.',
-            'services.*.duration.*' => 'Please choose how long it takes.',
         ]);
 
-        $validator->after(function ($validator) use ($request, $current) {
+        $validator->after(function ($validator) use ($request, $current, $priest) {
+            if (is_array($rows = $request->input('services')) && ! $validator->errors()->has('services')) {
+                $validator->errors()->merge(PriestPoojas::errors($rows, array_keys($this->durations($current['services'])), $priest));
+                $new = count(array_filter($rows, fn ($row) => $row['pooja'] === 'new'));
+                if ($new && $new + count($this->requests($priest)) > PriestRegistrationController::MAX_SERVICES) {
+                    $validator->errors()->add('services', 'You can have up to ' . PriestRegistrationController::MAX_SERVICES . ' poojas waiting for approval.');
+                }
+            }
             if ($validator->errors()->hasAny(['days', 'days.*', 'from1', 'to1', 'from2', 'to2'])) {
                 $validator->errors()->add('times', 'Please choose the days and times from the lists.');
             } elseif ($problem = $this->timesProblem($request, $current['times'] !== null)) {
@@ -299,9 +329,8 @@ class PriestUpdateController extends Controller
             'specialization' => (string) ($data['specialization'] ?? ''),
             'languages' => PriestEditableDetails::sorted($data['languages'] ?? []),
             'bio' => (string) ($data['bio'] ?? ''),
-            'services' => array_map(fn ($row) => [
-                'id' => filled($row['id'] ?? null) ? (int) $row['id'] : null, 'name' => $row['name'], 'price' => $row['price'] + 0, 'duration' => (int) $row['duration'],
-            ], array_values($data['services'] ?? [])),
+            'services' => PriestPoojas::values($data['services'] ?? [], $priest),
+            'take_back' => array_map('intval', $data['take_back'] ?? []),
             'times' => empty($data['days']) ? null : [
                 'days' => PriestEditableDetails::sorted($data['days']),
                 'windows' => array_values(array_filter([[$data['from1'], $data['to1']], [$data['from2'] ?? null, $data['to2'] ?? null]], fn ($window) => filled($window[0]))),

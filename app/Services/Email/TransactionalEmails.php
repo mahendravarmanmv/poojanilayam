@@ -230,7 +230,7 @@ class TransactionalEmails
     public static function priestRegistered(PujariProfile $priest): void
     {
         self::run('priestRegistered', function () use ($priest) {
-            $priest->loadMissing(['user', 'experiences', 'languages.language', 'services']);
+            $priest->loadMissing(['user', 'experiences', 'languages.language', 'services.packages', 'services.pooja']);
             $context = ['priest' => $priest->pujari_number];
             $email = $priest->user?->email;
 

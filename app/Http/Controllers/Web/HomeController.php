@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\Product;
 use App\Models\PujariProfile;
+use App\Services\Priests\PriestOffers;
 use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
@@ -16,7 +17,7 @@ class HomeController extends Controller
     public function index(): View
     {
         $featuredPoojas = Pooja::query()
-			->with(['category', 'media', 'pricing.currency'])
+			->with(['category', 'media', 'pricing.currency', ...PriestOffers::WITH])
 			->withCount([
 			'reviews as approved_reviews_count' => function ($query) {
 			$query->where('status', 'published')
@@ -50,6 +51,8 @@ class HomeController extends Controller
                     ->where('is_active', true)
                     ->sortByDesc('is_default')
                     ->first();
+                // Offered by priests: the lowest price among them.
+                $offer = PriestOffers::tiers($pooja)[0] ?? null;
 
                 $currencySymbol = $price?->currency?->symbol ?? '₹';
 
@@ -67,9 +70,9 @@ class HomeController extends Controller
 						? number_format((float) $pooja->approved_reviews_avg_rating, 1)
 						: '—',
 						'reviews' => (int) $pooja->approved_reviews_count,
-						'price' => $price
+						'price' => $offer ? '₹' . number_format($offer['final'], 2) : ($price
                         ? $currencySymbol . number_format((float) $price->amount, 2)
-                        : 'Contact for pricing',
+                        : 'Contact for pricing'),
                     'image' => $image,
                 ];
             })

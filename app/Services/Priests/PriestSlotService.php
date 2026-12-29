@@ -69,10 +69,10 @@ class PriestSlotService
     }
 
     /**
-     * Free slots of the given length for the next DAYS_AHEAD days, oldest first.
+     * Free slots of the given length for the next DAYS_AHEAD days (or on $onDate only), oldest first.
      * Each slot: availability_id, date_value, start_time, end_time, time (label), period.
      */
-    public function slots(PujariProfile $priest, int $durationMinutes, ?array $booked = null, ?int $days = null): Collection
+    public function slots(PujariProfile $priest, int $durationMinutes, ?array $booked = null, ?int $days = null, ?string $onDate = null): Collection
     {
         $duration = max(5, $durationMinutes);
         $booked ??= $this->bookedRanges($priest, $days);
@@ -82,6 +82,9 @@ class PriestSlotService
 
         for ($i = 0, $date = self::today(); $i < ($days ?? self::DAYS_AHEAD); $i++, $date = $date->copy()->addDay()) {
             $dateValue = $date->toDateString();
+            if ($onDate !== null && $dateValue !== $onDate) {
+                continue;
+            }
             $records = $availabilities->filter(fn ($item) => $this->appliesTo($item, $date));
             $blocked = $records->where('status', 'unavailable');
             $taken = $booked[$dateValue] ?? [];

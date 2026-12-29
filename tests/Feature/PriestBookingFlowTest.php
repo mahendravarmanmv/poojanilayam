@@ -113,7 +113,7 @@ it('creates a pending booking with the server price and starts payment', functio
     [$priest, $service] = bookablePriest();
     fakePriestPayu();
 
-    $payload = priestBookingPayload($priest, $service);
+    $payload = priestBookingPayload($priest, $service, ['sankalpam' => 'Ravi <b>and</b> Lakshmi, Bharadwaja gotram']);
 
     $this->postJson(route('priest.booking.store', ['slug' => $priest->slug]), $payload)
         ->assertOk()
@@ -123,6 +123,8 @@ it('creates a pending booking with the server price and starts payment', functio
     $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
     expect($booking->booking_status)->toBe('pending_payment')
         ->and((float) $booking->service_amount)->toBe(3100.0)
+        ->and($booking->sankalpam)->toBe('Ravi and Lakshmi, Bharadwaja gotram')
+        ->and((new App\Mail\PriestBookingNoticeMail($priest, $booking))->render())->toContain('Bharadwaja gotram')
         ->and($booking->pujari_profile_id)->toBe($priest->id)
         ->and(substr((string) $booking->start_time, 0, 5))->toBe('07:30');
 });

@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\PujariProfile;
 use App\Models\Wishlist;
 use App\Models\WishlistItem;
+use App\Services\Priests\PriestOffers;
 use App\Services\Store\StoreCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,14 +127,14 @@ class CustomerWishlistController extends Controller
             ->where('is_active', true)
             ->where('status', 'active')
             ->whereIn('id', $ids)
-            ->with(['category:id,name', 'pricing' => fn ($q) => $q->where('is_active', true)->with('currency')])
+            ->with(['category:id,name', 'pricing' => fn ($q) => $q->where('is_active', true)->with('currency'), ...PriestOffers::WITH])
             ->get()
             ->keyBy('id');
         $images = app(PoojaController::class);
 
         return $ids->map(fn ($id) => $poojas->get($id))->filter()->map(function (Pooja $pooja) use ($images) {
             $price = $pooja->pricing->sortByDesc('is_default')->first();
-            $amount = $price ? (float) $price->amount - (float) $price->discount_amount : null;
+            $amount = PriestOffers::tiers($pooja)[0]['final'] ?? ($price ? (float) $price->amount - (float) $price->discount_amount : null);
 
             return [
                 'id' => $pooja->id,
@@ -161,7 +162,7 @@ class CustomerWishlistController extends Controller
             ->where('profile_status', '!=', 'incomplete')
             ->where('verification_status', 'approved')
             ->with(['user.profile'])
-            ->withMin(['services as min_price' => fn ($q) => $q->where('is_active', true)->where('price', '>', 0)], 'price')
+            ->withMin(['services as min_price' => fn ($q) => $q->onWebsite()], 'price')
             ->get()
             ->keyBy('id');
 

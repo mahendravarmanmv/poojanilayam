@@ -66,7 +66,7 @@
                             @php
                                 $puMissing = fn (string $key) => in_array($key, $missing, true);
                                 $puOld = $puErrors->any();
-                                $puRows = $puOld ? array_values(array_filter((array) old('services', []), 'is_array')) : $values['services'];
+                                $puRows = $puOld ? array_values(array_filter((array) old('services', []), 'is_array')) : array_map([\App\Services\Priests\PriestPoojas::class, 'formRow'], $values['services']);
                                 $puLanguages = array_map('intval', array_filter($puOld ? (array) old('languages', []) : $values['languages'], 'is_scalar'));
                                 $puDays = array_map('intval', array_filter($puOld ? (array) old('days', []) : ($values['times']['days'] ?? []), 'is_scalar'));
                                 $puTime = fn (string $key, int $window, int $side) => $puOld ? old($key) : ($values['times']['windows'][$window][$side] ?? '');
@@ -98,7 +98,7 @@
                                 <span>Please check the highlighted fields.@if ($puErrors->any()) If you had chosen a photo, please choose it again.@endif</span>
                             </div>
 
-                            <form method="POST" action="{{ route('priest.update.store', $token) }}" enctype="multipart/form-data" novalidate data-pj-form data-pj-start="1" data-pj-min="{{ $puMissing('services') ? 0 : 1 }}" data-pj-max="{{ $maxServices }}">
+                            <form method="POST" action="{{ route('priest.update.store', $token) }}" enctype="multipart/form-data" novalidate data-pj-form data-pj-start="1">
                                 @csrf
                                 <input type="hidden" name="seen" value="{{ $seen }}">
 
@@ -174,20 +174,25 @@
 
                                     {{-- ---------- Poojas ---------- --}}
                                     <h2 class="pj-legend font-serif mt-5 mb-1">Your poojas @if (in_array('services', $stillMissing, true))<span class="badge rounded-pill text-bg-warning fs-6">Missing</span>@endif</h2>
-                                    <p class="small pd-muted mb-3">The poojas you perform, your dakshina, and how long each one takes.</p>
+                                    <p class="small pd-muted mb-3">The poojas you perform, your own packages and prices, and how long each one takes.</p>
                                     @if ($puErrors->has('services'))<div class="text-danger small mb-2">{{ $puErrors->first('services') }}</div>@endif
-                                    <div class="d-grid gap-3" data-pj-services>
-                                        @foreach ($puRows as $puRow)
-                                            @include('frontend.priests._join-service', ['index' => $loop->index, 'row' => $puRow, 'rowErrors' => $puErrors])
-                                        @endforeach
-                                    </div>
-                                    <template data-pj-service-template>
-                                        @include('frontend.priests._join-service', ['index' => '__INDEX__', 'row' => [], 'rowErrors' => null])
-                                    </template>
-                                    <datalist id="joinPoojas">
-                                        @foreach ($poojaNames as $puOption)<option value="{{ $puOption }}"></option>@endforeach
-                                    </datalist>
-                                    <button type="button" class="btn pg-btn-outline btn-sm rounded-pill px-3 mt-3 d-none" data-pj-add><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a pooja</button>
+                                    @foreach ($requests as $puRequest)
+                                        <div class="pj-service rounded-4 p-3 mb-3">
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <strong class="pj-ink">{{ $puRequest['name'] }}</strong>
+                                                <span @class(['badge rounded-pill', 'text-bg-warning' => ! $puRequest['rejected'], 'text-bg-danger' => $puRequest['rejected']])>{{ $puRequest['rejected'] ? 'Not approved' : 'Waiting for approval' }}</span>
+                                            </div>
+                                            @if ($puRequest['note'])<p class="small mb-0 mt-1">{{ $puRequest['note'] }}</p>@endif
+                                            <ul class="list-unstyled small pd-muted mt-1 mb-2">
+                                                @foreach ($puRequest['packages'] as $puPackage)<li>{{ $puPackage }}</li>@endforeach
+                                            </ul>
+                                            <div class="form-check mb-0">
+                                                <input type="checkbox" class="form-check-input" id="updateTakeBack{{ $puRequest['id'] }}" name="take_back[]" value="{{ $puRequest['id'] }}">
+                                                <label class="form-check-label small" for="updateTakeBack{{ $puRequest['id'] }}">{{ $puRequest['rejected'] ? 'Remove this pooja from my list' : 'Take this request back' }}</label>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                    @include('frontend.priests._join-services', ['rows' => $puRows, 'rowErrors' => $puErrors, 'min' => $minServices, 'max' => $maxServices, 'addText' => 'Add a pooja'])
 
                                     {{-- ---------- Days and times ---------- --}}
                                     <h2 class="pj-legend font-serif mt-5 mb-1">When you are free @if (in_array('times', $stillMissing, true))<span class="badge rounded-pill text-bg-warning fs-6">Missing</span>@endif</h2>

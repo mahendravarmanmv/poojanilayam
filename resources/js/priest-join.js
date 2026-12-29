@@ -2,6 +2,8 @@
    and a photo preview that also shrinks big phone photos before they are sent.
    Also runs the "update your details" page (/priest-update/...): one step, and only some of the fields. */
 
+import poojaRows from './pooja-rows';
+
 document.querySelectorAll('form[data-pj-form]').forEach((form) => {
     const steps = [...form.querySelectorAll('[data-pj-step]')];
     const labels = [...document.querySelectorAll('[data-pj-step-label]')];
@@ -57,32 +59,7 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
     form.addEventListener('input', clear);
     form.addEventListener('change', clear);
 
-    // ---------- Pooja rows ----------
-    const list = form.querySelector('[data-pj-services]');
-    const template = form.querySelector('[data-pj-service-template]');
-    const add = form.querySelector('[data-pj-add]');
-    const max = Number(form.dataset.pjMax);
-    const min = Number(form.dataset.pjMin ?? 1);
-    let nextIndex = list?.children.length;
-
-    const refreshRows = () => {
-        if (!list) return;
-        const rows = [...list.children];
-        rows.forEach((row) => row.querySelector('[data-pj-remove]').classList.toggle('d-none', rows.length <= min));
-        add.classList.toggle('d-none', rows.length >= max);
-    };
-    add?.addEventListener('click', () => {
-        list.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(nextIndex++)));
-        refreshRows();
-        list.lastElementChild.querySelector('input').focus();
-    });
-    list?.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-pj-remove]');
-        if (!button) return;
-        button.closest('[data-pj-service]').remove();
-        refreshRows();
-        add.focus();
-    });
+    form.querySelectorAll('[data-pr-list]').forEach(poojaRows);
 
     // ---------- Live profile card ----------
     const card = document.querySelector('[data-pj-card]');
@@ -188,6 +165,5 @@ document.querySelectorAll('form[data-pj-form]').forEach((form) => {
     });
 
     document.querySelector('[data-pj-steps]')?.classList.remove('d-none');
-    refreshRows();
     show(Number(form.dataset.pjStart) - 1, false);
 });

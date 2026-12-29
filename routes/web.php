@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\PriestBookingController;
 use App\Http\Controllers\Web\ReviewController;
 use App\Http\Controllers\Web\PoojaController;
+use App\Http\Controllers\Web\PoojaPriestController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\DigitalPoojaController;
 use App\Http\Controllers\Web\PriestController;
@@ -88,6 +89,10 @@ Route::prefix('poojas')
         Route::get('/{slug}/availability', [PoojaController::class, 'availability'])
             ->middleware('throttle:30,1')
             ->name('availability');
+
+        // Poojas offered by priests: open times, then on to the chosen (or a free) priest.
+        Route::get('/{slug}/times', [PoojaPriestController::class, 'times'])->middleware('throttle:60,1,pooja-times')->name('times');
+        Route::get('/{slug}/priest', [PoojaPriestController::class, 'choose'])->middleware('throttle:30,1,pooja-priest')->name('priest');
 
         // Old sample pages: the real result of a booking is in My Bookings.
         Route::redirect('/{slug}/booking-success', '/dashboard/bookings')

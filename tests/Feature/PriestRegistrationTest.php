@@ -11,32 +11,6 @@ use Illuminate\Support\Facades\Mail;
 
 uses(DatabaseTransactions::class);
 
-function joinPayload(array $overrides = []): array
-{
-    $language = Language::query()->firstOrCreate(['name' => 'Telugu'], ['code' => 'te']);
-
-    return array_merge([
-        'name' => 'Zqkarthik  Sharma',
-        'mobile' => '+91 98123 45670',
-        'email' => 'Zqkarthik@Example.test',
-        'location' => 'Hyderabad',
-        'experience_years' => '12',
-        'specialization' => 'Vedic Poojas',
-        'languages' => [$language->id],
-        'bio' => 'Studied in Tirupati.',
-        'services' => [
-            ['name' => 'Ganapathi Homam', 'price' => '3100', 'duration' => '90'],
-            ['name' => '', 'price' => '', 'duration' => ''],
-        ],
-        'consent' => '1',
-    ], $overrides);
-}
-
-function joinedPriest(): ?PujariProfile
-{
-    return PujariProfile::query()->whereHas('user', fn ($q) => $q->where('email', 'zqkarthik@example.test'))->first();
-}
-
 it('renders the registration page with SEO tags and no inline styles', function () {
     $html = $this->get('/join-as-priest')->assertOk()->getContent();
 
@@ -78,7 +52,7 @@ it('renders both emails', function () {
     $this->post(route('priest.join.store'), joinPayload());
 
     $html = (new PriestRegistrationReceivedMail(joinedPriest()->load(['user', 'experiences', 'languages.language', 'services'])))->render();
-    expect($html)->toContain('Ganapathi Homam')->and($html)->toContain('not on the website yet');
+    expect($html)->toContain('Zqganapathi Homam')->and($html)->toContain('not on the website yet');
 });
 
 it('keeps a new registration off every public page until it is approved', function () {
@@ -92,7 +66,11 @@ it('keeps a new registration off every public page until it is approved', functi
     $this->get(route('search', ['q' => 'Zqkarthik']))->assertOk()->assertDontSee('Zqkarthik Sharma');
 
     $priest->update(['verification_status' => 'approved', 'is_active' => true, 'profile_status' => 'active']);
-    $this->get(route('priest.show', $priest->slug))->assertOk()->assertSee('Ganapathi Homam');
+    // The new pooja still waits for its own approval.
+    $this->get(route('priest.show', $priest->slug))->assertOk()->assertDontSee('Zqganapathi Homam');
+    $priest->services()->first()->pooja->update(['status' => 'active', 'is_active' => true]);
+    $priest->services()->update(['is_active' => true]);
+    $this->get(route('priest.show', $priest->slug))->assertSee('Zqganapathi Homam');
 });
 
 it('never lets the form approve itself', function () {
@@ -105,13 +83,13 @@ it('rejects bad details and says which', function () {
     $this->from(route('priest.join'))
         ->post(route('priest.join.store'), joinPayload([
             'name' => 'http://spam.test', 'mobile' => '12345', 'email' => 'nope', 'languages' => [999999],
-            'services' => [['name' => 'Homam', 'price' => '-5', 'duration' => '7'], ['name' => 'homam', 'price' => '10', 'duration' => '60']],
+            'services' => [poojaRow('new:Zqhomam', [['price' => '-5']], ['duration' => '7']), poojaRow('new:zqhomam')],
             'consent' => null,
         ]))
         ->assertRedirect(route('priest.join'))
-        ->assertSessionHasErrorsIn('priest', ['name', 'mobile', 'email', 'languages.0', 'services.0.price', 'services.0.duration', 'services.1.name', 'consent']);
+        ->assertSessionHasErrorsIn('priest', ['name', 'mobile', 'email', 'languages.0', 'services.0.packages.0.price', 'services.0.duration', 'services.1.new_name', 'consent']);
 
-    $this->post(route('priest.join.store'), joinPayload(['services' => [['name' => '']]]))->assertSessionHasErrorsIn('priest', ['services']);
+    $this->post(route('priest.join.store'), joinPayload(['services' => [['pooja' => '']]]))->assertSessionHasErrorsIn('priest', ['services']);
     $this->post(route('priest.join.store'), joinPayload(['services' => 'x', 'name' => ['a'], 'mobile' => ['b'], 'email' => ['c']]))->assertSessionHasErrorsIn('priest', ['services', 'name', 'mobile', 'email']);
 });
 
@@ -119,7 +97,7 @@ it('shows server errors on the page without repeating them in the newsletter for
     $html = $this->followingRedirects()->from(route('priest.join'))
         ->post(route('priest.join.store'), joinPayload(['experience_years' => '']))->assertOk()->getContent();
 
-    expect($html)->toContain('data-pj-start="2"')->and($html)->toContain('Zqkarthik Sharma')->and($html)->toContain('value="Ganapathi Homam"');
+    expect($html)->toContain('data-pj-start="2"')->and($html)->toContain('Zqkarthik Sharma')->and($html)->toContain('value="Zqganapathi Homam"');
 });
 
 it('refuses a mobile or email that is already registered, however it was typed', function () {

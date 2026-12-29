@@ -12,19 +12,20 @@
     $hasReviews = $pooja['reviews'] > 0;
     $nextSlot = $pooja['next_slot_date'] ? \Carbon\Carbon::parse($pooja['next_slot_date'], 'Asia/Kolkata') : null;
     $nextSlotLabel = $nextSlot ? ($nextSlot->isToday() ? 'Today' : ($nextSlot->isTomorrow() ? 'Tomorrow' : $nextSlot->format('D, d M'))) : null;
-    $bookUrl = route('pooja.book', array_filter([
+    $priests = $pooja['priests']; // when priests offer it, the customer chooses a priest or lets us pick a free one
+    $bookUrl = $priests ? '#availability' : route('pooja.book', array_filter([
         'slug' => $pooja['slug'],
         'pricing' => $tier['id'] ?? null,
         'date' => $pooja['next_slot_date'],
     ]));
     $starClass = fn (float $value, int $i) => $value >= $i ? 'bi-star-fill' : ($value >= $i - 0.5 ? 'bi-star-half' : 'bi-star');
-    $samagriTiers = collect($tiers)->where('includes_samagri', true);
+    $samagriTiers = $priests ? collect() : collect($tiers)->where('includes_samagri', true);
     $paragraphs = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', (string) $pooja['description']))));
 
     // The hero already shows the short description, so "About" never repeats the same sentence.
     if (! $paragraphs || trim((string) $pooja['description']) === trim((string) $pooja['short_description'])) {
         $paragraphs = [$pooja['name'] . ' is performed by our verified Vedic priests, with the full sankalpam in your name and gotram.'
-            . ($pooja['duration'] ? ' The ritual takes about ' . $pooja['duration'] . '.' : '') . ' Choose a date above to see the open muhurtham slots.'];
+            . ($pooja['duration'] ? ' The ritual takes about ' . $pooja['duration'] . '.' : '') . ($priests ? ' Choose a day and time above. You can also choose your priest, or we pick the lowest-priced one who is free.' : ' Choose a date above to see the open muhurtham slots.')];
     }
     $aboutText = implode(' ', $paragraphs);
     $hasPreparation = $pooja['samagri'] || $pooja['instructions'];
@@ -32,8 +33,8 @@
     // "At a glance" facts: only things this pooja really has (no vague placeholders).
     $facts = array_values(array_filter([
         $pooja['duration'] ? ['bi-hourglass-split', 'Duration', 'About ' . $pooja['duration']] : null,
-        ['bi-patch-check', 'Performed by', 'Verified Vedic priests'],
-        $tiers ? ['bi-basket2', 'Samagri', $samagriTiers->count() === count($tiers) ? 'Included' : ($samagriTiers->isNotEmpty() ? 'Included in ' . $samagriTiers->pluck('title')->implode(' / ') : 'Arranged by you')] : null,
+        ['bi-patch-check', 'Performed by', $priests ? count($priests) . ' verified ' . Str::plural('priest', count($priests)) : 'Verified Vedic priests'],
+        $tiers && ! $priests ? ['bi-basket2', 'Samagri', $samagriTiers->count() === count($tiers) ? 'Included' : ($samagriTiers->isNotEmpty() ? 'Included in ' . $samagriTiers->pluck('title')->implode(' / ') : 'Arranged by you')] : null,
         $pooja['modes'] ? ['bi-geo-alt', 'Where', implode(' / ', $pooja['modes'])] : null,
         $pooja['temples'] ? ['bi-bank', Str::plural('Temple', count($pooja['temples'])), implode(', ', $pooja['temples'])] : null,
         $pooja['live_available'] ? ['bi-broadcast', 'Live streaming', 'Watch from anywhere'] : null,
@@ -42,6 +43,7 @@
     ]));
 
     $sections = array_values(array_filter([
+        $priests ? ['priests', 'Priests'] : null,
         ['pdAbout', 'About'],
         $pooja['benefits'] ? ['pdBenefits', 'Benefits'] : null,
         $pooja['procedure'] ? ['pdProcedure', 'Procedure'] : null,
@@ -264,7 +266,7 @@
                 <div class="ts-offer text-center" data-pd-cta>
                     <span class="ts-label text-uppercase d-block mb-2">Your offering</span>
                         {{-- Packages (radio cards); the price, discount and Book links follow the choice --}}
-                        @if ($tiers)
+                        @if ($tiers && ! $priests)
                             <fieldset class="{{ count($tiers) > 1 ? 'mb-4 text-start' : 'd-none' }}">
                                 <legend class="pd-label text-uppercase fw-semibold mb-2 text-center">Choose a package</legend>
                                 <div class="vstack gap-2">
@@ -297,6 +299,7 @@
 
 
                     @if ($tier)
+                        @if ($priests)<span class="ts-soft small">Starting from</span>@endif
                         <div class="ts-price fw-bold" data-pd-price>{{ $money($tier['final']) }}</div>
                         <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
                             <span class="ts-soft text-decoration-line-through {{ $tier['has_discount'] ? '' : 'd-none' }}" data-pd-was><span class="visually-hidden">Was </span><span data-pd-was-value>{{ $money($tier['amount']) }}</span></span>
@@ -307,6 +310,9 @@
                     @endif
                     <p class="ts-soft small mb-0 mt-1">{{ $taxNote }}</p>
 
+                    @if ($priests)
+                        @include('frontend.poojas._plan')
+                    @else
                     <div id="availability" class="my-4">
                         {{-- Without JavaScript the form opens the booking page on that date. --}}
                         <form action="{{ route('pooja.book', ['slug' => $pooja['slug']]) }}" method="GET" data-pd-avail-form
@@ -330,6 +336,7 @@
                     <a href="{{ $bookUrl }}" class="btn ts-btn btn-lg w-100 rounded-pill d-inline-flex align-items-center justify-content-center gap-2 py-2" data-pd-book rel="nofollow">
                         <span class="ts-om" lang="sa" aria-hidden="true">ॐ</span> <span data-pd-book-label>Offer This Pooja</span>
                     </a>
+                    @endif
                     <p class="ts-soft small mb-0 mt-3">Performed in your name and gotram<br><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Secure payment · Confirmation by SMS &amp; email</p>
                 </div>
             </div>
@@ -342,8 +349,8 @@
             <h2 id="pdHowTitle" class="visually-hidden">How booking works</h2>
             <ol class="list-unstyled row row-cols-2 row-cols-lg-4 g-4 mb-5 position-relative">
                 @foreach ([
-                    ['Light the lamp', 'Choose the day, muhurtham and package.'],
-                    ['Speak your sankalpam', 'Give your names, gotram and nakshatram.'],
+                    ['Light the lamp', $priests ? 'Choose the day and time, and your priest if you like.' : 'Choose the day, muhurtham and package.'],
+                    ['Speak your sankalpam', $priests ? 'See your priest and the price, then give your details.' : 'Give your names, gotram and nakshatram.'],
                     ['The mantras rise', 'Pay securely, and our priest performs the pooja for you.'],
                     ['Receive the grace', 'Carry the blessing home to your family.'],
                 ] as [$title, $text])
@@ -383,6 +390,10 @@
                 </ul>
             </div>
         </nav>
+    @endif
+
+    @if ($priests)
+        @include('frontend.poojas._priests')
     @endif
 
     {{-- ============================ About ============================ --}}
@@ -690,12 +701,20 @@
                 </div>
             @endif
         </div>
+        @if ($priests)
+        <a href="#availability" class="btn pg-btn-gold rounded-pill d-inline-flex align-items-center flex-shrink-0 px-3 px-sm-4 position-relative overflow-hidden" tabindex="-1" data-pd-check-dates>Book Now</a>
+        @else
         <a href="#availability" class="btn pg-btn-ghost rounded-pill d-none d-md-inline-flex align-items-center gap-2 flex-shrink-0" tabindex="-1" data-pd-check-dates>
             <i class="bi bi-calendar3" aria-hidden="true"></i> Check Dates
         </a>
         <a href="{{ $bookUrl }}" class="btn pg-btn-gold rounded-pill d-inline-flex align-items-center flex-shrink-0 px-3 px-sm-4 position-relative overflow-hidden" tabindex="-1" data-pd-book rel="nofollow">Book Now</a>
+        @endif
     </div>
 </div>
+
+@if ($priests)
+    @include('frontend.poojas._priest-picker')
+@endif
 
 @if ($mainImage)
     <div class="modal fade" id="pdZoom" tabindex="-1" aria-label="{{ $pooja['name'] }} photo" aria-hidden="true">

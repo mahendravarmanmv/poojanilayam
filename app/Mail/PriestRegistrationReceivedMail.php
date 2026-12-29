@@ -44,7 +44,9 @@ class PriestRegistrationReceivedMail extends TransactionalMail
             'Specialization' => $priest->experiences->pluck('title')->filter()->implode(', '),
             'Languages' => $priest->languages->map(fn ($item) => $item->language?->name)->filter()->implode(', '),
             'Poojas and prices' => $priest->services
-                ->map(fn ($service) => $service->service_name . ': ' . self::money($service->price) . ', ' . $service->duration_minutes . ' minutes')
+                ->map(fn ($service) => $service->service_name . ': '
+                    . $service->offers()->map(fn ($package) => ($package->exists ? $package->title . ' ' : '') . self::money($package->payable()))->implode(', ')
+                    . ', ' . $service->duration_minutes . ' minutes' . ($service->pooja?->status === 'pending' ? ' (new pooja, waiting for approval)' : ''))
                 ->implode("\n"),
         ];
     }

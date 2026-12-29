@@ -176,3 +176,87 @@ function payuPost(string $txnid, string $status, float $amount, string $module, 
 
     return $data;
 }
+
+/** A pooja of the central list. */
+function centralPooja(string $name, array $attributes = []): App\Models\Pooja
+{
+    return App\Models\Pooja::query()->forceCreate($attributes + [
+        'pooja_code' => 'CP-' . Illuminate\Support\Str::upper(Illuminate\Support\Str::random(8)), 'name' => $name,
+        'slug' => Illuminate\Support\Str::slug($name) . '-' . Illuminate\Support\Str::lower(Illuminate\Support\Str::random(5)),
+        'duration_minutes' => 90, 'status' => 'active', 'is_active' => true,
+    ]);
+}
+
+/** A pooja row as the priest forms send it: $pooja is an id, "keep", or "new:Name". */
+function poojaRow(int|string $pooja, array $packages = [['price' => '3100']], array $more = []): array
+{
+    $new = str_starts_with((string) $pooja, 'new:');
+
+    return $more + [
+        'pooja' => $new ? 'new' : (string) $pooja, 'new_name' => $new ? substr((string) $pooja, 4) : '', 'duration' => '90',
+        'packages' => array_map(fn ($package) => $package + ['type' => 'standard'], $packages),
+    ];
+}
+
+function joinPayload(array $overrides = []): array
+{
+    $language = App\Models\Language::query()->firstOrCreate(['name' => 'Telugu'], ['code' => 'te']);
+
+    return array_merge([
+        'name' => 'Zqkarthik  Sharma',
+        'mobile' => '+91 98123 45670',
+        'email' => 'Zqkarthik@Example.test',
+        'location' => 'Hyderabad',
+        'experience_years' => '12',
+        'specialization' => 'Vedic Poojas',
+        'languages' => [$language->id],
+        'bio' => 'Studied in Tirupati.',
+        'services' => [
+            poojaRow('new:Zqganapathi Homam'),
+            ['pooja' => '', 'duration' => '', 'packages' => [['type' => 'standard', 'price' => '']]],
+        ],
+        'consent' => '1',
+    ], $overrides);
+}
+
+function joinedPriest(): ?App\Models\PujariProfile
+{
+    return App\Models\PujariProfile::query()->whereHas('user', fn ($q) => $q->where('email', 'zqkarthik@example.test'))->first();
+}
+
+function linkPriest(array $attributes = []): App\Models\PujariProfile
+{
+    $user = App\Models\User::query()->forceCreate(['name' => 'Zqkarthik Sharma', 'email' => 'zqlink@example.test', 'mobile' => '+91 9812345670', 'password' => 'x', 'status' => 'active']);
+    App\Models\UserProfile::query()->create(['user_id' => $user->id, 'first_name' => 'Zqkarthik', 'last_name' => 'Sharma', 'display_name' => 'Zqkarthik Sharma']);
+    $priest = App\Models\PujariProfile::query()->forceCreate($attributes + [
+        'user_id' => $user->id, 'pujari_number' => 'PUJ-' . Illuminate\Support\Str::upper(Illuminate\Support\Str::random(8)), 'display_name' => 'Zqkarthik Sharma', 'location' => 'Hyderabad',
+        'experience_years' => 12, 'profile_status' => 'active', 'verification_status' => 'approved', 'is_active' => true,
+    ]);
+    $priest->experiences()->create(['title' => 'Vedic Poojas', 'experience_years' => 12]);
+    $priest->languages()->create(['language_id' => App\Models\Language::query()->firstOrCreate(['name' => 'Telugu'], ['code' => 'te'])->id]);
+    $priest->services()->create(['service_name' => 'Ganapathi Homam', 'price' => 3100, 'duration_minutes' => 90, 'is_active' => true, 'sort_order' => 1]);
+
+    return $priest->fresh();
+}
+
+/** The form exactly as the page shows it, with changes on top. */
+function linkForm($test, string $token, array $overrides = []): array
+{
+    $html = $test->get(route('priest.update', $token))->assertOk()->getContent();
+    preg_match('/name="seen" value="(\w+)"/', $html, $seen);
+    $priest = App\Models\PujariProfile::query()->whereHas('user', fn ($q) => $q->where('email', 'zqlink@example.test'))->first();
+
+    return array_merge([
+        'seen' => $seen[1], 'location' => $priest->location, 'experience_years' => $priest->experience_years,
+        'specialization' => $priest->experiences()->value('title'), 'languages' => $priest->languages()->pluck('language_id')->all(), 'bio' => $priest->bio,
+        'services' => $priest->services()->where('is_active', true)->get()->map(fn ($s) => App\Services\Priests\PriestPoojas::formRow(App\Services\Priests\PriestPoojas::row($s)))->all(),
+    ], $overrides);
+}
+
+function openLink($test, App\Models\PujariProfile $priest): string
+{
+    $token = App\Models\PriestUpdate::issue($priest);
+    $test->post(route('priest.update.confirm', $token), ['mobile' => '098123 45670'])->assertRedirect(route('priest.update', $token))->assertSessionHasNoErrors();
+
+    return $token;
+}

@@ -63,6 +63,7 @@ class PriestBookingConfirmedMail extends TransactionalMail
             'Duration' => $b->duration_minutes ? $b->duration_minutes . ' minutes' : null,
             'Booked by' => trim($b->first_name . ' ' . $b->last_name),
             'Address' => collect([$b->address, trim($b->city . ', ' . $b->state . ' ' . $b->pincode, ', ')])->filter(fn ($l) => filled($l))->implode("\n"),
+            'Sankalpam' => $b->sankalpam,
         ];
     }
 

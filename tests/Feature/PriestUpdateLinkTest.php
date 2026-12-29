@@ -15,43 +15,6 @@ uses(DatabaseTransactions::class);
 
 beforeEach(fn () => Mail::fake());
 
-function linkPriest(array $attributes = []): PujariProfile
-{
-    $user = User::query()->forceCreate(['name' => 'Zqkarthik Sharma', 'email' => 'zqlink@example.test', 'mobile' => '+91 9812345670', 'password' => 'x', 'status' => 'active']);
-    UserProfile::query()->create(['user_id' => $user->id, 'first_name' => 'Zqkarthik', 'last_name' => 'Sharma', 'display_name' => 'Zqkarthik Sharma']);
-    $priest = PujariProfile::query()->forceCreate($attributes + [
-        'user_id' => $user->id, 'pujari_number' => 'PUJ-' . Str::upper(Str::random(8)), 'display_name' => 'Zqkarthik Sharma', 'location' => 'Hyderabad',
-        'experience_years' => 12, 'profile_status' => 'active', 'verification_status' => 'approved', 'is_active' => true,
-    ]);
-    $priest->experiences()->create(['title' => 'Vedic Poojas', 'experience_years' => 12]);
-    $priest->languages()->create(['language_id' => Language::query()->firstOrCreate(['name' => 'Telugu'], ['code' => 'te'])->id]);
-    $priest->services()->create(['service_name' => 'Ganapathi Homam', 'price' => 3100, 'duration_minutes' => 90, 'is_active' => true, 'sort_order' => 1]);
-
-    return $priest->fresh();
-}
-
-/** The form exactly as the page shows it, with changes on top. */
-function linkForm($test, string $token, array $overrides = []): array
-{
-    $html = $test->get(route('priest.update', $token))->assertOk()->getContent();
-    preg_match('/name="seen" value="(\w+)"/', $html, $seen);
-    $priest = PujariProfile::query()->whereHas('user', fn ($q) => $q->where('email', 'zqlink@example.test'))->first();
-
-    return array_merge([
-        'seen' => $seen[1], 'location' => $priest->location, 'experience_years' => $priest->experience_years,
-        'specialization' => $priest->experiences()->value('title'), 'languages' => $priest->languages()->pluck('language_id')->all(), 'bio' => $priest->bio,
-        'services' => $priest->services()->where('is_active', true)->get()->map(fn ($s) => ['id' => $s->id, 'name' => $s->service_name, 'price' => (string) ($s->price + 0), 'duration' => $s->duration_minutes])->all(),
-    ], $overrides);
-}
-
-function openLink($test, PujariProfile $priest): string
-{
-    $token = PriestUpdate::issue($priest);
-    $test->post(route('priest.update.confirm', $token), ['mobile' => '098123 45670'])->assertRedirect(route('priest.update', $token))->assertSessionHasNoErrors();
-
-    return $token;
-}
-
 it('shows nothing about the priest until the registered mobile number is entered', function () {
     $token = PriestUpdate::issue(linkPriest());
 
@@ -95,10 +58,11 @@ it('keeps edits waiting for the team, without touching the website', function ()
     $priest = linkPriest();
     $token = openLink($this, $priest);
     $service = $priest->services()->first();
+    $griha = centralPooja('Zqgriha Pravesham');
 
     $form = linkForm($this, $token, [
         'location' => 'Chennai', 'bio' => "Studied in Tirupati.\r\nServed 5 temples.",
-        'services' => [['id' => $service->id, 'name' => 'Ganapathi Homam', 'price' => '3500', 'duration' => 90], ['name' => 'Griha Pravesham', 'price' => '5000', 'duration' => 120], ['name' => '', 'price' => '']],
+        'services' => [poojaRow('keep', [['price' => '3500']], ['id' => $service->id]), poojaRow($griha->id, [['price' => '5000', 'discount' => '4500', 'samagri' => '1']]), ['pooja' => '']],
         'days' => ['1', '0'], 'from1' => '06:00', 'to1' => '12:00', 'from2' => '16:00', 'to2' => '20:00',
         // Locked and internal fields are never read.
         'name' => 'Someone Else', 'display_name' => 'Someone Else', 'mobile' => '9000000000', 'email' => 'x@example.test', 'verification_status' => 'approved', 'photo_path' => 'x',
@@ -108,7 +72,10 @@ it('keeps edits waiting for the team, without touching the website', function ()
     $update = PriestUpdate::query()->where('pujari_profile_id', $priest->id)->first();
     expect($update->details)->toEqual([
         'location' => 'Chennai', 'bio' => "Studied in Tirupati.\nServed 5 temples.",
-        'services' => ['rows' => [['id' => $service->id, 'name' => 'Ganapathi Homam', 'price' => 3500, 'duration' => 90], ['id' => null, 'name' => 'Griha Pravesham', 'price' => 5000, 'duration' => 120]], 'removed' => []],
+        'services' => ['rows' => [
+            ['id' => $service->id, 'pooja_id' => null, 'name' => 'Ganapathi Homam', 'duration' => 90, 'packages' => [['type' => 'standard', 'title' => 'Standard', 'price' => 3500, 'discount' => null, 'description' => '', 'samagri' => false]]],
+            ['id' => null, 'pooja_id' => $griha->id, 'name' => 'Zqgriha Pravesham', 'duration' => 90, 'packages' => [['type' => 'standard', 'title' => 'Standard', 'price' => 5000, 'discount' => 4500, 'description' => '', 'samagri' => true]]],
+        ], 'removed' => []],
         'times' => ['days' => [0, 1], 'windows' => [['06:00', '12:00'], ['16:00', '20:00']]],
     ])->and($update->submitted_at)->not->toBeNull();
     Mail::assertSent(AdminAlertMail::class, 1);
@@ -116,10 +83,10 @@ it('keeps edits waiting for the team, without touching the website', function ()
     $fresh = PujariProfile::query()->find($priest->id);
     expect($fresh->location)->toBe('Hyderabad')->and($fresh->user->mobile)->toBe('+91 9812345670')->and($fresh->display_name)->toBe('Zqkarthik Sharma')
         ->and((float) $service->fresh()->price)->toBe(3100.0)->and($fresh->availabilities()->count())->toBe(0);
-    $this->get(route('priest.show', $priest->slug))->assertOk()->assertDontSee('Chennai')->assertDontSee('Griha Pravesham');
+    $this->get(route('priest.show', $priest->slug))->assertOk()->assertDontSee('Chennai')->assertDontSee('Zqgriha Pravesham');
 
     // Coming back shows what was sent; putting the old values back takes it back.
-    $this->get(route('priest.update', $token))->assertSee('Chennai')->assertSee('Griha Pravesham')->assertSee('Waiting for our team to check');
+    $this->get(route('priest.update', $token))->assertSee('Chennai')->assertSee('Zqgriha Pravesham')->assertSee('value="4500"', false)->assertSee('Waiting for our team to check');
     $this->post(route('priest.update.store', $token), linkForm($this, $token))->assertSessionHas('priest_update_result', 'removed');
     expect($update->fresh()->details)->toBeNull()->and($update->fresh()->submitted_at)->toBeNull();
     $this->post(route('priest.update.store', $token), linkForm($this, $token))->assertSessionHas('priest_update_result', 'nothing');
@@ -133,8 +100,8 @@ it('does not let a saved detail be emptied, or a bad value in', function () {
     $this->post(route('priest.update.store', $token), linkForm($this, $token, ['location' => ' ', 'experience_years' => '', 'specialization' => '<b>x', 'languages' => [], 'services' => []]))
         ->assertSessionHasErrorsIn('priest', ['location', 'experience_years', 'specialization', 'languages', 'services']);
     $this->post(route('priest.update.store', $token), linkForm($this, $token, [
-        'services' => [['id' => $id, 'name' => '', 'price' => ''], ['name' => 'Homam', 'price' => '-1', 'duration' => 7]], 'languages' => [999999], 'days' => ['9'], 'from1' => ['x'], 'location' => ['a'], 'bio' => ['b'],
-    ]))->assertSessionHasErrorsIn('priest', ['services.0.name', 'services.0.price', 'services.1.price', 'services.1.duration', 'languages.0', 'times', 'location', 'bio']);
+        'services' => [poojaRow('', [['price' => '']], ['id' => $id]), poojaRow('new:Zqhomam', [['price' => '-1']], ['duration' => 7])], 'languages' => [999999], 'days' => ['9'], 'from1' => ['x'], 'location' => ['a'], 'bio' => ['b'],
+    ]))->assertSessionHasErrorsIn('priest', ['services.0.pooja', 'services.0.packages.0.price', 'services.1.packages.0.price', 'services.1.duration', 'languages.0', 'times', 'location', 'bio']);
 
     foreach ([['days' => ['1']], ['from1' => '06:00', 'to1' => '08:00'], ['days' => ['1'], 'from1' => '08:00', 'to1' => '06:00'],
         ['days' => ['1'], 'from1' => '06:00', 'to1' => '12:00', 'from2' => '11:00', 'to2' => '14:00'], ['days' => ['1'], 'from1' => '06:00', 'to1' => '12:00', 'from2' => '13:00']] as $times) {
@@ -153,11 +120,12 @@ it('treats another priest\'s pooja as a new one', function () {
     $other = Illuminate\Support\Facades\DB::table('pujari_services')->where('pujari_profile_id', '!=', $priest->id)->first();
     $token = openLink($this, $priest);
     $own = $priest->services()->first();
+    $stolen = centralPooja('Zqstolen');
 
     $this->post(route('priest.update.store', $token), linkForm($this, $token, ['services' => [
-        ['id' => $own->id, 'name' => 'Ganapathi Homam', 'price' => '3100', 'duration' => 90], ['id' => $other->id ?? 999999, 'name' => 'Stolen', 'price' => '1', 'duration' => 60],
+        poojaRow('keep', more: ['id' => $own->id]), poojaRow($stolen->id, more: ['id' => $other->id ?? 999999]),
     ]]))->assertSessionHasNoErrors();
-    expect(PriestUpdate::query()->where('pujari_profile_id', $priest->id)->first()->details['services'])->toEqual(['rows' => [['id' => null, 'name' => 'Stolen', 'price' => 1, 'duration' => 60]], 'removed' => []]);
+    expect(PriestUpdate::query()->where('pujari_profile_id', $priest->id)->first()->details['services'])->toEqual(['removed' => [], 'rows' => [['id' => null, 'pooja_id' => $stolen->id, 'name' => 'Zqstolen', 'duration' => 90, 'packages' => [['type' => 'standard', 'title' => 'Standard', 'price' => 3100, 'discount' => null, 'description' => '', 'samagri' => false]]]]]);
 });
 
 it('never offers an old value back when the team corrected the profile meanwhile', function () {

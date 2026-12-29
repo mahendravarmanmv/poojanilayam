@@ -204,6 +204,7 @@ class CustomerBookingController extends Controller
             'Email' => $booking->email,
             'Duration' => $booking->duration_minutes ? $booking->duration_minutes . ' minutes' : null,
             'Venue' => collect([$booking->address, $booking->city, $booking->state, $booking->pincode])->filter()->implode(', '),
+            'Sankalpam' => $booking->sankalpam,
         ], fn ($v) => filled($v));
 
         return $this->detailView($item, [

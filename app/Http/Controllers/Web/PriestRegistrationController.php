@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Language;
-use App\Models\Pooja;
 use App\Models\User;
 use App\Services\Email\TransactionalEmails;
 use App\Services\Priests\PriestPhoto;
+use App\Services\Priests\PriestPoojas;
 use App\Services\Priests\PriestRegistrar;
 use App\Support\SupportContact;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -26,10 +26,7 @@ class PriestRegistrationController extends Controller
     private const ERROR_BAG = 'priest';
 
     /** Minutes => label */
-    public const DURATIONS = [
-        30 => '30 minutes', 45 => '45 minutes', 60 => '1 hour', 90 => '1½ hours', 120 => '2 hours', 150 => '2½ hours',
-        180 => '3 hours', 240 => '4 hours', 300 => '5 hours', 360 => '6 hours', 480 => '8 hours',
-    ];
+    public const DURATIONS = PriestPoojas::DURATIONS;
 
     public const SPECIALIZATIONS = [
         'Vedic Poojas', 'Homam', 'Satyanarayana Vratham', 'Griha Pravesham', 'Marriage Ceremonies',
@@ -40,7 +37,7 @@ class PriestRegistrationController extends Controller
     {
         return view('frontend.priests.join', [
             'languages' => Language::query()->orderBy('name')->get(['id', 'name']),
-            'poojaNames' => Pooja::query()->where('is_active', true)->where('status', 'active')->orderBy('name')->limit(100)->pluck('name'),
+            'choices' => PriestPoojas::choices(),
             'specializations' => self::SPECIALIZATIONS,
             'durations' => self::DURATIONS,
             'maxServices' => self::MAX_SERVICES,
@@ -58,7 +55,7 @@ class PriestRegistrationController extends Controller
 
         $this->tidy($request);
 
-        $data = $request->validateWithBag(self::ERROR_BAG, [
+        $validator = validator($request->all(), [
             'name' => ['required', 'string', 'min:3', 'max:150', 'not_regex:/https?:|www\.|[<>]/i'],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'email' => ['required', 'email', 'max:191'],
@@ -70,9 +67,6 @@ class PriestRegistrationController extends Controller
             'languages.*' => ['integer', Rule::exists('languages', 'id')],
             'bio' => ['nullable', 'string', 'max:1000'],
             'services' => ['required', 'array', 'min:1', 'max:' . self::MAX_SERVICES],
-            'services.*.name' => ['required', 'string', 'max:150', 'distinct:ignore_case'],
-            'services.*.price' => ['required', 'integer', 'min:1', 'max:999999'],
-            'services.*.duration' => ['required', 'integer', Rule::in(array_keys(self::DURATIONS))],
             'consent' => ['accepted'],
         ], [
             'name.*' => 'Please enter your full name.',
@@ -88,12 +82,15 @@ class PriestRegistrationController extends Controller
             'bio.max' => 'Please keep this under 1000 characters.',
             'services.required' => 'Please add at least one pooja.',
             'services.max' => 'You can add up to ' . self::MAX_SERVICES . ' poojas now, and more later.',
-            'services.*.name.distinct' => 'This pooja is already in your list.',
-            'services.*.name.*' => 'Please enter the pooja name.',
-            'services.*.price.*' => 'Please enter your price in whole rupees.',
-            'services.*.duration.*' => 'Please choose how long it takes.',
             'consent.accepted' => 'Please agree before you submit.',
         ]);
+        $validator->after(function ($validator) use ($request) {
+            if (! $validator->errors()->has('services')) {
+                $validator->errors()->merge(PriestPoojas::errors($request->input('services'), array_keys(self::DURATIONS)));
+            }
+        });
+        $data = $validator->validateWithBag(self::ERROR_BAG);
+        $data['services'] = PriestPoojas::values($data['services']);
 
         $this->assertNew($data['mobile'], $data['email']);
 
@@ -136,7 +133,6 @@ class PriestRegistrationController extends Controller
         }
 
         $email = $request->input('email');
-        $services = $request->input('services');
 
         $request->merge([
             'name' => $text($request->input('name')),
@@ -144,12 +140,7 @@ class PriestRegistrationController extends Controller
             'specialization' => $text($request->input('specialization')),
             'mobile' => $mobile,
             'email' => is_string($email) ? mb_strtolower(trim($email)) : $email,
-            'services' => is_array($services)
-                ? collect($services)
-                    ->filter(fn ($row) => is_array($row) && (filled($row['name'] ?? null) || filled($row['price'] ?? null)))
-                    ->map(fn ($row) => ['name' => $text($row['name'] ?? null), 'price' => $row['price'] ?? null, 'duration' => $row['duration'] ?? null])
-                    ->values()->all()
-                : $services,
+            'services' => PriestPoojas::tidy($request->input('services')),
         ]);
     }
 

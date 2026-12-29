@@ -122,7 +122,7 @@
                             <span>Please check the highlighted fields.@if ($pjErrors->any()) If you had chosen a photo, please choose it again.@endif</span>
                         </div>
 
-                        <form method="POST" action="{{ route('priest.join.store') }}" enctype="multipart/form-data" novalidate data-pj-form data-pj-start="{{ $pjStart }}" data-pj-max="{{ $maxServices }}">
+                        <form method="POST" action="{{ route('priest.join.store') }}" enctype="multipart/form-data" novalidate data-pj-form data-pj-start="{{ $pjStart }}">
                             @csrf
 
                             {{-- Spam trap: hidden from people and screen readers --}}
@@ -227,27 +227,13 @@
                             {{-- ---------- Step 3 ---------- --}}
                             <fieldset class="mb-4" data-pj-step>
                                 <legend class="pj-legend font-serif mb-1" tabindex="-1">Your poojas</legend>
-                                <p class="small pd-muted mb-3">Add the poojas you perform, with your price and how long each one takes. Our team can change these for you later.</p>
+                                <p class="small pd-muted mb-3">Choose the poojas you perform and set your own prices. You can add more than one package for a pooja.</p>
 
                                 @if ($pjErrors->has('services'))
                                     <div class="text-danger small mb-2">{{ $pjErrors->first('services') }}</div>
                                 @endif
 
-                                <div class="d-grid gap-3" data-pj-services>
-                                    @foreach ($pjRows as $pjRow)
-                                        @include('frontend.priests._join-service', ['index' => $loop->index, 'row' => is_array($pjRow) ? $pjRow : [], 'rowErrors' => $pjErrors])
-                                    @endforeach
-                                </div>
-                                <template data-pj-service-template>
-                                    @include('frontend.priests._join-service', ['index' => '__INDEX__', 'row' => [], 'rowErrors' => null])
-                                </template>
-                                <datalist id="joinPoojas">
-                                    @foreach ($poojaNames as $pjOption)<option value="{{ $pjOption }}"></option>@endforeach
-                                </datalist>
-
-                                <button type="button" class="btn pg-btn-outline btn-sm rounded-pill px-3 mt-3 d-none" data-pj-add>
-                                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add another pooja
-                                </button>
+                                @include('frontend.priests._join-services', ['rows' => $pjRows, 'rowErrors' => $pjErrors, 'min' => 1, 'max' => $maxServices, 'addText' => 'Add another pooja'])
 
                                 <div class="form-check ct-consent rounded-3 p-3 ps-5 mt-4">
                                     <input type="checkbox" id="joinConsent" name="consent" value="1" @class(['form-check-input', 'is-invalid' => $pjErrors->has('consent')]) required @checked(old('consent'))>

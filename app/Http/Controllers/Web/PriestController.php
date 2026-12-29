@@ -9,6 +9,7 @@ use App\Models\PujariProfile;
 use App\Models\PujariService;
 use App\Models\Review;
 use App\Models\Tax;
+use App\Services\Priests\PriestOffers;
 use App\Services\Priests\PriestProfilePage;
 use App\Services\Priests\PriestSlotService;
 use App\Services\Priests\PriestsPageContent;
@@ -303,6 +304,10 @@ class PriestController extends Controller
             'priest' => $profile,
             'services' => $services,
             'selectedService' => $selectedService,
+            'selectedPackage' => (int) $request->query('package'),
+            // Sent here from a pooja page without choosing a priest.
+            'assigned' => $request->boolean('assigned'),
+            'poojaUrl' => $selectedService && $selectedService['pooja_slug'] ? route('pooja.show', ['slug' => $selectedService['pooja_slug'], 'date' => $request->query('date')]) : null,
             'serviceSlots' => $serviceSlots,
             'taxes' => $this->priestTaxes(),
             'today' => PriestSlotService::today(),
@@ -443,16 +448,18 @@ class PriestController extends Controller
     private function mapServices(PujariProfile $priest): Collection
     {
         return $priest->services()
-            ->where('is_active', true)
-            ->where('price', '>', 0)
+            ->onWebsite()
+            ->with(['packages', 'pooja:id,slug'])
             ->orderBy('sort_order')
             ->orderBy('service_name')
             ->get()
             ->map(fn (PujariService $service) => [
                 'id' => $service->id,
                 'name' => $service->service_name,
+                'pooja_slug' => $service->pooja?->slug,
                 'description' => trim((string) $service->description),
-                'price' => round((float) $service->price, 2),
+                'price' => round((float) $service->offers()->min(fn ($package) => $package->payable()), 2),
+                'packages' => PriestOffers::packages($service)->all(),
                 'duration' => max(5, (int) ($service->duration_minutes ?: 60)),
                 'duration_label' => $this->formatDuration(max(5, (int) ($service->duration_minutes ?: 60))),
             ])

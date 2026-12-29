@@ -9,6 +9,7 @@
 
     $value = fn (string $field) => old($field, $prefill[$field] ?? '');
     $requestedDate = (string) request('date', '');
+    $requestedTime = (string) request('time', '');
 
     // Date strip: today and the next days the booking window covers (India time).
     $strip = collect(range(0, $daysAhead - 1))->map(fn ($i) => $today->copy()->addDays($i));
@@ -87,6 +88,10 @@
                 <div class="alert pd-note rounded-4 d-flex gap-2 mb-4" role="status" data-bk-arrive><i class="bi bi-hourglass-split flex-shrink-0" aria-hidden="true"></i><span><strong>Payment not completed.</strong> If money was debited, we confirm it automatically within a few minutes and email you. Otherwise you can book again below.</span></div>
             @endif
 
+            @if ($assigned && $poojaUrl)
+                <div class="alert pd-note rounded-4 d-flex gap-2 mb-4" role="status"><i class="bi bi-person-check-fill flex-shrink-0" aria-hidden="true"></i><span><strong>We chose {{ $priest['name'] }} for you</strong>, the lowest-priced priest who is free at your time. Check the packages and price below before you pay, or <a href="{{ $poojaUrl }}#availability" class="bk-link">choose another priest</a>.</span></div>
+            @endif
+
             @if ($services->isEmpty())
                 {{-- No bookable services yet --}}
                 <div class="bk-step rounded-4 p-4 p-sm-5 text-center mx-auto pg-mw-720">
@@ -102,7 +107,7 @@
             <div class="row g-4 g-xl-5 align-items-start">
                 <div class="col-12 col-lg-8">
                     <form id="priestBookingForm" method="POST" action="{{ route('priest.booking.store', ['slug' => $priest['slug']]) }}" novalidate
-                          data-requested-date="{{ $requestedDate }}">
+                          data-requested-date="{{ $requestedDate }}" data-requested-time="{{ $requestedTime }}">
                         @csrf
                         <input type="hidden" name="booking_date" value="" data-bk-field="date">
                         <input type="hidden" name="availability_id" value="" data-bk-field="availability">
@@ -136,8 +141,33 @@
                                                     <span class="d-block small pp-svc-desc mt-1">{{ Str::limit($service['description'], 140) }}</span>
                                                 @endif
                                             </span>
-                                            <strong class="bk-price flex-shrink-0">{{ $money($service['price']) }}</strong>
+                                            <strong class="bk-price flex-shrink-0 text-end">@if (count($service['packages']) > 1)<span class="small fw-normal bk-muted d-block">From</span>@endif{{ $money($service['price']) }}</strong>
                                         </label>
+                                        @if ($service['packages'][0]['id'])
+                                            @php $chosen = collect($service['packages'])->firstWhere('id', $selectedPackage) ?? $service['packages'][0]; @endphp
+                                            <div class="vstack gap-2 ps-3 ps-sm-5 pt-2 d-none" role="radiogroup" aria-label="Packages for {{ $service['name'] }}" data-bk-packages="{{ $service['id'] }}">
+                                                @foreach ($service['packages'] as $package)
+                                                    <div>
+                                                        <input type="radio" class="btn-check" name="package_choice" id="pkg{{ $package['id'] }}" value="{{ $package['id'] }}"
+                                                               data-name="{{ $package['title'] }}" data-price="{{ $package['final'] }}" @if ($chosen['id'] === $package['id']) data-bk-first @endif>
+                                                        <label for="pkg{{ $package['id'] }}" class="bk-pkg d-flex align-items-center gap-3 w-100 rounded-4 px-3 py-2">
+                                                            <span class="bk-radio rounded-circle flex-shrink-0" aria-hidden="true"></span>
+                                                            <span class="flex-grow-1 pd-minw-0">
+                                                                <span class="d-flex flex-wrap align-items-center gap-2">
+                                                                    <strong class="bk-ink">{{ $package['title'] }}</strong>
+                                                                    @if ($package['includes_samagri'])<span class="bk-tag rounded-pill"><i class="bi bi-basket2 me-1" aria-hidden="true"></i>Samagri included</span>@endif
+                                                                </span>
+                                                                @if ($package['description'] !== '')<span class="d-block small pp-svc-desc mt-1">{{ $package['description'] }}</span>@endif
+                                                            </span>
+                                                            <span class="text-end flex-shrink-0">
+                                                                @if ($package['has_discount'])<span class="d-block small bk-muted text-decoration-line-through"><span class="visually-hidden">Was </span>{{ $money($package['amount']) }}</span>@endif
+                                                                <strong class="bk-price">{{ $money($package['final']) }}</strong>
+                                                            </span>
+                                                        </label>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>
@@ -237,6 +267,11 @@
                                     <label for="bkPincode" class="bk-flabel d-block">PIN code <span class="text-danger">*</span></label>
                                     <input type="text" id="bkPincode" name="pincode" class="form-control bk-input" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="postal-code" required value="{{ $value('pincode') }}">
                                     <div class="bk-field-error small mt-1 d-none" data-bk-error="pincode"></div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="bkSankalpam" class="bk-flabel d-block">Sankalpam: names, gotram and nakshatram <span class="fw-normal bk-muted">(optional)</span></label>
+                                    <textarea id="bkSankalpam" name="sankalpam" class="form-control bk-input" rows="2" maxlength="500" placeholder="Ravi and Lakshmi, Bharadwaja gotram, Rohini">{{ $value('sankalpam') }}</textarea>
+                                    <div class="bk-field-error small mt-1 d-none" data-bk-error="sankalpam"></div>
                                 </div>
                             </div>
                         </section>
@@ -366,10 +401,29 @@
 
         var serviceRadio = function () { return form.querySelector('[data-bk-service]:checked'); };
 
+        // ---------- Packages of the chosen service ----------
+        var packageRadio = function () { return form.querySelector('[name="package_choice"]:checked'); };
+        var usePackages = function () {
+            var service = serviceRadio();
+            form.querySelectorAll('[data-bk-packages]').forEach(function (box) {
+                var on = !!service && box.getAttribute('data-bk-packages') === service.value;
+                box.classList.toggle('d-none', !on);
+                box.querySelectorAll('input').forEach(function (input) {
+                    input.disabled = !on;
+                    if (!on) input.checked = false;
+                });
+                if (on && !box.querySelector('input:checked')) box.querySelector('[data-bk-first]').checked = true;
+            });
+        };
+        form.querySelectorAll('[name="package_choice"]').forEach(function (radio) {
+            radio.addEventListener('change', function () { updatePrice(); hideMessage(); });
+        });
+
         // ---------- Price summary ----------
         var updatePrice = function () {
             var radio = serviceRadio();
-            var price = radio ? parseFloat(radio.getAttribute('data-price')) || 0 : 0;
+            var chosen = packageRadio();
+            var price = radio ? parseFloat((chosen || radio).getAttribute('data-price')) || 0 : 0;
             var rows = document.querySelector('[data-bk-tax-rows]');
             var taxTotal = 0;
             rows.innerHTML = '';
@@ -379,7 +433,7 @@
                 rows.insertAdjacentHTML('beforeend', '<div class="d-flex justify-content-between"><span class="bk-muted">' + esc(tax.name) + ' (' + esc(tax.percentage) + '%)</span><span>' + money(amount) + '</span></div>');
             });
             var total = round2(price + round2(taxTotal));
-            setSum('service', radio ? radio.getAttribute('data-name') : '—');
+            setSum('service', radio ? radio.getAttribute('data-name') + (chosen ? ' – ' + chosen.getAttribute('data-name') : '') : '—');
             setSum('duration', radio ? radio.getAttribute('data-duration') : '—');
             setSum('amount', money(price));
             setSum('total', money(total));
@@ -460,6 +514,7 @@
 
         var useService = function (preferredDate) {
             var radio = serviceRadio();
+            usePackages();
             currentSlots = radio ? (slotsByService[radio.value] || {}) : {};
             var open = {};
             Object.keys(currentSlots).forEach(function (d) { if (currentSlots[d] && currentSlots[d].length) open[d] = true; });
@@ -614,6 +669,11 @@
 
         // ---------- Start ----------
         useService(form.getAttribute('data-requested-date'));
+        var wantedTime = form.getAttribute('data-requested-time');
+        if (/^\d{2}:\d{2}$/.test(wantedTime) && selectedDate === form.getAttribute('data-requested-date')) {
+            var wantedSlot = document.getElementById('slot' + selectedDate.replace(/-/g, '') + wantedTime.replace(':', '') + '00');
+            if (wantedSlot) { wantedSlot.checked = true; wantedSlot.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
 
         // ---------- Arrival: glide to step 1 (or the payment message), just below the sticky header ----------
         var arrive = function () {

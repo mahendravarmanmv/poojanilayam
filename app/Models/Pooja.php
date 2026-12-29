@@ -65,6 +65,14 @@ class Pooja extends Model
         return $this->belongsToMany(PujariProfile::class, 'pooja_priests', 'pooja_id', 'pujari_profile_id');
     }
 
+    /** This pooja as offered by priests shown on the website, each with their own packages. */
+    public function priestServices(): HasMany
+    {
+        return $this->hasMany(PujariService::class)->onWebsite()
+            ->whereHas('pujariProfile', fn ($priest) => $priest
+                ->where('is_active', true)->where('profile_status', '!=', 'incomplete')->where('verification_status', 'approved'));
+    }
+
     /** False until deploy/pooja-priests.sql has been run, so nothing breaks before that. */
     public static function priestTicksAvailable(): bool
     {

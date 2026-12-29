@@ -51,6 +51,11 @@ class BookingController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
+        // Priests set the prices of this pooja: the customer books with the priest they choose, or one who is free.
+        if ($pooja->priestServices()->exists()) {
+            return redirect()->to(route('pooja.show', $pooja->slug) . '#availability');
+        }
+
         $inrCurrency = Currency::query()
             ->where('code', 'INR')
             ->where('is_active', true)
@@ -225,6 +230,10 @@ class BookingController extends Controller
             ->where('is_active', true)
             ->where('status', 'active')
             ->firstOrFail();
+
+        if ($pooja->priestServices()->exists()) {
+            return redirect()->to(route('pooja.show', $pooja->slug) . '#availability');
+        }
 
         $validated = $request->validate([
             'booking_slot_id' => ['required', 'integer'],
