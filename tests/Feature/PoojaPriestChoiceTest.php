@@ -293,12 +293,14 @@ it('emails the assigned priest what they need, and never the amount or the devot
     Mail::assertSent(PriestBookingNoticeMail::class, function ($mail) use ($priest) {
         $html = $mail->render();
         expect($html)->toContain('Mailed Pandit')->toContain('Griha Pravesh Pooja')->toContain('9:00 AM IST')->toContain('90 minutes')->toContain('9876543210')
-            ->toContain('7 Lotus Street')->toContain('Bharadwaja')->toContain('Please chant slowly')
+            ->toContain('Bharadwaja')->toContain('Please chant slowly')
+            ->not->toContain('7 Lotus Street')->not->toContain('Hyderabad') // poojas are online: the priest needs no address
             ->not->toContain('<b>Rao')->not->toContain('1,000')->not->toContain('choice@example.test');
 
         return $mail->hasTo($priest->user->email);
     });
-    Mail::assertSent(AdminAlertMail::class, fn ($mail) => str_contains($mail->note, 'go to the priest by email'));
+    Mail::assertSent(AdminAlertMail::class, fn ($mail) => str_contains($mail->note, 'go to the priest by email')
+        && str_contains((string) ($mail->rows['Customer address'] ?? ''), '7 Lotus Street'));
 });
 
 it('asks the team to call a priest who has no email', function () {

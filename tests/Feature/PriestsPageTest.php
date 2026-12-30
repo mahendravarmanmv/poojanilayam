@@ -92,8 +92,9 @@ it('lists public priests from the database with real ratings only', function () 
         ->assertSee('Hyderabad')
         ->assertSee('12+ Years')
         ->assertSee('Available')
-        ->assertSee('pr-new', false)
         ->assertSee('No reviews yet')
+        ->assertDontSee('>New<', false)
+        ->assertSee('href="' . route('priest.reviews.write', ['slug' => $priest->slug]) . '"', false)
         ->assertDontSee('4.9')
         ->assertSee('data-pr-share="' . route('priest.show', ['slug' => $priest->slug]) . '"', false)
         ->assertSee('href="' . route('priest.book', ['slug' => $priest->slug]) . '"', false);
@@ -380,6 +381,191 @@ it('takes a priest review, marks a real booking as verified and shows a missing 
     $review = \App\Models\Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $priest->id)->sole();
     expect($review->status)->toBe('pending')->and($review->is_verified)->toBeTrue()->and($review->review_text)->toBe('Very helpful');
     $this->get(route('priest.show', ['slug' => $priest->slug]))->assertDontSee('Very helpful');
+});
+
+const PRIEST_REVIEW_REFUSED = 'Only customers who have booked this priest can write a review.';
+
+/** A direct booking of this priest; paid and confirmed unless told otherwise. */
+function reviewPriestBooking(PujariProfile $priest, array $attributes = []): \App\Models\PriestBooking
+{
+    $serviceId = DB::table('pujari_services')->insertGetId(['pujari_profile_id' => $priest->id, 'service_name' => 'Homam', 'price' => 1100, 'duration_minutes' => 60, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+    return accountPriestBooking(array_merge(['pujari_profile_id' => $priest->id, 'pujari_service_id' => $serviceId], $attributes));
+}
+
+/** A pooja booking of this customer with the priest on it; paid and assigned unless told otherwise. */
+function reviewPoojaBooking(User $user, PujariProfile $priest, array $attributes = [], string $assignment = 'assigned'): \App\Models\Booking
+{
+    $currency = DB::table('currencies')->value('id') ?? DB::table('currencies')->insertGetId(['code' => 'INR', 'name' => 'Indian Rupee', 'symbol' => '₹', 'created_at' => now(), 'updated_at' => now()]);
+    $booking = \App\Models\Booking::query()->forceCreate(array_merge([
+        'customer_profile_id' => $user->customerProfile->id, 'currency_id' => $currency,
+        'booking_id' => 'PNB-R-' . Str::upper(Str::random(10)), 'reference_id' => 'REF-R-' . Str::upper(Str::random(10)),
+        'status' => 'assigned', 'booking_date' => now()->addDays(3)->toDateString(), 'start_time' => '07:00:00', 'end_time' => '08:00:00',
+        'total_amount' => 3000, 'payment_confirmed_at' => now(),
+    ], $attributes));
+    $booking->assignments()->create(['pujari_profile_id' => $priest->id, 'status' => $assignment, 'is_primary' => true, 'assigned_at' => now()]);
+
+    return $booking;
+}
+
+function priestReviewCount(PujariProfile $priest): int
+{
+    return \App\Models\Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $priest->id)->count();
+}
+
+/** The profile hides the form and the server refuses the review, whatever is posted. */
+function expectReviewRefused($test, User $user, PujariProfile $priest): void
+{
+    $profile = route('priest.show', ['slug' => $priest->slug]);
+    $store = route('priest.reviews.store', ['slug' => $priest->slug]);
+
+    $test->actingAs($user)->get($profile)->assertOk()
+        ->assertSee('After you book, you can share your experience here.')
+        ->assertDontSee('action="' . $store . '"', false);
+    $test->post($store, ['rating' => 5, 'review_text' => 'Not allowed'])
+        ->assertRedirect($profile . '#reviews')
+        ->assertSessionHas('review_error', PRIEST_REVIEW_REFUSED)
+        ->assertSessionMissing('review_success');
+    expect(priestReviewCount($priest))->toBe(0);
+}
+
+/** The profile offers the form and the review is stored, verified and waiting for approval. */
+function expectReviewAccepted($test, User $user, PujariProfile $priest): \App\Models\Review
+{
+    $profile = route('priest.show', ['slug' => $priest->slug]);
+    $store = route('priest.reviews.store', ['slug' => $priest->slug]);
+
+    $test->actingAs($user)->get($profile)->assertOk()
+        ->assertSee('action="' . $store . '"', false)
+        ->assertDontSee('After you book, you can share your experience here.');
+    $test->post($store, ['rating' => 5, 'review_text' => 'Wonderful chanting'])
+        ->assertRedirect($profile . '#reviews')->assertSessionHas('review_success');
+
+    $review = \App\Models\Review::query()->where('reviewable_type', PujariProfile::class)->where('reviewable_id', $priest->id)->sole();
+    expect($review->status)->toBe('pending')->and($review->is_verified)->toBeTrue()
+        ->and($review->customer_visible)->toBeFalse()->and($review->published_at)->toBeNull();
+
+    // Nobody sees it before the team approves it, and it cannot be sent twice.
+    $test->get($profile)->assertDontSee('Wonderful chanting')->assertSee('you have already reviewed');
+    $test->post($store, ['rating' => 1])->assertSessionHas('review_error', 'You have already submitted a review for this priest.');
+    expect(priestReviewCount($priest))->toBe(1);
+
+    return $review;
+}
+
+it('refuses a priest review without a booking and explains it on the profile', function () {
+    $priest = testPriest('Za' . Str::lower(Str::random(6)));
+    $firstName = Str::after($priest->display_name, 'Sri ');
+    $user = priestReviewer();
+    $profile = route('priest.show', ['slug' => $priest->slug]);
+    $bookButton = '>Book ' . $firstName . '</a></div>';
+
+    // Signed out: told who can review, with the way to log in.
+    $this->get($profile)->assertOk()
+        ->assertSee("Customers who booked {$firstName} can log in to write a review and help other devotees.")
+        ->assertSee("Booked {$firstName}? Be the first to share your experience.")
+        ->assertSee('Performed online, as per your tradition');
+
+    expectReviewRefused($this, $user, $priest);
+
+    // Nothing to book yet, so no button; with a service it leads to the booking page.
+    $this->get($profile)->assertSee("Only customers who have booked {$firstName} can write a review.")->assertDontSee($bookButton, false);
+    reviewPriestBooking($priest, ['email' => 'someone-else@example.test']);
+    $this->get($profile)->assertSee($bookButton, false)
+        ->assertSee('href="' . route('priest.book', ['slug' => $priest->slug]) . '" class="btn pd-btn-soft', false);
+});
+
+it('refuses a priest review for a priest booking that is unpaid, cancelled or refunded', function (string $booking, string $payment) {
+    $priest = testPriest('Zb' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    reviewPriestBooking($priest, ['user_id' => $user->id, 'email' => $user->email, 'booking_status' => $booking, 'payment_status' => $payment]);
+
+    expectReviewRefused($this, $user, $priest);
+})->with([
+    'not paid yet' => ['pending_payment', 'pending'],
+    'payment failed' => ['payment_failed', 'failed'],
+    'paid, then cancelled' => ['cancelled', 'paid'],
+    'refunded' => ['confirmed', 'refunded'],
+]);
+
+it('refuses a priest review for a pooja booking that is unpaid, cancelled or not given to the priest', function (array $attributes, string $assignment) {
+    $priest = testPriest('Zc' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    reviewPoojaBooking($user, $priest, $attributes, $assignment);
+
+    expectReviewRefused($this, $user, $priest);
+})->with([
+    'not paid yet' => [['status' => 'pending_payment', 'payment_confirmed_at' => null], 'requested'],
+    'confirmed without a payment' => [['status' => 'assigned', 'payment_confirmed_at' => null], 'assigned'],
+    'paid, then cancelled' => [['status' => 'cancelled', 'cancelled_at' => '2026-12-01 10:00:00'], 'assigned'],
+    'only asked for this priest' => [['status' => 'confirmed'], 'requested'],
+]);
+
+it('refuses a priest review for a booking with another priest or of another customer', function () {
+    $priest = testPriest('Zd' . Str::lower(Str::random(6)));
+    $other = testPriest('Ze' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    $someone = priestReviewer();
+
+    reviewPriestBooking($other, ['user_id' => $user->id, 'email' => $user->email]);
+    reviewPoojaBooking($user, $other);
+    reviewPriestBooking($priest, ['user_id' => $someone->id, 'email' => $someone->email]);
+    reviewPoojaBooking($someone, $priest);
+
+    expectReviewRefused($this, $user, $priest);
+});
+
+it('stops counting a pooja booking once the team gives it to another priest', function () {
+    $priest = testPriest('Zf' . Str::lower(Str::random(6)));
+    $other = testPriest('Zg' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    reviewPoojaBooking($user, $priest)->assignments()->update(['pujari_profile_id' => $other->id]);
+
+    expectReviewRefused($this, $user, $priest);
+    expectReviewAccepted($this, $user, $other);
+});
+
+it('takes a priest review for a paid priest booking and keeps it for approval', function (string $status) {
+    $priest = testPriest('Zh' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    reviewPriestBooking($priest, ['user_id' => $user->id, 'email' => 'other@example.test', 'booking_status' => $status]);
+
+    expect(expectReviewAccepted($this, $user, $priest)->booking_id)->toBeNull();
+})->with(['confirmed', 'payment_review', 'completed']);
+
+it('takes a priest review for a paid or completed pooja booking assigned to the priest', function (array $attributes, bool $paidRow) {
+    $priest = testPriest('Zi' . Str::lower(Str::random(6)));
+    $user = priestReviewer();
+    $booking = reviewPoojaBooking($user, $priest, $attributes);
+    if ($paidRow) {
+        $booking->payments()->create(['gateway' => 'payu', 'gateway_order_id' => 'RV-' . Str::random(12), 'amount' => 3000, 'currency' => 'INR', 'payment_status' => 'paid', 'paid_at' => now()]);
+    }
+
+    expect(expectReviewAccepted($this, $user, $priest)->booking_id)->toBe($booking->id);
+})->with([
+    'paid and assigned' => [['status' => 'assigned'], false],
+    'completed' => [['status' => 'completed', 'payment_confirmed_at' => null], false],
+    'paid late and confirmed by the team' => [['status' => 'assigned', 'payment_confirmed_at' => null], true],
+]);
+
+it('matches a priest booking by email only when the email is verified', function () {
+    $priest = testPriest('Zj' . Str::lower(Str::random(6)));
+    $user = accountUser([], false);
+    reviewPriestBooking($priest, ['email' => $user->email]);
+
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    expectReviewRefused($this, $user, $priest);
+
+    $user->forceFill(['email_verified_at' => now()])->save();
+    expectReviewAccepted($this, $user->fresh(), $priest);
+});
+
+it('counts a priest booking made while signed in even when the email is not verified', function () {
+    $priest = testPriest('Zk' . Str::lower(Str::random(6)));
+    $user = accountUser([], false);
+    reviewPriestBooking($priest, ['user_id' => $user->id, 'email' => 'other@example.test']);
+
+    expect(app(\App\Services\Priests\PriestReviewEligibility::class)->hasBooked($user, $user->customerProfile, $priest))->toBeTrue();
 });
 
 it('shows the lotus design with initials for a priest without a photo', function () {

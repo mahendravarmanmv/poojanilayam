@@ -10,7 +10,7 @@
 
     <x-email.details title="What you can do" :rows="[
         'Book a pooja' => 'Choose a pooja, package and time slot, and pay securely online.',
-        'Find a priest' => 'Book experienced priests for ceremonies at your home.',
+        'Find a priest' => 'Book experienced priests for online ceremonies.',
         'Puja store' => 'Order samagri and puja essentials, delivered to your door.',
     ]" />
 

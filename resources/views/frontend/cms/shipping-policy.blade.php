@@ -136,7 +136,7 @@
     <ul>
         <li>Where a pooja booking includes prasadam, we send it to the address you give after the pooja is performed. Delivery times are the same as for store orders.</li>
         <li>Prasadam is packed to stay fresh for normal transit times. Sweets and food prasadam should be consumed soon after delivery; please check the packaging for guidance.</li>
-        <li>Pooja samagri that a priest brings to your home is not shipped; it comes with the priest on the day of the service.</li>
+        <li>Pooja samagri that the priest uses for your online pooja is not shipped to you; the priest has it ready on the day of the service.</li>
         <li>If prasadam is lost or arrives damaged, tell us within 48 hours of delivery and we will resend it.</li>
     </ul>
 </x-legal.section>

@@ -3,7 +3,7 @@
 @section('account_nav', 'bookings')
 @section('account_title', 'My Bookings')
 @section('account_heading', 'My Bookings')
-@section('account_lead', 'Every pooja, priest visit and consultation you have booked, with dates, payments and receipts.')
+@section('account_lead', 'Every pooja, priest booking and consultation you have booked, with dates, payments and receipts.')
 
 @section('account_actions')
     <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4"><i class="bi bi-flower1 me-1" aria-hidden="true"></i>Book a Pooja</a>
@@ -14,7 +14,7 @@
     @if (! $hasAny)
         <section class="ac-card ac-card-cream rounded-4">
             <x-account.empty icon="bi-calendar2-heart" title="Your first ritual awaits"
-                text="You have not booked anything yet. Choose a pooja for health, prosperity or a special occasion, or invite a learned priest to your home.">
+                text="You have not booked anything yet. Choose a pooja for health, prosperity or a special occasion, or book a learned priest online.">
                 <a href="{{ route('pooja.index') }}" class="btn ac-btn rounded-pill px-4">Explore Poojas</a>
                 <a href="{{ route('priest.index') }}" class="btn ac-btn-outline rounded-pill px-4">Find a Priest</a>
             </x-account.empty>

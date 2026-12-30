@@ -67,7 +67,7 @@
 <x-legal.section id="services" :sections="$s">
     <p>{{ $c['brand'] }} helps devotees arrange Hindu religious and spiritual services and buy related products. Through the Platform you can:</p>
     <ul>
-        <li>book poojas, homams and other rituals at your home, at a venue or at a temple;</li>
+        <li>book poojas, homams and other rituals performed online;</li>
         <li>book a priest (pandit, purohit) for a service of your choice;</li>
         <li>take part in digital poojas performed on your behalf, with photos, video or live streaming where offered;</li>
         <li>book astrology consultations and request horoscope or kundli reports;</li>

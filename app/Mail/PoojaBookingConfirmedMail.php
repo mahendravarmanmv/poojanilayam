@@ -71,7 +71,7 @@ class PoojaBookingConfirmedMail extends TransactionalMail
             'Temple' => $b->templePooja?->temple?->name,
             'Priest' => $b->assignedPriest()?->display_name,
             'Devotee' => $b->devotee_name,
-            'Pooja address' => $address,
+            'Your address' => $address,
         ];
     }
 

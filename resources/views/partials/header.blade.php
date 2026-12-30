@@ -135,7 +135,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
                             <ul class="list-unstyled mb-0 p-2">
                                 @foreach([
                                     ['route' => 'dashboard.index', 'match' => 'dashboard.index', 'icon' => 'bi-grid-1x2', 'tone' => 'maroon', 'name' => 'Dashboard', 'hint' => 'Your sacred space'],
-                                    ['route' => 'dashboard.bookings', 'match' => 'dashboard.bookings*', 'icon' => 'bi-calendar2-check', 'tone' => 'saffron', 'name' => 'My Bookings', 'hint' => 'Poojas and priest visits'],
+                                    ['route' => 'dashboard.bookings', 'match' => 'dashboard.bookings*', 'icon' => 'bi-calendar2-check', 'tone' => 'saffron', 'name' => 'My Bookings', 'hint' => 'Poojas and priest bookings'],
                                     ['route' => 'dashboard.orders', 'match' => 'dashboard.orders*', 'icon' => 'bi-box-seam', 'tone' => 'copper', 'name' => 'My Orders', 'hint' => 'Track store orders'],
                                     ['route' => 'dashboard.profile', 'match' => 'dashboard.profile*', 'icon' => 'bi-person', 'tone' => 'gold', 'name' => 'Profile', 'hint' => 'Details and preferences'],
                                 ] as $link)

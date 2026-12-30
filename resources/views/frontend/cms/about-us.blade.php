@@ -27,7 +27,7 @@
         ],
         [
             'title' => 'Verified priests',
-            'text' => 'Browse priest profiles with their languages, services and reviews, and book one for a ceremony at your home. Only approved profiles are listed.',
+            'text' => 'Browse priest profiles with their languages, services and reviews, and book one for an online ceremony. Only approved profiles are listed.',
             'route' => 'priest.index',
             'cta' => 'Find a priest',
             'img' => 'images/menu/priests-havan.webp',

@@ -218,7 +218,7 @@
                                     </div>
                                     <div class="col-12">
                                         <label for="joinBio" class="form-label">A few lines about you <span class="fw-normal pd-muted">(optional)</span></label>
-                                        <textarea id="joinBio" name="bio" rows="4" maxlength="1000" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('bio')]) placeholder="Where you studied, the temples you served, the areas you travel to.">{{ old('bio') }}</textarea>
+                                        <textarea id="joinBio" name="bio" rows="4" maxlength="1000" @class(['form-control ct-input', 'is-invalid' => $pjErrors->has('bio')]) placeholder="Where you studied, the temples you served, the poojas you perform.">{{ old('bio') }}</textarea>
                                         <div class="invalid-feedback">{{ $pjErrors->first('bio') ?: 'Please keep this under 1000 characters.' }}</div>
                                     </div>
                                 </div>

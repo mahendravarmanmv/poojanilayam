@@ -58,7 +58,7 @@ class TransactionalEmails
             SafeMail::send($user?->email ?: $booking->devotee_email, new PoojaBookingConfirmedMail($booking, $needsResolution), $context);
 
             $details = PoojaBookingConfirmedMail::details($booking);
-            unset($details['Pooja address']);
+            unset($details['Your address']);
             $priest = $booking->assignedPriest();
             $emailed = ! $needsResolution && self::priestNotice($priest, $booking);
             $priestNote = match (true) {
@@ -76,7 +76,7 @@ class TransactionalEmails
                 rows: $details + [
                     'Customer' => self::who($user?->name ?: $booking->devotee_name, $user?->email ?: $booking->devotee_email, $user?->mobile ?: $booking->devotee_phone),
                     'Priest mobile' => $priest?->user?->mobile,
-                    'Pooja address' => PoojaBookingConfirmedMail::details($booking)['Pooja address'],
+                    'Customer address' => PoojaBookingConfirmedMail::details($booking)['Your address'],
                     'Amount paid' => TransactionalMail::money($booking->total_amount),
                     'Customer notes' => $booking->customer_notes,
                 ],
@@ -96,14 +96,19 @@ class TransactionalEmails
             // Under review: the team confirms it in the admin panel first, and the priest is told then.
             $emailed = ! $review && self::priestNotice($booking->pujariProfile, $booking);
 
+            $details = PriestBookingConfirmedMail::details($booking);
+            $address = $details['Your address'];
+            unset($details['Your address']);
+
             SafeMail::toAdmin(new AdminAlertMail(
                 subjectText: ($review ? 'ACTION NEEDED - priest booking to review: ' : 'New priest booking: ') . $booking->booking_number,
                 heading: $review ? 'Paid priest booking needs review' : 'New priest booking',
                 intro: $review
                     ? 'Payment was received but the priest already had a booking at that time. Please confirm or cancel it.'
                     : 'A priest booking was paid and confirmed on the website.',
-                rows: PriestBookingConfirmedMail::details($booking) + [
+                rows: $details + [
                     'Customer' => self::who(trim($booking->first_name . ' ' . $booking->last_name), $booking->email, $booking->mobile),
+                    'Customer address' => $address,
                     'Priest mobile' => $booking->pujariProfile?->user?->mobile,
                     'Amount paid' => TransactionalMail::money($booking->total_amount),
                 ],
@@ -292,8 +297,8 @@ class TransactionalEmails
     private static function priestCallNote(bool $emailed): string
     {
         return $emailed
-            ? 'The booking details go to the priest by email. Please also call to check that they can come.'
-            : 'This priest has no email saved, so please call them with the date, time and address.';
+            ? 'The booking details go to the priest by email. Please also call to check that they are available.'
+            : 'This priest has no email saved, so please call them with the date and time.';
     }
 
     private static function run(string $email, \Closure $build): void

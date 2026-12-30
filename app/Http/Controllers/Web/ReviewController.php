@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Models\Pooja;
 use App\Models\Review;
+use App\Services\Priests\PriestReviewEligibility;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -80,12 +80,11 @@ class ReviewController extends Controller
     }
 
     /**
-     * Review of a priest, from any signed-in customer, once per priest. It waits for
-     * approval in admin > Reviews. "Verified booking" when the customer had a completed
-     * pooja with this priest, or a paid priest booking made
-     * while signed in or with their email address.
+     * Review of a priest, once per priest, only from a customer who booked that priest
+     * (see PriestReviewEligibility), so it always shows "Verified booking". It waits
+     * for approval in admin > Reviews.
      */
-    public function storePriest(Request $request, string $slug): RedirectResponse
+    public function storePriest(Request $request, string $slug, PriestReviewEligibility $eligibility): RedirectResponse
     {
         $priest = $this->publicPriest($slug);
         $reviewsUrl = $this->priestReviewsUrl($priest);
@@ -111,24 +110,11 @@ class ReviewController extends Controller
             return $backToReviews->with('review_error', 'You have already submitted a review for this priest.');
         }
 
-        $poojaBooking = Booking::query()
-            ->where('customer_profile_id', $customerProfile->id)
-            ->where('status', 'completed')
-            ->whereHas('assignments', fn ($query) => $query->where('pujari_profile_id', $priest->id))
-            ->latest('id')
-            ->first(['id']);
+        $poojaBooking = $eligibility->poojaBooking($customerProfile, $priest);
 
-        $priestBooked = PriestBooking::query()
-            ->where('pujari_profile_id', $priest->id)
-            ->where('payment_status', 'paid')
-            ->where(function ($query) use ($user) {
-                $query->where('email', (string) $user->email);
-
-                if (PriestBooking::supportsUserLink()) {
-                    $query->orWhere('user_id', $user->id);
-                }
-            })
-            ->exists();
+        if (! $poojaBooking && ! $eligibility->hasPriestBooking($user, $priest)) {
+            return $backToReviews->with('review_error', 'Only customers who have booked this priest can write a review.');
+        }
 
         Review::create([
             'review_id' => 'REV-' . Str::upper(Str::random(12)),
@@ -140,7 +126,7 @@ class ReviewController extends Controller
             'title' => isset($validated['title']) ? trim(strip_tags($validated['title'])) : null,
             'review_text' => isset($validated['review_text']) ? trim(strip_tags($validated['review_text'])) : null,
             'status' => 'pending',
-            'is_verified' => $poojaBooking !== null || $priestBooked,
+            'is_verified' => true,
             'is_featured' => false,
             'customer_visible' => false,
             'submitted_at' => now(),

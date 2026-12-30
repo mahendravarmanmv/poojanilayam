@@ -113,6 +113,7 @@ function emailContactPayload(array $overrides = []): array
     return array_merge([
         'first_name' => 'Asha', 'last_name' => 'Rao', 'email' => 'asha-' . uniqid() . '@example.test', 'mobile' => '9876543210',
         'reason' => 'pooja_booking', 'subject' => 'Question about Ganapathi Homam', 'message' => 'Can the priest bring the samagri?', 'consent' => '1',
+        'form_opened' => Illuminate\Support\Facades\Crypt::encryptString((string) now()->subMinute()->timestamp),
     ], $overrides);
 }
 

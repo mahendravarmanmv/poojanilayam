@@ -146,7 +146,7 @@
 
             <div class="d-grid gap-2">
                 @foreach ([
-                    ['booking_notifications', 'booking', 'Booking reminders', 'Confirmations and a reminder before your pooja or priest visit.'],
+                    ['booking_notifications', 'booking', 'Booking reminders', 'Confirmations and a reminder before your pooja or priest booking.'],
                     ['order_notifications', 'order', 'Order updates', 'When your store order is packed, shipped and delivered.'],
                     ['offer_notifications', 'offers', 'Festivals & offers', 'Festival poojas, special muhurtams and occasional offers.'],
                 ] as [$name, $key, $title, $text])

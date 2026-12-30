@@ -16,6 +16,6 @@
                                         @endfor
                                     </ul>
                                 @else
-                                    <p class="small mt-3 mb-0 opacity-75">Be the first to share your experience with {{ $firstName }}.</p>
+                                    <p class="small mt-3 mb-0 opacity-75">Booked {{ $firstName }}? Be the first to share your experience.</p>
                                 @endif
                             </div>

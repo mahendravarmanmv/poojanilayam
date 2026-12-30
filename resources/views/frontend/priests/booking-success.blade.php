@@ -75,7 +75,7 @@
                                 <div class="col-12 col-md-6">
                                     <dl class="bk-dl small mb-0 vstack gap-3">
                                         <div><dt class="bk-muted fw-normal"><i class="bi bi-person me-2" aria-hidden="true"></i>Booked by</dt><dd class="mb-0 fw-semibold">{{ $booking->first_name }} {{ $booking->last_name }} · {{ $booking->mobile }}</dd></div>
-                                        <div><dt class="bk-muted fw-normal"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>Venue</dt><dd class="mb-0 fw-semibold">{{ $booking->address }}, {{ $booking->city }}, {{ $booking->state }} {{ $booking->pincode }}</dd></div>
+                                        <div><dt class="bk-muted fw-normal"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>Your address</dt><dd class="mb-0 fw-semibold">{{ $booking->address }}, {{ $booking->city }}, {{ $booking->state }} {{ $booking->pincode }}</dd></div>
                                         @if ($payment)
                                             <div><dt class="bk-muted fw-normal"><i class="bi bi-credit-card me-2" aria-hidden="true"></i>Payment</dt><dd class="mb-0 fw-semibold">Paid {{ $payment->paid_at?->timezone($tz)->format('d M Y, g:i A') }}@if ($payment->gateway_payment_id) <span class="bk-muted fw-normal">· Ref {{ $payment->gateway_payment_id }}</span>@endif</dd></div>
                                         @endif
@@ -111,7 +111,7 @@
                         <ol class="pd-timeline list-unstyled mb-0">
                             @foreach ([
                                 'Our team calls you before the day to confirm the samagri and any family traditions.',
-                                $priest->display_name . ' arrives at your address a little before ' . $start->format('g:i A') . '.',
+                                $priest->display_name . ' performs your pooja online at ' . $start->format('g:i A') . ' IST.',
                                 'After the ritual, you can rate and review ' . $priest->display_name . ' on the profile page.',
                             ] as $step)
                                 <li class="d-flex gap-3 position-relative">

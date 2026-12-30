@@ -392,11 +392,11 @@
                                 </span>
 
                                 <span class="badge rounded-pill bg-white text-secondary border px-3 py-1 py-md-2">
-                                    <i class="bi bi-star-fill text-warning me-1"></i>
                                     @if ($priest['reviews'] > 0)
+                                        <i class="bi bi-star-fill text-warning me-1"></i>
                                         {{ $priest['rating'] }} ({{ $priest['reviews'] }})
                                     @else
-                                        New
+                                        No reviews yet
                                     @endif
                                 </span>
                             </div>

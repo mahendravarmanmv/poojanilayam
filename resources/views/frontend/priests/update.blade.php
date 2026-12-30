@@ -167,7 +167,7 @@
 
                                         <div class="col-12">
                                             <label for="updateBio" class="form-label">A few lines about you @if (in_array('bio', $stillMissing, true))<span class="badge rounded-pill text-bg-warning ms-1">Missing</span>@endif</label>
-                                            <textarea id="updateBio" name="bio" rows="4" maxlength="{{ max(1000, mb_strlen($values['bio'])) }}" @class(['form-control ct-input', 'is-invalid' => $puErrors->has('bio')]) placeholder="Where you studied, the temples you served, the areas you travel to.">{{ $puOld ? old('bio') : $values['bio'] }}</textarea>
+                                            <textarea id="updateBio" name="bio" rows="4" maxlength="{{ max(1000, mb_strlen($values['bio'])) }}" @class(['form-control ct-input', 'is-invalid' => $puErrors->has('bio')]) placeholder="Where you studied, the temples you served, the poojas you perform.">{{ $puOld ? old('bio') : $values['bio'] }}</textarea>
                                             <div class="invalid-feedback">Please keep this under 1000 characters.</div>
                                         </div>
                                     </div>

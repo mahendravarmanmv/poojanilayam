@@ -49,7 +49,7 @@
                                 </li>
                                 <li class="d-flex align-items-center gap-3">
                                     <span class="pg-auth-aside-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-calendar2-heart"></i></span>
-                                    <span>Book poojas at home or temple</span>
+                                    <span>Book poojas online</span>
                                 </li>
                                 <li class="d-flex align-items-center gap-3">
                                     <span class="pg-auth-aside-icon rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"><i class="bi bi-shield-lock"></i></span>

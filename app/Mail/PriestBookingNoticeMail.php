@@ -10,8 +10,8 @@ use App\Models\PujariProfile;
  * Tells a priest about a pooja they must perform, or that it is cancelled. The admin panel sends
  * the same emails when the team assigns or changes a priest (admin repo: App\Mail\PoojaPriestMail).
  *
- * The priest gets what the privacy policy says: name, phone, service address, date and time and
- * sankalpam details. Never the amount paid or the customer's email.
+ * The priest gets what the privacy policy says: name, phone, date and time and sankalpam details.
+ * Never the address (poojas are online), the amount paid or the customer's email.
  */
 class PriestBookingNoticeMail extends TransactionalMail
 {
@@ -26,7 +26,7 @@ class PriestBookingNoticeMail extends TransactionalMail
 
     protected function preheader(): string
     {
-        return $this->cancelled ? 'You do not need to go. Your time is free again.' : 'Please keep this time free. The details are inside.';
+        return $this->cancelled ? 'You do not need to do anything. Your time is free again.' : 'Please keep this time free. The details are inside.';
     }
 
     protected function template(): string
@@ -73,7 +73,6 @@ class PriestBookingNoticeMail extends TransactionalMail
                 'Devotee' => trim($b->first_name . ' ' . $b->last_name),
                 'Duration' => $b->duration_minutes ? $b->duration_minutes . ' minutes' : null,
                 'Devotee mobile' => $b->mobile,
-                'Address' => PriestBookingConfirmedMail::details($b)['Address'],
             ];
         }
 
@@ -87,7 +86,6 @@ class PriestBookingNoticeMail extends TransactionalMail
             'Devotee' => $b->devotee_name,
             'Duration' => $minutes ? $minutes . ' minutes' : null,
             'Devotee mobile' => $b->devotee_phone,
-            'Address' => $shared['Pooja address'] ?: 'Not given. Our team will tell you the place.',
             'Temple' => $shared['Temple'],
             'Package' => $b->package_name ? $b->package_name . ($b->package_includes_samagri ? ' (samagri included)' : ' (samagri not included)') : null,
             'Add-ons' => $b->extras->map(fn ($extra) => $extra->name . ((int) $extra->quantity > 1 ? ' x ' . $extra->quantity : ''))->implode("\n"),

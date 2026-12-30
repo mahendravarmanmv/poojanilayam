@@ -235,7 +235,7 @@
                     @foreach ([
                         ['bi-flower2', 'Choose your pooja', 'See what is included, how long it takes and the exact price.'],
                         ['bi-calendar2-heart', 'Pick a date and time', 'Only open times are shown, so there is no waiting for a reply.'],
-                        ['bi-house-heart', 'Pooja at your home', 'Pay securely online and get an instant confirmation by email.'],
+                        ['bi-house-heart', 'Your pooja, online', 'Pay securely online and get an instant confirmation by email.'],
                     ] as [$icon, $step, $text])
                         <li class="col-12 col-md-4">
                             <div class="d-flex d-md-block align-items-center text-md-center gap-3">
@@ -284,7 +284,7 @@
         <div class="pp-site-mandala pp-site-mandala-foot position-absolute start-50 pe-none" aria-hidden="true"><svg class="d-block w-100 h-100"><use href="#ppMandala"/></svg></div>
         <div class="container position-relative pp-site-section text-center">
             <img src="{{ asset('images/icons/diya-icon.webp') }}" class="pp-site-diya mb-3" alt="" loading="lazy" width="72" height="72">
-            <h2 class="pp-site-title font-serif fw-bold text-white mb-2">Planning a pooja at home?</h2>
+            <h2 class="pp-site-title font-serif fw-bold text-white mb-2">Planning a pooja for your family?</h2>
             <p class="pp-soft mb-4">Book {{ $priest['name'] }} online, with secure payment through PoojaGo.</p>
             <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 gap-sm-3 mb-3">
                 <a href="{{ $hasServices ? $bookUrl : route('support.contact') }}" class="btn pg-btn-gold rounded-pill px-4 position-relative overflow-hidden" rel="nofollow">{{ $hasServices ? 'Choose a date' : 'Ask to book' }}</a>

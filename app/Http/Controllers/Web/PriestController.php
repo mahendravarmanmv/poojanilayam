@@ -11,6 +11,7 @@ use App\Models\Review;
 use App\Models\Tax;
 use App\Services\Priests\PriestOffers;
 use App\Services\Priests\PriestProfilePage;
+use App\Services\Priests\PriestReviewEligibility;
 use App\Services\Priests\PriestSlotService;
 use App\Services\Priests\PriestsPageContent;
 use Illuminate\Http\RedirectResponse;
@@ -161,7 +162,7 @@ class PriestController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $slug, PriestSlotService $slotService): View|RedirectResponse
+    public function show(Request $request, string $slug, PriestSlotService $slotService, PriestReviewEligibility $eligibility): View|RedirectResponse
     {
         $priest = $this->findPublicPriest($slug);
 
@@ -182,6 +183,8 @@ class PriestController extends Controller
         return view('frontend.priests.show', $data + [
             'hasCustomerProfile' => (bool) $customerProfile,
             'alreadyReviewed' => $alreadyReviewed,
+            // Only customers who booked this priest get the review form.
+            'hasBooked' => $customerProfile && ! $alreadyReviewed && $eligibility->hasBooked($request->user(), $customerProfile, $priest),
             'isSaved' => in_array($priest->id, $this->savedIds($request), true),
             'related' => $this->relatedPriests($priest, $data['priest']['specializations'], $request),
         ]);

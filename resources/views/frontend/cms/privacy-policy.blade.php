@@ -104,7 +104,7 @@
                 <tr><th scope="col">Who</th><th scope="col">What they receive</th><th scope="col">Why</th></tr>
             </thead>
             <tbody>
-                <tr><td>Priests, astrologers and temples</td><td>Name, phone, service address, date and time, sankalpa or birth details</td><td>To perform your booked service</td></tr>
+                <tr><td>Priests, astrologers and temples</td><td>Name, phone, date and time, sankalpa or birth details</td><td>To perform your booked service</td></tr>
                 <tr><td>Courier and delivery partners</td><td>Name, phone and delivery address</td><td>To deliver orders and prasadam</td></tr>
                 <tr><td>PayU and Razorpay</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
                 <tr><td>Email, SMS and messaging providers</td><td>Name, email or phone number and message</td><td>To send OTPs, confirmations and updates</td></tr>

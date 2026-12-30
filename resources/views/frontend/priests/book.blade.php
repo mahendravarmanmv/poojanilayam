@@ -27,7 +27,7 @@
     ];
 
     $seoTitle = 'Book ' . $priest['name'] . ' Online – Choose a Service & Time | Pooja Go';
-    $seoDescription = Str::limit('Book ' . $priest['name'] . ' on Pooja Go: choose a service, pick an open date and time (IST), add your address and pay securely online. Verified Vedic priest.', 158, '…');
+    $seoDescription = Str::limit('Book ' . $priest['name'] . ' on Pooja Go: choose a service, pick an open date and time (IST), add your details and pay securely online. Verified Vedic priest.', 158, '…');
 @endphp
 
 @section('title', $seoTitle)
@@ -216,7 +216,7 @@
                                 <span class="bk-step-no rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 font-serif fw-bold">3</span>
                                 <div>
                                     <h2 id="bkStepDetailsTitle" class="bk-h2 font-serif fw-bold mb-0">Your details</h2>
-                                    <p class="small bk-muted mb-0">Where should {{ $firstName }} come, and how do we reach you?</p>
+                                    <p class="small bk-muted mb-0">Who is the pooja for, and how do we reach you?</p>
                                 </div>
                             </header>
                             <div class="row g-3">
@@ -244,7 +244,7 @@
                                     <div class="bk-field-error small mt-1 d-none" data-bk-error="email"></div>
                                 </div>
                                 <div class="col-12">
-                                    <label for="bkAddress" class="bk-flabel d-block">Address where the ritual will be held <span class="text-danger">*</span></label>
+                                    <label for="bkAddress" class="bk-flabel d-block">Your address <span class="text-danger">*</span></label>
                                     <textarea id="bkAddress" name="address" class="form-control bk-input" rows="2" maxlength="2000" autocomplete="street-address" required placeholder="House no., street, area, landmark">{{ $value('address') }}</textarea>
                                     <div class="bk-field-error small mt-1 d-none" data-bk-error="address"></div>
                                 </div>

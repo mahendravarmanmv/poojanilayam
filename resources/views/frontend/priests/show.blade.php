@@ -93,7 +93,7 @@
                                 <span class="pp-soft">({{ $priest['reviews'] }} {{ Str::plural('review', $priest['reviews']) }})</span>
                             </a>
                         @else
-                            <span class="pp-new rounded-pill small fw-semibold"><i class="bi bi-stars me-1" aria-hidden="true"></i>New on Pooja Go</span>
+                            <a href="#reviews" class="pp-new rounded-pill small fw-semibold"><i class="bi bi-star me-1" aria-hidden="true"></i>No reviews yet</a>
                         @endif
                         @if ($priest['experience'])
                             <span class="pp-soft small"><i class="bi bi-award me-1" aria-hidden="true"></i>{{ $priest['experience'] }} experience</span>
@@ -165,7 +165,7 @@
                         @endif
                         <ul class="list-unstyled small vstack gap-2 mb-4">
                             <li class="d-flex gap-2"><i class="bi bi-calendar-check pd-gold" aria-hidden="true"></i><span>{!! $nextLabel ? 'Next open slot <strong class="pd-ink">' . e($nextLabel) . '</strong>' : 'No open slots in the next 30 days' !!}</span></li>
-                            <li class="d-flex gap-2"><i class="bi bi-house-heart pd-gold" aria-hidden="true"></i><span>Performed at your home, as per your tradition</span></li>
+                            <li class="d-flex gap-2"><i class="bi bi-house-heart pd-gold" aria-hidden="true"></i><span>Performed online, as per your tradition</span></li>
                             <li class="d-flex gap-2"><i class="bi bi-shield-lock pd-gold" aria-hidden="true"></i><span>Secure online payment, instant confirmation</span></li>
                         </ul>
                         @if ($services->isNotEmpty())
@@ -318,6 +318,14 @@
                                         <p class="small mb-0"><i class="bi bi-check2-circle pd-gold me-1" aria-hidden="true"></i>Thank you, you have already reviewed {{ $firstName }}. Reviews appear here once approved.</p>
                                     @elseif (! $hasCustomerProfile)
                                         <p class="small mb-0">Please complete your profile to write a review.</p>
+                                    @elseif (! $hasBooked)
+                                        <div class="h-100 d-flex flex-column justify-content-center text-center text-md-start">
+                                            <i class="bi bi-calendar-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
+                                            <p class="small mb-0">Only customers who have booked {{ $firstName }} can write a review. After you book, you can share your experience here.</p>
+                                            @if ($services->isNotEmpty())
+                                                <div class="mt-3"><a href="{{ $bookUrl }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Book {{ $firstName }}</a></div>
+                                            @endif
+                                        </div>
                                     @else
                                         <form action="{{ route('priest.reviews.store', ['slug' => $priest['slug']]) }}" method="POST" novalidate>
                                             @csrf
@@ -352,7 +360,7 @@
                                     <div class="h-100 d-flex flex-column justify-content-center text-center text-md-start">
                                         <i class="bi bi-chat-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
                                         <h3 class="h6 fw-bold pd-ink mb-1">Had a ritual with {{ $firstName }}?</h3>
-                                        <p class="small pd-muted mb-3">Log in to share your experience and help other devotees.</p>
+                                        <p class="small pd-muted mb-3">Customers who booked {{ $firstName }} can log in to write a review and help other devotees.</p>
                                         <div><a href="{{ route('priest.reviews.write', ['slug' => $priest['slug']]) }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
                                     </div>
                                 @endauth
@@ -409,7 +417,7 @@
                                         @if ($other['reviews'] > 0)
                                             <span class="text-nowrap"><i class="bi bi-star-fill pd-star" aria-hidden="true"></i> {{ $other['rating'] }}</span>
                                         @else
-                                            <span class="pd-tag rounded-pill text-nowrap">New</span>
+                                            <span class="pd-muted text-nowrap">No reviews yet</span>
                                         @endif
                                     </div>
                                 </div>

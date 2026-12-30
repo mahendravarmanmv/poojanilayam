@@ -12,11 +12,13 @@ use App\Models\SupportPriority;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Services\Email\TransactionalEmails;
+use App\Support\ContactSpamGuard;
 use App\Support\SupportContact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -97,19 +99,25 @@ class SupportController extends Controller
         }
 
         $validated = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
+            'first_name' => ['required', 'string', 'max:100', ContactSpamGuard::personName('Please enter your first name only, without a web link.')],
+            'last_name' => ['required', 'string', 'max:100', ContactSpamGuard::personName('Please enter your last name only, without a web link.')],
             'email' => ['required', 'email', 'max:191'],
             'mobile' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s\-()]{6,18}$/'],
             'reason' => ['required', 'string', Rule::in(array_keys($this->contactReasons()))],
-            'subject' => ['required', 'string', 'max:255'],
-            'message' => ['required', 'string', 'max:1000'],
+            'subject' => ['required', 'string', 'max:255', ContactSpamGuard::withoutLinks('Please remove the web link from the subject.')],
+            'message' => ['required', 'string', 'max:1000', ContactSpamGuard::withoutLinks('Please remove the web link. You can write the name of the pooja, product or page instead.')],
             'consent' => ['accepted'],
         ], [
             'mobile.regex' => 'Enter a valid mobile number.',
             'reason.in' => 'Choose what your enquiry is about.',
             'consent.accepted' => 'Please confirm that we may contact you.',
         ]);
+
+        if (ContactSpamGuard::isTooFast($request->input('form_opened'))) {
+            throw ValidationException::withMessages([
+                'form_opened' => 'Your enquiry was not sent yet. Please wait a few seconds and press Send enquiry again.',
+            ]);
+        }
 
         $reason = $this->contactReasons()[$validated['reason']];
 
@@ -414,9 +422,14 @@ class SupportController extends Controller
             ->where('status', 'completed')
             ->firstOrFail();
 
+        // Optional: a form sent without a ticked topic has no "topics" at all.
+        $topics = $validated['topics'] ?? [];
+
+        // Only earlier feedback is updated: a priest or pooja review can belong to the same booking.
         $existing = Review::query()
             ->where('customer_profile_id', $customerProfile->id)
             ->where('booking_id', $booking->id)
+            ->where('reviewable_type', Booking::class)
             ->whereNull('deleted_at')
             ->first();
 
@@ -428,14 +441,14 @@ class SupportController extends Controller
             'reviewable_id' => $booking->id,
             'booking_id' => $booking->id,
             'rating' => $validated['rating'],
-            'title' => $validated['topics'] ? implode(', ', $validated['topics']) : 'Service Feedback',
-            'review_text' => $validated['comment'],
+            'title' => $topics ? implode(', ', $topics) : 'Service Feedback',
+            'review_text' => $validated['comment'] ?? null,
             'status' => 'pending',
             'is_verified' => false,
             'is_featured' => false,
             'customer_visible' => false,
             'submitted_at' => now(),
-            'metadata' => ['topics' => $validated['topics'] ?? [], 'recommend' => $validated['recommend']],
+            'metadata' => ['topics' => $topics, 'recommend' => $validated['recommend']],
         ]);
         $review->save();
 

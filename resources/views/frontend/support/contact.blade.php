@@ -17,7 +17,7 @@
     // Enquiry-type tiles: icon, tint and a short hint for each topic.
     $ctReasonTiles = [
         'pooja_booking' => ['bi-flower1', 'rose', 'Book, reschedule or ask about a pooja'],
-        'priest_services' => ['bi-person-badge', 'peach', 'Find or book a priest for your home'],
+        'priest_services' => ['bi-person-badge', 'peach', 'Find or book a priest online'],
         'astrology_services' => ['bi-stars', 'lilac', 'Horoscopes, matching and consultations'],
         'online_store' => ['bi-bag-heart', 'sand', 'Orders, delivery and returns'],
         'donation' => ['bi-heart', 'blush', 'Donations, receipts and seva'],
@@ -171,11 +171,12 @@
 
                         <div id="contactError" @class(['alert alert-danger d-flex align-items-start gap-2 rounded-4 small', 'd-none' => ! $errors->any()]) role="alert" tabindex="-1">
                             <i class="bi bi-exclamation-circle-fill mt-1" aria-hidden="true"></i>
-                            <span>Please check the highlighted fields and try again.</span>
+                            <span>{{ $errors->first('form_opened') ?: 'Please check the highlighted fields and try again.' }}</span>
                         </div>
 
                         <form id="contactForm" method="POST" action="{{ route('support.contact.submit') }}" novalidate data-ct-form>
                             @csrf
+                            <input type="hidden" name="form_opened" value="{{ \App\Support\ContactSpamGuard::stamp(old('form_opened')) }}" autocomplete="off">
 
                             {{-- Spam trap: hidden from people and screen readers --}}
                             <div class="d-none" aria-hidden="true">

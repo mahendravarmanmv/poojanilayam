@@ -3,7 +3,7 @@
 @section('account_nav', 'dashboard')
 @section('account_title', 'My Dashboard')
 @section('account_heading', 'Your Sacred Space')
-@section('account_lead', 'Your poojas, priest visits, offerings and orders, all gathered with care in one place.')
+@section('account_lead', 'Your poojas, priest bookings, offerings and orders, all gathered with care in one place.')
 
 @section('account_actions')
     <a href="{{ route('pooja.index') }}" class="btn pg-btn-gold position-relative overflow-hidden rounded-pill px-4"><i class="bi bi-flower1 me-1" aria-hidden="true"></i>Book a Pooja</a>
@@ -85,7 +85,7 @@
     @else
         <section class="ac-card ac-card-cream rounded-4 mb-4">
             <x-account.empty icon="bi-flower1" title="No rituals scheduled yet"
-                text="Invite blessings into your home. Book a pooja performed by experienced Vedic priests, or call a trusted priest for your family occasion.">
+                text="Invite blessings into your home. Book a pooja performed by experienced Vedic priests, or book a trusted priest online for your family occasion.">
                 <a href="{{ route('pooja.index') }}" class="btn ac-btn rounded-pill px-4">Explore Poojas</a>
                 <a href="{{ route('priest.index') }}" class="btn ac-btn-outline rounded-pill px-4">Find a Priest</a>
             </x-account.empty>

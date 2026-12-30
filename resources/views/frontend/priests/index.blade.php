@@ -115,7 +115,7 @@
         <div class="row g-3 g-lg-4" id="priests">
             @forelse($priests as $priest)
                 @php
-                    // Real published review average only; new priests show a "New" badge.
+                    // Real published review average only; without one the card says "No reviews yet".
                     $hasReviews = (int) $priest['reviews'] > 0 && $priest['rating'] !== '—';
                     $ratingValue = $hasReviews ? (float) $priest['rating'] : 0.0;
                     $isSaved = in_array($priest['id'], $savedIds, true);
@@ -183,19 +183,20 @@
                             <h3 class="pr-name lh-sm font-serif mb-1">{{ $priest['name'] }}</h3>
 
                             {{-- Average of published reviews (moderated in admin > Reviews) --}}
-                            <div class="pr-stars lh-1 d-flex align-items-center gap-1 mb-2"
-                                 aria-label="{{ $hasReviews ? 'Rated ' . $priest['rating'] . ' out of 5 from ' . $priest['reviews'] . ' ' . \Illuminate\Support\Str::plural('review', $priest['reviews']) : 'No reviews yet' }}">
-                                <span class="pr-star-row d-inline-flex {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
-                                    @endfor
-                                </span>
+                            <div class="pr-stars lh-1 d-flex flex-wrap align-items-center column-gap-2 mb-1">
                                 @if ($hasReviews)
+                                    <span class="pr-star-row d-inline-flex" role="img" aria-label="Rated {{ $priest['rating'] }} out of 5 from {{ $priest['reviews'] }} {{ \Illuminate\Support\Str::plural('review', $priest['reviews']) }}">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}" aria-hidden="true"></i>
+                                        @endfor
+                                    </span>
                                     <strong class="pr-rating-value">{{ $priest['rating'] }}</strong>
                                     <span class="pr-rating-count fw-normal d-none d-sm-inline">({{ $priest['reviews'] }})</span>
                                 @else
-                                    <span class="pr-new fw-bold rounded-pill">New</span>
+                                    <span class="pr-rating-count">No reviews yet</span>
                                 @endif
+                                {{-- Opens the review form on the profile; signed-out visitors log in first --}}
+                                <a href="{{ route('priest.reviews.write', ['slug' => $priest['slug']]) }}" class="pg-card-title fw-semibold text-decoration-underline py-2" rel="nofollow">Rate &amp; review<span class="visually-hidden"> {{ $priest['name'] }}</span></a>
                             </div>
 
                             <div class="pr-meta d-flex flex-wrap gap-1 mb-2">
