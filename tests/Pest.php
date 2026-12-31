@@ -260,3 +260,31 @@ function openLink($test, App\Models\PujariProfile $priest): string
 
     return $token;
 }
+
+/** A paid, confirmed booking of this pooja made by the customer on the pooja page, unless told otherwise. */
+function poojaBookingOf(App\Models\User $user, App\Models\Pooja $pooja, array $attributes = []): App\Models\Booking
+{
+    $currency = App\Models\Currency::query()->firstOrCreate(['code' => 'INR'], ['name' => 'Indian Rupee', 'symbol' => '₹', 'decimal_places' => 2, 'is_active' => true]);
+
+    return App\Models\Booking::query()->forceCreate($attributes + [
+        'customer_profile_id' => $user->customerProfile->id, 'currency_id' => $currency->id, 'pooja_id' => $pooja->id,
+        'booking_id' => 'PNB-T-' . strtoupper(uniqid()), 'reference_id' => 'REF-T-' . strtoupper(uniqid()),
+        'status' => 'confirmed', 'booking_date' => now()->addDays(3)->toDateString(), 'start_time' => '07:00:00', 'end_time' => '08:00:00',
+        'total_amount' => 3000, 'payment_confirmed_at' => now(),
+    ]);
+}
+
+/** A delivered and paid order of this customer with these products, unless told otherwise. */
+function deliveredOrderOf(App\Models\User $user, array $products, array $attributes = []): App\Models\Order
+{
+    $order = App\Models\Order::query()->forceCreate($attributes + [
+        'customer_profile_id' => $user->customerProfile->id, 'order_id' => 'PN-T-' . strtoupper(uniqid()), 'reference_id' => 'REF-O-' . uniqid(),
+        'status' => 'delivered', 'fulfillment_status' => 'delivered', 'currency_code' => 'INR', 'subtotal' => 300, 'total_amount' => 300,
+        'payment_status' => 'paid', 'payment_method' => 'cod', 'placed_at' => now()->subDays(5), 'delivered_at' => now()->subDay(),
+    ]);
+    foreach ($products as $product) {
+        $order->items()->create(['product_id' => $product->id, 'product_name' => $product->name, 'product_sku' => $product->sku, 'quantity' => 1, 'unit_price' => 300, 'line_total' => 300]);
+    }
+
+    return $order;
+}

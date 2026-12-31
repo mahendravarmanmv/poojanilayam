@@ -93,6 +93,29 @@ class Booking extends Model
         return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'tax_details');
     }
 
+    /**
+     * How the pooja is performed, in the words shown to customers and priests (null: not known).
+     *
+     * A pooja booked directly saves no mode, so it carries the database default "offline"; all of
+     * these are performed online for now. When home visits start, save "home" on those bookings.
+     * Wording only: refunds read service_mode itself (App\Services\Account\BookingCancellation).
+     */
+    public function serviceModeLabel(): ?string
+    {
+        $mode = strtolower(trim((string) $this->service_mode));
+        $direct = $this->pooja_id && ! $this->temple_pooja_id;
+
+        return match ($mode) {
+            '' => $direct ? 'Online' : null,
+            'offline' => $direct ? 'Online' : 'At the temple',
+            'temple' => 'At the temple',
+            'online', 'virtual' => 'Online',
+            'home', 'at_home' => 'At your home',
+            'hybrid' => 'Temple or online',
+            default => \Illuminate\Support\Str::headline($mode),
+        };
+    }
+
     public function templePooja(): BelongsTo
     {
         return $this->belongsTo(TemplePooja::class);

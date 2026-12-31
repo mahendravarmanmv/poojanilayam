@@ -224,7 +224,7 @@
                 <div class="row g-3 g-lg-4" id="poojas">
                     @forelse ($poojas as $pooja)
                         @php
-                            // Real published review average only; poojas without reviews show empty stars.
+                            // Real published review average only; without one the card says "No reviews yet".
                             $reviewCount = (int) $pooja['reviews'];
                             $hasReviews = $reviewCount > 0 && $pooja['rating'] !== '—';
                             $ratingValue = $hasReviews ? (float) $pooja['rating'] : 0.0;
@@ -282,19 +282,20 @@
                                     <p class="pj-desc overflow-hidden mb-2">{{ $pooja['description'] }}</p>
 
                                     {{-- Rating: average of published reviews (moderated in admin > Reviews) --}}
-                                    <div class="pj-stars lh-1 d-flex align-items-center gap-1 mb-2"
-                                         aria-label="{{ $hasReviews ? 'Rated ' . $pooja['rating'] . ' out of 5 from ' . $reviewCount . ' ' . Str::plural('review', $reviewCount) : 'No reviews yet' }}">
-                                        <span class="pj-star-row d-inline-flex {{ $hasReviews ? '' : 'is-empty' }}" aria-hidden="true">
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}"></i>
-                                            @endfor
-                                        </span>
+                                    <div class="pj-stars lh-1 d-flex flex-wrap align-items-center column-gap-2 mb-1">
                                         @if ($hasReviews)
+                                            <span class="pj-star-row d-inline-flex" role="img" aria-label="Rated {{ $pooja['rating'] }} out of 5 from {{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}">
+                                                @for ($i = 1; $i <= 5; $i++)
+                                                    <i class="bi {{ $ratingValue >= $i ? 'bi-star-fill' : ($ratingValue >= $i - .5 ? 'bi-star-half' : 'bi-star') }}" aria-hidden="true"></i>
+                                                @endfor
+                                            </span>
                                             <strong class="pj-rating-value">{{ $pooja['rating'] }}</strong>
                                             <span class="pj-rating-count">({{ $reviewCount }} {{ Str::plural('review', $reviewCount) }})</span>
                                         @else
-                                            <span class="pj-no-reviews">No reviews yet</span>
+                                            <span class="pj-rating-count">No reviews yet</span>
                                         @endif
+                                        {{-- Opens the review form on the pooja page; signed-out visitors log in first --}}
+                                        <a href="{{ route('pooja.reviews.write', ['slug' => $pooja['slug']]) }}" class="pg-card-title fw-semibold text-decoration-underline py-2" rel="nofollow">Rate &amp; review<span class="visually-hidden"> {{ $pooja['name'] }}</span></a>
                                     </div>
 
                                     <div class="pj-meta d-flex flex-wrap align-items-center gap-2 mb-3">

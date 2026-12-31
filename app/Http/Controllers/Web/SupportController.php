@@ -380,15 +380,18 @@ class SupportController extends Controller
         $booking = Booking::query()
             ->where('customer_profile_id', $customerProfile->id)
             ->where('status', 'completed')
-            ->with(['templePooja.pooja'])
+            ->with(['pooja', 'templePooja.pooja'])
             ->latest('completed_at')
             ->first();
+
+        // Booked directly, or (older bookings) through a temple.
+        $pooja = $booking?->pooja ?? $booking?->templePooja?->pooja;
 
         $service = [
             'booking_id' => $booking?->booking_id ?: '',
             'reference_id' => $booking?->reference_id ?: '',
-            'service_name' => $booking?->templePooja?->pooja?->name ?: 'No completed service available',
-            'service_type' => $booking?->service_mode ? ucwords(str_replace('_', ' ', $booking->service_mode)) : 'Pooja Service',
+            'service_name' => $booking ? ($pooja?->name ?: 'Pooja booking') : 'No completed service available',
+            'service_type' => $booking?->serviceModeLabel() ?? 'Pooja Service',
             'date' => $booking ? ($booking->completed_at ?: $booking->booking_date)?->timezone('Asia/Kolkata')->format('d F Y') : '',
             'priest' => null,
             'status' => $booking ? ucfirst($booking->status) : 'No completed booking',
@@ -414,6 +417,10 @@ class SupportController extends Controller
             'comment' => ['nullable', 'string', 'max:2000'],
             'recommend' => ['required', 'in:yes,maybe,no'],
             'consent' => ['accepted'],
+        ], [
+            'rating.*' => 'Please select an overall rating.',
+            'recommend.*' => 'Please tell us if you would recommend Pooja Go.',
+            'consent.accepted' => 'Please confirm before submitting your feedback.',
         ]);
 
         $booking = Booking::query()

@@ -132,6 +132,9 @@ class HomeController extends Controller
             })
             ->values();
 
+        // The same published reviews as on the Store pages, counted in the products query itself.
+        $publishedReviews = fn ($query) => $query->where('customer_visible', true)->whereNotNull('published_at')->whereNull('hidden_at')->whereIn('status', ['approved', 'published']);
+
         // Reuse the Store catalogue's product model, visibility, image and pricing rules.
         $products = Product::query()
             ->where('active', true)
@@ -140,6 +143,8 @@ class HomeController extends Controller
                 'images' => fn ($query) => $query->where('active', true)->orderBy('sort_order'),
                 'prices' => fn ($query) => $query->where('active', true)->with('currency'),
             ])
+            ->withAvg(['reviews as published_rating' => $publishedReviews], 'rating')
+            ->withCount(['reviews as published_reviews_count' => $publishedReviews])
             ->orderByDesc('featured')
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -156,6 +161,8 @@ class HomeController extends Controller
 
                 return [
                     'name' => $product->name,
+                    'rating' => number_format((float) $product->published_rating, 1),
+                    'reviews' => (int) $product->published_reviews_count,
                     'image' => $image,
                     'price' => $price
                         ? (($price->currency?->symbol ?? '') . number_format((float) $price->amount, 2))

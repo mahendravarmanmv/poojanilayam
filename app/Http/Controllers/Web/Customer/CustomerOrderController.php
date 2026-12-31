@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Account\CustomerAccount;
+use App\Services\Reviews\ReviewEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -60,9 +61,11 @@ class CustomerOrderController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $order): View
+    public function show(Request $request, string $order, ReviewEligibility $reviews): View
     {
-        return view('frontend.account.orders.show', ['order' => $this->ownedOrder($request, $order)]);
+        $order = $this->ownedOrder($request, $order);
+
+        return view('frontend.account.orders.show', ['order' => $order, 'reviewable' => $reviews->reviewableProducts($order)]);
     }
 
     public function track(Request $request, string $order): View

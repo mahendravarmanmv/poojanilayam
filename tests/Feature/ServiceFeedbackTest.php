@@ -150,8 +150,109 @@ it('saves feedback when the optional topic and comment are left empty', function
     'empty topic list' => [['topics' => []], 'Service Feedback', null, []],
 ]);
 
+it('marks the recommend question as required and shows what is missing, keeping the answers', function () {
+    $form = route('support.feedback');
+    $this->actingAs($this->user)->get($form)->assertOk()
+        ->assertSeeInOrder(['Would You Recommend Pooja Go?', '*', 'id="recommendYes"', 'required', 'id="recommendMaybe"', 'required', 'id="recommendNo"', 'required'], false)
+        ->assertSee('id="recommendError" class="text-danger small mt-2 d-none"', false);
+
+    $this->followingRedirects()->from($form)->post(route('support.feedback.submit'), [
+        'booking_id' => $this->booking->booking_id, 'rating' => 4, 'topics' => ['communication'], 'comment' => 'My <b>kept</b> words', 'consent' => 'on',
+    ])->assertOk()
+        ->assertSee('id="feedbackErrorMessage"', false)
+        ->assertSee('>Please tell us if you would recommend Pooja Go.</span>', false)
+        ->assertSee('id="recommendError" class="text-danger small mt-2 "', false)
+        ->assertSee('My &lt;b&gt;kept&lt;/b&gt; words', false)
+        ->assertSee('>Good</p>', false)
+        ->assertSeeInOrder(['id="rating4"', 'value="4"', 'checked', 'id="topic3"', 'checked', 'name="consent"', 'checked'], false);
+    expect(Review::query()->where('reviewable_type', Booking::class)->where('reviewable_id', $this->booking->id)->exists())->toBeFalse();
+});
+
 it('still asks for the required feedback answers', function () {
     $this->actingAs($this->user)->post(route('support.feedback.submit'), ['booking_id' => $this->booking->booking_id])
         ->assertSessionHasErrors(['rating', 'recommend', 'consent'])->assertSessionDoesntHaveErrors(['topics', 'comment']);
     expect(Review::query()->where('reviewable_type', Booking::class)->where('reviewable_id', $this->booking->id)->exists())->toBeFalse();
+});
+
+/** Every place on the feedback page that names the service. */
+function feedbackPageFor($test, App\Models\User $user)
+{
+    return $test->actingAs($user)->get(route('support.feedback'))->assertOk();
+}
+
+it('names the pooja, date and references of a pooja booked directly', function () {
+    // 8 pm UTC is already the next day in India.
+    $this->booking->update(['completed_at' => '2026-11-20 20:00:00']);
+
+    $html = feedbackPageFor($this, $this->user)
+        ->assertSeeInOrder([$this->pooja->name, 'Online', $this->booking->booking_id, '21 November 2026', 'Completed Service', $this->pooja->name, 'Online', $this->booking->booking_id, $this->booking->reference_id, '21 November 2026', 'Completed'])
+        ->assertSee('name="booking_id" value="' . $this->booking->booking_id . '"', false)
+        ->assertDontSee('Offline')->assertDontSee('No completed service available')->getContent();
+    expect(substr_count($html, $this->pooja->name))->toBe(2);
+});
+
+it('still names the pooja of an older booking made through a temple', function () {
+    $temple = DB::table('temples')->insertGetId(['temple_code' => 'FT-' . Str::random(8), 'name' => 'Feedback Temple', 'slug' => 'feedback-temple-' . Str::lower(Str::random(8)), 'created_at' => now(), 'updated_at' => now()]);
+    $templePooja = DB::table('temple_poojas')->insertGetId(['temple_id' => $temple, 'pooja_id' => $this->pooja->id, 'temple_pooja_code' => 'FTP-' . Str::random(8), 'created_at' => now(), 'updated_at' => now()]);
+    $this->booking->update(['pooja_id' => null, 'temple_pooja_id' => $templePooja]);
+
+    feedbackPageFor($this, $this->user)->assertSee($this->pooja->name)->assertSee('At the temple')->assertDontSee('Offline')->assertDontSee('No completed service available');
+
+    // Without any pooja left to name, the booking itself is still shown.
+    DB::table('temple_poojas')->where('id', $templePooja)->update(['deleted_at' => now()]);
+    feedbackPageFor($this, $this->user)->assertSee('Pooja booking')->assertSee($this->booking->booking_id)->assertDontSee('No completed service available');
+});
+
+it('shows the latest completed pooja, without more queries for more bookings', function () {
+    $count = function () {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $response = feedbackPageFor($this, $this->user->fresh());
+        DB::disableQueryLog();
+
+        return [count(DB::getQueryLog()), $response];
+    };
+    $count(); // settings are cached by the first page
+    [$before] = $count();
+
+    $older = centralPooja('Older Homam');
+    $latest = centralPooja('Latest Homam');
+    $planned = centralPooja('Planned Homam');
+    poojaBookingOf($this->user, $older, ['status' => 'completed', 'completed_at' => now()->subDays(20)]);
+    $booking = poojaBookingOf($this->user, $latest, ['status' => 'completed', 'completed_at' => now()->subHour()]);
+    poojaBookingOf($this->user, $planned);
+    poojaBookingOf($this->user, $planned, ['status' => 'cancelled']);
+
+    [$after, $response] = $count();
+    $response->assertSee('Latest Homam')->assertSee($booking->booking_id)
+        ->assertDontSee('Older Homam')->assertDontSee('Planned Homam')->assertDontSee($this->pooja->name);
+    expect($after)->toBe($before);
+});
+
+it('says so when the customer has no completed pooja', function () {
+    $user = accountUser();
+    poojaBookingOf($user, $this->pooja);
+
+    feedbackPageFor($this, $user)->assertSee('No completed service available')->assertSee('No completed booking')
+        ->assertDontSee($this->pooja->name)->assertDontSee($this->booking->booking_id);
+});
+
+it('shows the booking of a pooja that was renamed, switched off or deleted since', function (Closure $change, string $name) {
+    $change($this->pooja);
+
+    feedbackPageFor($this, $this->user)->assertSee($name)->assertSee($this->booking->booking_id)->assertDontSee('No completed service available');
+    sendFeedback($this)->assertSessionHas('success');
+    expect(storedFeedback($this)->reviewable_id)->toBe($this->booking->id);
+})->with([
+    'renamed' => [fn (Pooja $pooja) => $pooja->update(['name' => 'Renamed Homam']), 'Renamed Homam'],
+    'switched off' => [fn (Pooja $pooja) => $pooja->update(['is_active' => false, 'status' => 'inactive']), 'Feedback Homam'],
+    'deleted' => [fn (Pooja $pooja) => $pooja->delete(), 'Feedback Homam'],
+]);
+
+it('keeps the booking and feedback of another customer private', function () {
+    $other = accountUser();
+
+    feedbackPageFor($this, $other)->assertDontSee($this->booking->booking_id)->assertDontSee($this->pooja->name);
+    $this->post(route('support.feedback.submit'), ['booking_id' => $this->booking->booking_id, 'rating' => 1, 'recommend' => 'no', 'consent' => '1'])->assertNotFound();
+    expect(Review::query()->where('booking_id', $this->booking->id)->exists())->toBeFalse();
 });

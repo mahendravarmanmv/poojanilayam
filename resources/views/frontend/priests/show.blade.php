@@ -29,7 +29,7 @@
 
     {{-- ============================ HERO ============================ --}}
     @include('frontend.priests._mandala')
-    <section class="pp-hero position-relative overflow-hidden">
+    <section class="pp-hero pp-hero-slim position-relative overflow-hidden">
         @include('frontend.priests._oms')
         <div class="container position-relative pp-site-hero">
 
@@ -39,7 +39,7 @@
                 </div>
             @endif
 
-            <div class="row g-4 g-lg-5 align-items-center">
+            <div class="row g-3 g-md-4 g-lg-5 align-items-center pp-hero-grid">
                 {{-- Portrait in the golden lotus, as on the personal page --}}
                 <div class="col-12 col-md-5">
                     <div class="pp-portrait-wrap position-relative mx-auto">
@@ -75,7 +75,7 @@
                 </div>
 
                 {{-- Summary --}}
-                <div class="col-12 col-md-7 text-center text-md-start">
+                <div class="col-12 col-md-7 align-self-lg-end text-center text-md-start">
                     <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-3">
                         <span class="bk-badge badge rounded-pill text-uppercase">{{ $priest['title'] }}</span>
                         @if ($nextSlot)
@@ -85,7 +85,7 @@
 
                     <h1 class="pp-name font-serif fw-bold mb-2">{{ $priest['name'] }}</h1>
 
-                    <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start column-gap-3 row-gap-1 mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start column-gap-3 row-gap-1 mb-2">
                         @if ($hasReviews)
                             <a href="#reviews" class="pp-rating d-inline-flex align-items-center gap-1">
                                 <span class="pp-stars" aria-hidden="true">@for ($i = 1; $i <= 5; $i++)<i class="bi {{ $starClass($rating, $i) }}"></i>@endfor</span>
@@ -100,10 +100,10 @@
                         @endif
                     </div>
 
-                    <p class="pp-lead mb-4 mx-auto mx-md-0">{{ $lead }}</p>
+                    <p class="pp-lead {{ $priest['languages'] ? 'mb-3' : 'mb-2 mb-md-0' }} mx-auto mx-md-0">{{ $lead }}</p>
 
                     @if ($priest['languages'])
-                        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-4">
+                        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-2 mb-md-0">
                             <span class="pp-soft small me-1"><i class="bi bi-translate me-1" aria-hidden="true"></i>Speaks</span>
                             @foreach ($priest['languages'] as $language)
                                 <span class="pp-chip rounded-pill">{{ $language }}</span>
@@ -111,14 +111,18 @@
                         </div>
                     @endif
 
-                    <div class="d-flex flex-column flex-sm-row align-items-center justify-content-center justify-content-md-start gap-2 gap-sm-3" data-pd-cta>
+                </div>
+
+                {{-- Buttons and key facts: a full-width row under the photo and text on tablets, under the text on desktop --}}
+                <div class="col-12 align-self-lg-start pp-hero-actions">
+                    <div class="d-flex flex-column flex-sm-row align-items-center justify-content-center justify-content-lg-start gap-2 gap-sm-3" data-pd-cta>
                         <a href="{{ $bookUrl }}" class="btn pg-btn-gold btn-lg rounded-pill px-4 position-relative overflow-hidden d-inline-flex align-items-center gap-2" rel="nofollow">
                             <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book {{ $firstName }}
                         </a>
                         <a href="#ppServices" class="btn pg-btn-ghost btn-lg rounded-pill px-4" data-pd-jump>View Services</a>
                     </div>
 
-                    <div class="d-flex flex-wrap justify-content-center justify-content-md-start column-gap-4 row-gap-2 mt-4 small">
+                    <div class="d-flex flex-wrap justify-content-center justify-content-lg-start column-gap-4 row-gap-2 mt-3 small">
                         @if ($fromPrice)
                             <span class="pp-soft">Services from <strong class="pp-gold">{{ $money($fromPrice) }}</strong></span>
                         @endif
@@ -135,19 +139,7 @@
     </section>
 
     {{-- ============================ Stats (overlap the hero) ============================ --}}
-    <div class="container position-relative pp-stats-wrap">
-        <div class="pp-stats bg-white rounded-4 px-2 py-3 py-md-4">
-            <div class="row row-cols-2 row-cols-md-4 g-0">
-                @foreach ($stats as [$icon, $value, $label])
-                    <div class="col pp-stat text-center px-2 py-2">
-                        <i class="bi {{ $icon }} pp-stat-icon d-block mb-1" aria-hidden="true"></i>
-                        <strong class="pp-stat-value font-serif d-block">{{ $value }}</strong>
-                        <span class="pp-stat-label small">{{ $label }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
+    @include('frontend.priests._stats')
 
     {{-- ============================ Details + sidebar ============================ --}}
     <div class="container py-4 py-lg-5">

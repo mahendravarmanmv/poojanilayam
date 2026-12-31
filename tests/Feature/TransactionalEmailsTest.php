@@ -543,3 +543,26 @@ it('adds a plain-text part to every email it sends', function () {
     expect($message->getTextBody())->toContain('Hello there')->not->toContain('<td')
         ->and($message->getHtmlBody())->toContain('<table');
 });
+
+it('says how a pooja is performed, without touching the saved mode the refunds read', function () {
+    $user = accountUser();
+    [$booking] = emailPendingPoojaBooking($user);
+    $booking = $booking->fresh();
+
+    // Booked directly: the database default stays "offline", customers and the team read "Online".
+    expect($booking->service_mode)->toBe('offline')
+        ->and($booking->temple_pooja_id)->toBeNull()
+        ->and(PoojaBookingConfirmedMail::details($booking)['Mode'])->toBe('Online')
+        ->and((new PoojaBookingConfirmedMail($booking))->render())->toContain('Online')->not->toContain('Offline')
+        ->and(app(BookingCancellation::class)->isDigital('pooja', $booking))->toBeFalse()
+        ->and($booking->fresh()->service_mode)->toBe('offline');
+
+    $label = fn (?string $mode, ?int $templePooja) => (new Booking)->forceFill(['pooja_id' => $templePooja ? null : 1, 'temple_pooja_id' => $templePooja, 'service_mode' => $mode])->serviceModeLabel();
+    expect($label(null, null))->toBe('Online')
+        ->and($label('home', null))->toBe('At your home') // ready for home visits
+        ->and($label('offline', 5))->toBe('At the temple')
+        ->and($label('online', 5))->toBe('Online')
+        ->and($label('hybrid', 5))->toBe('Temple or online')
+        ->and($label('live_stream', 5))->toBe('Live Stream')
+        ->and($label(null, 5))->toBeNull();
+});

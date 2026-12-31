@@ -107,6 +107,7 @@ it('counts and lists only published reviews, with short reviewer names', functio
 it('lets a customer submit a review that waits for approval, once', function () {
     $pooja = detailPooja('Review Homam', $this->categoryId);
     $user = detailCustomer();
+    $booking = poojaBookingOf($user, $pooja);
 
     $this->actingAs($user)
         ->post(route('pooja.reviews.store', $pooja->slug), ['rating' => 5, 'title' => 'Great', 'review_text' => 'Very nice'])
@@ -114,7 +115,8 @@ it('lets a customer submit a review that waits for approval, once', function () 
         ->assertSessionHas('review_success');
 
     $review = Review::query()->where('reviewable_id', $pooja->id)->where('reviewable_type', Pooja::class)->sole();
-    expect($review->status)->toBe('pending')->and($review->customer_visible)->toBeFalse();
+    expect($review->status)->toBe('pending')->and($review->customer_visible)->toBeFalse()
+        ->and($review->is_verified)->toBeTrue()->and($review->booking_id)->toBe($booking->id);
 
     $this->actingAs($user)
         ->post(route('pooja.reviews.store', $pooja->slug), ['rating' => 4])
@@ -201,7 +203,9 @@ it('brings a visitor who logs in to review back to the review form', function ()
 it('explains a missing rating next to the review form', function () {
     $pooja = detailPooja('No Stars Homam', $this->categoryId);
 
-    $send = fn () => $this->actingAs(detailCustomer())->from(route('pooja.show', $pooja->slug))
+    $user = detailCustomer();
+    poojaBookingOf($user, $pooja);
+    $send = fn () => $this->actingAs($user)->from(route('pooja.show', $pooja->slug))
         ->post(route('pooja.reviews.store', $pooja->slug), ['review_text' => 'Typed text stays']);
 
     $send()->assertRedirect(route('pooja.show', $pooja->slug) . '#reviews')

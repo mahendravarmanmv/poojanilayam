@@ -8,6 +8,7 @@ use App\Models\CustomerProfile;
 use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Who may review a priest: only customers who booked that priest. Used by the
@@ -26,32 +27,48 @@ class PriestReviewEligibility
         return $this->hasPriestBooking($user, $priest) || $this->poojaBooking($customer, $priest) !== null;
     }
 
-    /**
-     * A paid booking made directly with this priest, while signed in or with the
-     * customer's email address. The address counts only once it is verified, so
-     * nobody can use the booking of someone else by signing up with their email.
-     */
+    /** A paid booking made directly with this priest. */
     public function hasPriestBooking(User $user, PujariProfile $priest): bool
+    {
+        return (bool) self::paidPriestBookings($user)?->where('pujari_profile_id', $priest->id)->exists();
+    }
+
+    /**
+     * Paid priest bookings made while signed in or with the customer's email address.
+     * The address counts only once it is verified, so nobody can use the booking of
+     * someone else by signing up with their email. Null when there is nothing to match by.
+     */
+    public static function paidPriestBookings(User $user): ?Builder
     {
         $byUser = PriestBooking::supportsUserLink();
         $byEmail = filled($user->email) && $user->hasVerifiedEmail();
 
         if (! $byUser && ! $byEmail) {
-            return false;
+            return null;
         }
 
         return PriestBooking::query()
-            ->where('pujari_profile_id', $priest->id)
             ->where('payment_status', 'paid')
             ->whereIn('booking_status', self::PRIEST_BOOKING_STATUSES)
             ->where(fn ($query) => $query
                 ->when($byUser, fn ($q) => $q->orWhere('user_id', $user->id))
-                ->when($byEmail, fn ($q) => $q->orWhere('email', $user->email)))
-            ->exists();
+                ->when($byEmail, fn ($q) => $q->orWhere('email', $user->email)));
     }
 
     /** The latest paid or completed pooja booking this priest is assigned to (not only asked for). */
     public function poojaBooking(CustomerProfile $customer, PujariProfile $priest): ?Booking
+    {
+        return self::paidPoojaBookings($customer)
+            ->whereHas('assignments', fn ($query) => $query
+                ->where('pujari_profile_id', $priest->id)
+                ->where('is_primary', true)
+                ->where('status', '!=', BookingAssignment::REQUESTED))
+            ->latest('id')
+            ->first(['id']);
+    }
+
+    /** Pooja bookings of this customer that are paid or completed, and not cancelled. */
+    public static function paidPoojaBookings(CustomerProfile $customer): Builder
     {
         return Booking::query()
             ->where('customer_profile_id', $customer->id)
@@ -60,12 +77,6 @@ class PriestReviewEligibility
             ->where(fn ($query) => $query
                 ->where('status', 'completed')
                 ->orWhereNotNull('payment_confirmed_at')
-                ->orWhereHas('payments', fn ($payment) => $payment->where('payment_status', 'paid')))
-            ->whereHas('assignments', fn ($query) => $query
-                ->where('pujari_profile_id', $priest->id)
-                ->where('is_primary', true)
-                ->where('status', '!=', BookingAssignment::REQUESTED))
-            ->latest('id')
-            ->first(['id']);
+                ->orWhereHas('payments', fn ($payment) => $payment->where('payment_status', 'paid')));
     }
 }

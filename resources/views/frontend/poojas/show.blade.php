@@ -179,6 +179,11 @@
                             <div class="ts-deity ts-deity-om position-absolute d-flex align-items-center justify-content-center" lang="sa" aria-hidden="true">ॐ</div>
                         @endif
                         @include('frontend.poojas._shrine')
+                        @if ($mainImage)
+                            {{-- The drawn doorway covers the photo, so this clear button on top takes the click --}}
+                            <button type="button" class="ts-deity position-absolute p-0 border-0 bg-transparent"
+                                    data-bs-toggle="modal" data-bs-target="#pdZoom" aria-label="Enlarge {{ $pooja['name'] }} photo" title="See the full photo"></button>
+                        @endif
                     </div>
 
                     @if (count($images) > 1)
@@ -228,7 +233,7 @@
                                 <span>({{ $pooja['reviews'] }} {{ Str::plural('review', $pooja['reviews']) }})</span>
                             </a>
                         @else
-                            <a href="#reviews" class="ts-link"><i class="bi bi-star me-1" aria-hidden="true"></i>Be the first to review</a>
+                            <a href="#reviews" class="ts-link"><i class="bi bi-star me-1" aria-hidden="true"></i>No reviews yet</a>
                         @endif
                     </div>
 
@@ -552,6 +557,12 @@
                                 <p class="small mb-0"><i class="bi bi-check2-circle pd-gold me-1" aria-hidden="true"></i>Thank you, you have already reviewed this pooja. Reviews appear here once approved.</p>
                             @elseif (! $hasCustomerProfile)
                                 <p class="small mb-0">Please <a href="{{ route('dashboard.profile.edit') }}" class="fw-semibold">complete your profile</a> to write a review.</p>
+                            @elseif (! $hasBooked)
+                                <div class="h-100 d-flex flex-column justify-content-center text-center">
+                                    <i class="bi bi-calendar-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
+                                    <p class="small mb-3">Only customers who have booked this pooja can write a review. After you book, you can share your experience here.</p>
+                                    <div><a href="{{ $bookUrl }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Book this pooja</a></div>
+                                </div>
                             @else
                                 <form action="{{ route('pooja.reviews.store', ['slug' => $pooja['slug']]) }}" method="POST" novalidate>
                                     @csrf
@@ -585,8 +596,8 @@
                         @else
                             <div class="h-100 d-flex flex-column justify-content-center text-center">
                                 <i class="bi bi-chat-heart pd-gold fs-2 mb-2" aria-hidden="true"></i>
-                                <h3 class="h6 fw-bold pd-ink mb-1">{{ $hasReviews ? 'Booked this pooja?' : 'Be the first to review this pooja' }}</h3>
-                                <p class="small pd-muted mb-3">Log in to share your experience and help other devotees.</p>
+                                <h3 class="h6 fw-bold pd-ink mb-1">Booked this pooja?</h3>
+                                <p class="small pd-muted mb-3">Customers who booked this pooja can log in to write a review and help other devotees.</p>
                                 <div><a href="{{ route('pooja.reviews.write', ['slug' => $pooja['slug']]) }}" class="btn pd-btn-soft rounded-pill px-4" rel="nofollow">Log in to review</a></div>
                             </div>
                         @endauth
@@ -670,10 +681,13 @@
                                                 <span class="pd-muted">Contact for price</span>
                                             @endif
                                         </span>
+                                        <span class="pd-muted text-nowrap">{{ $related['duration'] }}</span>
+                                    </div>
+                                    <div class="small mt-1">
                                         @if ((int) $related['reviews'] > 0)
-                                            <span class="text-nowrap"><i class="bi bi-star-fill pd-star" aria-hidden="true"></i> {{ $related['rating'] }}</span>
+                                            <i class="bi bi-star-fill pd-star" aria-hidden="true"></i><span class="visually-hidden">Rated</span> {{ $related['rating'] }} <span class="pd-muted">({{ $related['reviews'] }})</span>
                                         @else
-                                            <span class="pd-muted text-nowrap">{{ $related['duration'] }}</span>
+                                            <span class="pd-muted">No reviews yet</span>
                                         @endif
                                     </div>
                                 </div>
@@ -717,11 +731,34 @@
 @endif
 
 @if ($mainImage)
-    <div class="modal fade" id="pdZoom" tabindex="-1" aria-label="{{ $pooja['name'] }} photo" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content bg-transparent border-0">
-                <button type="button" class="btn-close btn-close-white ms-auto mb-2" data-bs-dismiss="modal" aria-label="Close"></button>
-                <img src="{{ $mainImage }}" class="img-fluid rounded-4" alt="{{ $pooja['name'] }}" data-pd-zoom-img loading="lazy">
+    {{-- Photo popup: opened by the photo itself or the expand button; arrows only when there is more than one photo --}}
+    <div class="modal fade" id="pdZoom" tabindex="-1" aria-label="{{ $pooja['name'] }} photos" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content bg-black bg-opacity-75 border-0">
+                <div class="d-flex align-items-center p-3 text-white">
+                    @if (count($images) > 1)
+                        <span class="small fw-semibold" aria-live="polite"><span class="visually-hidden">Photo </span><span data-pd-zoom-count>1</span> / {{ count($images) }}</span>
+                    @endif
+                    <button type="button" class="btn-close btn-close-white ms-auto p-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="carousel slide flex-grow-1 overflow-hidden mx-3 mb-3" id="pdZoomSlides" data-bs-interval="false" data-bs-keyboard="false">
+                    <div class="carousel-inner h-100">
+                        @foreach ($images as $index => $image)
+                            <div class="carousel-item h-100 {{ $index === 0 ? 'active' : '' }}" data-pd-zoom-slide="{{ $image }}">
+                                <img src="{{ $image }}" class="position-absolute top-50 start-50 translate-middle mw-100 mh-100 rounded-4"
+                                     alt="{{ $pooja['name'] }}{{ $index ? ' photo ' . ($index + 1) : '' }}" loading="lazy">
+                            </div>
+                        @endforeach
+                    </div>
+                    @if (count($images) > 1)
+                        <button type="button" class="carousel-control-prev justify-content-start opacity-100" data-bs-target="#pdZoomSlides" data-bs-slide="prev" aria-label="Previous photo">
+                            <span class="pd-round rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                        </button>
+                        <button type="button" class="carousel-control-next justify-content-end opacity-100" data-bs-target="#pdZoomSlides" data-bs-slide="next" aria-label="Next photo">
+                            <span class="pd-round rounded-circle d-inline-flex align-items-center justify-content-center"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                        </button>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
@@ -738,20 +775,46 @@
 
         var toast = function (text, kind) { if (window.pgToast) window.pgToast(text, { kind: kind }); };
 
-        // Gallery thumbnails -> main photo (and the zoom view).
+        // Photos: the thumbnails, the main photo and the popup always show the same one.
         var main = document.querySelector('[data-pd-main]');
-        var zoomImg = document.querySelector('[data-pd-zoom-img]');
-        document.querySelectorAll('[data-pd-thumb]').forEach(function (thumb) {
-            thumb.addEventListener('click', function () {
-                var src = thumb.getAttribute('data-pd-thumb');
-                if (main) main.src = src;
-                if (zoomImg) zoomImg.src = src;
-                document.querySelectorAll('[data-pd-thumb]').forEach(function (t) {
-                    t.classList.toggle('is-active', t === thumb);
-                    t.setAttribute('aria-current', t === thumb ? 'true' : 'false');
-                });
+        var zoom = document.getElementById('pdZoom');
+        var thumbs = document.querySelectorAll('[data-pd-thumb]');
+        var photo = 0;
+        var showPhoto = function (index, src) {
+            photo = index;
+            if (main && main.getAttribute('src') !== src) main.src = src;
+            thumbs.forEach(function (t, i) {
+                t.classList.toggle('is-active', i === index);
+                t.setAttribute('aria-current', i === index ? 'true' : 'false');
             });
+        };
+        thumbs.forEach(function (thumb, index) {
+            thumb.addEventListener('click', function () { showPhoto(index, thumb.getAttribute('data-pd-thumb')); });
         });
+        if (zoom) {
+            var slides = zoom.querySelectorAll('[data-pd-zoom-slide]');
+            var count = zoom.querySelector('[data-pd-zoom-count]');
+            zoom.addEventListener('show.bs.modal', function () {
+                slides.forEach(function (slide, i) {
+                    slide.classList.toggle('active', i === photo);
+                    slide.querySelector('img').loading = 'eager'; // ready before the arrows are used
+                });
+                if (count) count.textContent = photo + 1;
+            });
+            zoom.addEventListener('slid.bs.carousel', function (e) {
+                showPhoto(e.to, slides[e.to].getAttribute('data-pd-zoom-slide'));
+                if (count) count.textContent = e.to + 1;
+            });
+            zoom.addEventListener('keydown', function (e) {
+                var side = { ArrowLeft: 'prev', ArrowRight: 'next' }[e.key];
+                var arrow = side && zoom.querySelector('[data-bs-slide="' + side + '"]');
+                if (arrow) { e.preventDefault(); arrow.click(); }
+            });
+            // A click on the dark space around the photo closes the popup.
+            zoom.addEventListener('click', function (e) {
+                if (!e.target.closest('img, button')) zoom.querySelector('[data-bs-dismiss]').click();
+            });
+        }
 
         // Package choice -> price, saving, the OFF badge and the Book links.
         var currentPricing = (document.querySelector('[data-pd-package]:checked') || {}).value || null;

@@ -329,34 +329,34 @@
                         @if (session('review_error'))<div class="alert alert-warning small rounded-3" role="alert">{{ session('review_error') }}</div>@endif
 
                         <div class="row g-4">
+                            @if ($hasReviews)
                             <div class="col-12 col-lg-4">
                                 <div class="pdp-review-summary rounded-4 p-3 text-center text-lg-start">
                                     <div class="d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
-                                        <span class="pdp-score fw-bold">{{ $hasReviews ? number_format($rating, 1) : '–' }}</span>
+                                        <span class="pdp-score fw-bold">{{ number_format($rating, 1) }}</span>
                                         <div>
                                             <div class="pdp-stars" aria-hidden="true">@for ($i = 1; $i <= 5; $i++)<i class="bi {{ $starClass($rating, $i) }}"></i>@endfor</div>
-                                            <span class="pdp-muted small">{{ $hasReviews ? 'Based on ' . $product['reviews'] . ' ' . Str::plural('review', $product['reviews']) : 'No reviews yet' }}</span>
+                                            <span class="pdp-muted small">Based on {{ $product['reviews'] }} {{ Str::plural('review', $product['reviews']) }}</span>
                                         </div>
                                     </div>
-                                    @if ($hasReviews)
-                                        @php $totalCounted = max(1, array_sum($ratingCounts)); @endphp
-                                        <ul class="list-unstyled small mt-3 mb-0">
-                                            @for ($s = 5; $s >= 1; $s--)
-                                                @php $n = (int) ($ratingCounts[$s] ?? 0); $pct = (int) round($n / $totalCounted * 100); @endphp
-                                                <li class="d-flex align-items-center gap-2 mb-1">
-                                                    <span class="pdp-bar-label">{{ $s }} <i class="bi bi-star-fill pdp-star" aria-hidden="true"></i></span>
-                                                    <div class="progress flex-grow-1 pdp-progress" role="progressbar" aria-label="{{ $s }} star reviews" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100">
-                                                        <div class="progress-bar pdp-progress-bar pdp-w-{{ (int) (round($pct / 5) * 5) }}"></div>
-                                                    </div>
-                                                    <span class="pdp-bar-count pdp-muted text-end">{{ $n }}</span>
-                                                </li>
-                                            @endfor
-                                        </ul>
-                                    @endif
+                                    @php $totalCounted = max(1, array_sum($ratingCounts)); @endphp
+                                    <ul class="list-unstyled small mt-3 mb-0">
+                                        @for ($s = 5; $s >= 1; $s--)
+                                            @php $n = (int) ($ratingCounts[$s] ?? 0); $pct = (int) round($n / $totalCounted * 100); @endphp
+                                            <li class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="pdp-bar-label">{{ $s }} <i class="bi bi-star-fill pdp-star" aria-hidden="true"></i></span>
+                                                <div class="progress flex-grow-1 pdp-progress" role="progressbar" aria-label="{{ $s }} star reviews" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar pdp-progress-bar pdp-w-{{ (int) (round($pct / 5) * 5) }}"></div>
+                                                </div>
+                                                <span class="pdp-bar-count pdp-muted text-end">{{ $n }}</span>
+                                            </li>
+                                        @endfor
+                                    </ul>
                                 </div>
                             </div>
+                            @endif
 
-                            <div class="col-12 col-lg-8">
+                            <div class="{{ $hasReviews ? 'col-12 col-lg-8' : 'col-12' }}">
                                 @forelse ($reviews as $review)
                                     <article class="pdp-review {{ $loop->last ? '' : 'pb-3 mb-3' }} {{ $loop->index >= 4 ? 'd-none' : '' }}" data-pdp-review-more="{{ $loop->index >= 4 ? '1' : '0' }}">
                                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -374,7 +374,8 @@
                                         @if ($review['comment'])<p class="small mb-0 pdp-review-text">{!! nl2br(e($review['comment'])) !!}</p>@endif
                                     </article>
                                 @empty
-                                    <p class="pdp-muted small mb-0">No reviews yet. Bought this product? Share your experience and help other devotees.</p>
+                                    @if (! $hasReviews)<p class="fw-semibold mb-1">No reviews yet</p>@endif
+                                    <p class="pdp-muted small mb-0">Reviews from customers who received this product appear here.</p>
                                 @endforelse
 
                                 @if ($reviews->count() > 4)
@@ -386,7 +387,9 @@
                                         @if ($alreadyReviewed)
                                             <p class="small mb-0"><i class="bi bi-check2-circle pdp-tick me-1" aria-hidden="true"></i>Thank you, you have already reviewed this product. Reviews appear here once approved.</p>
                                         @elseif (! $hasCustomerProfile)
-                                            <p class="small mb-0">Please complete your profile to write a review.</p>
+                                            <p class="small mb-0">Please <a href="{{ route('dashboard.profile.edit') }}" class="pdp-link">complete your profile</a> to write a review.</p>
+                                        @elseif (! $hasReceived)
+                                            <p class="small mb-0"><i class="bi bi-bag-heart pdp-tick me-1" aria-hidden="true"></i>Only customers who have bought this product can write a review. You can share your experience here after it is delivered.</p>
                                         @else
                                             <form action="{{ route('store.product.reviews.store', $product['slug']) }}" method="POST" novalidate>
                                                 @csrf
@@ -417,8 +420,8 @@
                                         @endif
                                     @else
                                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                            <p class="small mb-0">Bought this product? Log in to share your experience.</p>
-                                            <a href="{{ route('auth.login') }}" class="btn btn-pn-outline btn-sm px-3" rel="nofollow">Log in to review</a>
+                                            <p class="small mb-0">Bought this product? Log in to write a review after it is delivered.</p>
+                                            <a href="{{ route('store.product.reviews.write', $product['slug']) }}" class="btn btn-pn-outline btn-sm px-3" rel="nofollow">Log in to review</a>
                                         </div>
                                     @endauth
                                 </div>
@@ -461,8 +464,9 @@
                                         @if ($item['reviews'] > 0)
                                             <i class="bi bi-star-fill pdp-star" aria-hidden="true"></i> <span class="fw-semibold">{{ number_format($item['rating'], 1) }}</span> <span class="pdp-muted">({{ $item['reviews'] }})</span>
                                         @else
-                                            <span class="pdp-muted">{{ $item['stock_text'] }}</span>
+                                            <span class="pdp-muted">No reviews yet</span>
                                         @endif
+                                        @if ($item['stock_status'] !== 'in_stock')<span class="pdp-muted d-block">{{ $item['stock_text'] }}</span>@endif
                                     </div>
                                     <div class="d-flex flex-wrap align-items-baseline column-gap-2">
                                         <strong class="pdp-card-price">{{ $item['currency_symbol'] }}{{ number_format($item['price'], 2) }}</strong>
@@ -558,7 +562,16 @@
             if (panel && toggle && !panel.classList.contains('show') && !panel.classList.contains('collapsing')) toggle.click();
         };
         document.querySelectorAll('[data-pdp-open-reviews]').forEach(function (a) { a.addEventListener('click', openReviews); });
-        if (window.location.hash === '#reviews') openReviews();
+        // Arriving at #reviews: Bootstrap loads after this script, so show the panel directly.
+        if (window.location.hash === '#reviews') {
+            var reviewsPanel = document.getElementById('infoReviews');
+            var reviewsToggle = document.querySelector('[data-bs-target="#infoReviews"]');
+            if (reviewsPanel && reviewsToggle) {
+                reviewsPanel.classList.add('show');
+                reviewsToggle.classList.remove('collapsed');
+                reviewsToggle.setAttribute('aria-expanded', 'true');
+            }
+        }
 
         var more = document.querySelector('[data-pdp-more-reviews]');
         if (more) more.addEventListener('click', function () {

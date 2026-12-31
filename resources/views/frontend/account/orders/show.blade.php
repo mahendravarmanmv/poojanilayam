@@ -46,6 +46,9 @@
                             <span class="flex-grow-1 min-w-0">
                                 <span class="d-block fw-semibold">{{ $item->product_name }}</span>
                                 <span class="d-block ac-muted small">{{ $item->product_sku }} · Qty {{ $item->quantity }} × ₹{{ number_format((float) $item->unit_price, 2) }}</span>
+                                @if ($reviewSlug = $reviewable[$item->product_id] ?? null)
+                                    <a href="{{ route('store.product.reviews.write', $reviewSlug) }}" class="d-inline-block small fw-semibold ac-ink text-decoration-underline py-1">Write a review<span class="visually-hidden"> of {{ $item->product_name }}</span></a>
+                                @endif
                             </span>
                             <span class="fw-semibold ac-num">₹{{ number_format((float) $item->line_total, 2) }}</span>
                         </li>

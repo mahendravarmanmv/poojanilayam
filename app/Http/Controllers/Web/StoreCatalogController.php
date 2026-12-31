@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Review;
+use App\Services\Reviews\ReviewEligibility;
 use App\Services\Store\StoreCatalog;
 use App\Services\Store\StorePricing;
 use Illuminate\Http\JsonResponse;
@@ -115,6 +116,10 @@ class StoreCatalogController extends Controller
             ->where('customer_profile_id', $customerProfileId)
             ->exists();
 
+        // Only customers who received this product may review it.
+        $hasReceived = $customerProfileId && ! $alreadyReviewed
+            && app(ReviewEligibility::class)->deliveredOrder($request->user()->customerProfile, $product) !== null;
+
         $related = $this->catalog->baseQuery()
             ->whereKeyNot($product->id)
             ->where('product_category_id', $product->product_category_id)
@@ -135,6 +140,7 @@ class StoreCatalogController extends Controller
             'ratingCounts' => $ratingCounts,
             'alreadyReviewed' => (bool) $alreadyReviewed,
             'hasCustomerProfile' => (bool) $customerProfileId,
+            'hasReceived' => $hasReceived,
             'related' => $related->map(fn ($item) => $this->catalog->card($item))->filter(fn ($c) => $c['price_available'])->take(4)->values(),
             'delivery' => [
                 'free_threshold' => $settings->freeShippingThreshold(),

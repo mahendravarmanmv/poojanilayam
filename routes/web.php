@@ -328,6 +328,8 @@ Route::prefix('store')
         Route::middleware('auth')->group(function () {
             Route::get('/wishlist', [StoreWishlistController::class, 'index'])->name('wishlist');
             Route::post('/wishlist/items', [StoreWishlistController::class, 'add'])->name('wishlist.add');
+            // "Log in to review": after signing in, back to the review form of this product.
+            Route::get('/products/{slug}/reviews', [StoreReviewController::class, 'write'])->name('product.reviews.write');
             Route::post('/products/{slug}/reviews', [StoreReviewController::class, 'store'])->middleware('throttle:10,1')->name('product.reviews.store');
             Route::delete('/wishlist/items', [StoreWishlistController::class, 'remove'])->name('wishlist.remove');
 

@@ -216,6 +216,8 @@
                                 <span><i class="bi bi-clock me-1 pg-gold-icon"></i>{{ $pooja['duration'] }}</span>
                                 @if ($pooja['reviews'] > 0)
                                     <span><i class="bi bi-star-fill me-1 text-warning"></i>{{ $pooja['rating'] }} ({{ $pooja['reviews'] }})</span>
+                                @else
+                                    <span>No reviews yet</span>
                                 @endif
                             </div>
 
@@ -622,6 +624,13 @@
 
                         <div class="card-body p-3 p-md-4">
                             <h3 class="h6 fw-semibold pg-card-title mb-1">{{ $product['name'] }}</h3>
+                            <div class="small text-secondary mb-1">
+                                @if ($product['reviews'] > 0)
+                                    <i class="bi bi-star-fill me-1 text-warning" aria-hidden="true"></i><span class="visually-hidden">Rated</span> {{ $product['rating'] }} ({{ $product['reviews'] }})
+                                @else
+                                    No reviews yet
+                                @endif
+                            </div>
                             <strong class="pg-price">{{ $product['price'] }}</strong>
                         </div>
                     </article>

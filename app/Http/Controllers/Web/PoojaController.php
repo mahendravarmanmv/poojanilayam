@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\Tax;
 use App\Services\Booking\BookingAvailabilityService;
 use App\Services\Priests\PriestOffers;
+use App\Services\Reviews\ReviewEligibility;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -315,6 +316,10 @@ class PoojaController extends Controller
             ? $poojaModel->reviews()->where('customer_profile_id', $customerProfileId)->exists()
             : false;
 
+        // Only customers who booked this pooja may review it.
+        $hasBooked = $customerProfileId && ! $alreadyReviewed
+            && app(ReviewEligibility::class)->hasBookedPooja($user, $user->customerProfile, $poojaModel);
+
         $isSaved = $user
             ? PoojaWishlistItem::query()->where('user_id', $user->id)->where('pooja_id', $poojaModel->id)->exists()
             : false;
@@ -331,6 +336,7 @@ class PoojaController extends Controller
             'ratingCounts' => $ratingCounts->all(),
             'alreadyReviewed' => $alreadyReviewed,
             'hasCustomerProfile' => (bool) $customerProfileId,
+            'hasBooked' => $hasBooked,
             'isSaved' => $isSaved,
             'relatedPoojas' => $this->relatedPoojas($poojaModel, $user?->id),
             'taxNote' => $this->taxNote($pooja['priests'] ? 'priests' : 'poojas'),

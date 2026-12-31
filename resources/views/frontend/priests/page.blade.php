@@ -133,19 +133,7 @@
     </section>
 
     {{-- ============================ Stats (overlap the hero) ============================ --}}
-    <div class="container position-relative pp-stats-wrap">
-        <div class="pp-stats bg-white rounded-4 px-2 py-3 py-md-4">
-            <div class="row row-cols-2 row-cols-md-4 g-0 justify-content-center">
-                @foreach (array_filter($stats, fn ($stat) => $stat[1] !== '0') as [$icon, $value, $label])
-                    <div class="col pp-stat text-center px-2 py-2">
-                        <i class="bi {{ $icon }} pp-stat-icon d-block mb-1" aria-hidden="true"></i>
-                        <strong class="pp-stat-value font-serif d-block">{{ $value }}</strong>
-                        <span class="pp-stat-label small">{{ $label }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
+    @include('frontend.priests._stats', ['stats' => array_filter($stats, fn ($stat) => $stat[1] !== '0')])
 
     {{-- ============================ About ============================ --}}
     <section id="ppAbout" class="pd-section pp-site-section" aria-labelledby="ppAboutTitle">

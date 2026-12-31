@@ -55,6 +55,7 @@ it('shows only published product reviews with short names', function () {
 it('lets a customer review a product once; the review waits for approval', function () {
     $product = $this->storeProduct(300);
     $user = $this->customer();
+    $order = deliveredOrderOf($user, [$product]);
 
     $this->actingAs($user)
         ->post(route('store.product.reviews.store', $product->slug), ['rating' => 4, 'title' => 'Good', 'review_text' => '<b>Solid</b> brass'])
@@ -65,7 +66,8 @@ it('lets a customer review a product once; the review waits for approval', funct
     expect($review->status)->toBe('pending')
         ->and($review->customer_visible)->toBeFalse()
         ->and($review->review_text)->toBe('Solid brass')
-        ->and($review->is_verified)->toBeFalse();
+        ->and($review->is_verified)->toBeTrue()
+        ->and($review->order_id)->toBe($order->id);
 
     $this->actingAs($user)
         ->post(route('store.product.reviews.store', $product->slug), ['rating' => 5])

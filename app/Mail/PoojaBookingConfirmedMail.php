@@ -67,7 +67,7 @@ class PoojaBookingConfirmedMail extends TransactionalMail
             'Pooja' => $b->pooja?->name ?: $b->templePooja?->pooja?->name,
             'Package' => $b->package_name,
             'Date & time' => self::istDateTime($b->booking_date, $b->start_time),
-            'Mode' => $b->service_mode ? ucwords(str_replace('_', ' ', (string) $b->service_mode)) : null,
+            'Mode' => $b->serviceModeLabel(),
             'Temple' => $b->templePooja?->temple?->name,
             'Priest' => $b->assignedPriest()?->display_name,
             'Devotee' => $b->devotee_name,

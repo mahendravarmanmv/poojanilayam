@@ -227,7 +227,7 @@
                                 class="alert
                                        alert-danger
                                        rounded-4
-                                       d-none"
+                                       {{ $errors->any() ? '' : 'd-none' }}"
                                 role="alert"
                             >
 
@@ -245,10 +245,7 @@
 
                                     <span
                                         id="feedbackErrorMessage"
-                                    >
-                                        Please complete the required
-                                        fields.
-                                    </span>
+                                    >{{ $errors->any() ? implode(' ', array_unique($errors->all())) : 'Please complete the required fields.' }}</span>
 
                                 </div>
 
@@ -302,9 +299,7 @@
                                         class="small
                                                text-secondary
                                                mb-3"
-                                    >
-                                        Please select a rating
-                                    </p>
+                                    >{{ $ratingLabels[(int) old('rating')] ?? 'Please select a rating' }}</p>
 
 
                                     <div
@@ -330,6 +325,7 @@
                                                     name="rating"
                                                     id="rating{{ $rating }}"
                                                     value="{{ $rating }}"
+                                                    @checked((string) old('rating') === (string) $rating)
                                                     required
                                                 >
 
@@ -542,6 +538,7 @@
                                                 class="btn-check"
                                                 name="topics[]"
                                                 id="topic{{ $index }}"
+                                                @checked(in_array(strtolower(str_replace(' ', '_', $topic)), (array) old('topics', []), true))
                                                 value="{{ strtolower(
                                                     str_replace(
                                                         ' ',
@@ -602,7 +599,7 @@
                                         rows="6"
                                         maxlength="1000"
                                         placeholder="Tell us what you liked or what we could improve..."
-                                    ></textarea>
+                                    >{{ old('comment') }}</textarea>
 
 
                                     <div
@@ -614,9 +611,7 @@
                                         <small
                                             id="commentCounter"
                                             class="text-secondary"
-                                        >
-                                            0 / 1000
-                                        </small>
+                                        >{{ mb_strlen((string) old('comment')) }} / 1000</small>
 
                                     </div>
 
@@ -629,21 +624,21 @@
 
                                 <div class="mb-4">
 
-                                    <label
-                                        class="form-label
+                                    <span
+                                        id="recommendLabel"
+                                        class="form-label d-block
                                                fw-semibold
                                                text-pn-brown"
                                     >
-
-                                        Would You Recommend
-                                        Pooja Go?
-
-                                    </label>
-
+                                        Would You Recommend Pooja Go?
+                                        <span class="text-danger">*</span>
+                                    </span>
 
                                     <div
-                                        class="row
-                                               g-2"
+                                        class="row g-2"
+                                        role="radiogroup"
+                                        aria-labelledby="recommendLabel"
+                                        aria-describedby="recommendError"
                                     >
 
                                         <div
@@ -656,6 +651,8 @@
                                                 name="recommend"
                                                 id="recommendYes"
                                                 value="yes"
+                                                @checked(old('recommend') === 'yes')
+                                                required
                                             >
 
 
@@ -687,6 +684,8 @@
                                                 name="recommend"
                                                 id="recommendMaybe"
                                                 value="maybe"
+                                                @checked(old('recommend') === 'maybe')
+                                                required
                                             >
 
 
@@ -718,6 +717,8 @@
                                                 name="recommend"
                                                 id="recommendNo"
                                                 value="no"
+                                                @checked(old('recommend') === 'no')
+                                                required
                                             >
 
 
@@ -740,6 +741,8 @@
 
                                     </div>
 
+
+                                    <div id="recommendError" class="text-danger small mt-2 {{ $errors->has('recommend') ? '' : 'd-none' }}">Please tell us if you would recommend Pooja Go.</div>
                                 </div>
 
 
@@ -757,6 +760,7 @@
                                             type="checkbox"
                                             id="feedbackConsent"
                                             name="consent"
+                                            @checked(old('consent'))
                                             class="form-check-input"
                                             required
                                         >
@@ -1410,6 +1414,14 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
 
+    const recommendError = document.getElementById('recommendError');
+
+    document.querySelectorAll('input[name="recommend"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            recommendError?.classList.add('d-none');
+        });
+    });
+
     const submitButton =
         document.getElementById(
             'submitFeedback'
@@ -1586,6 +1598,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
 
             }
+            /*
+            |--------------------------------------------------------------------------
+            | Recommendation Validation
+            |--------------------------------------------------------------------------
+            */
+
+            const recommendMissing = !form.querySelector('input[name="recommend"]:checked');
+            recommendError?.classList.toggle('d-none', !recommendMissing);
+
+            if (recommendMissing) {
+                form.classList.add('was-validated');
+                if (feedbackErrorMessage) {
+                    feedbackErrorMessage.textContent = recommendError.textContent;
+                }
+                feedbackError?.classList.remove('d-none');
+                document.getElementById('recommendLabel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+
 
 
             /*
@@ -1672,6 +1704,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         feedbackError?.classList.add(
                             'd-none'
                         );
+
+                        recommendError?.classList.add('d-none');
 
 
                         ratingText.textContent =

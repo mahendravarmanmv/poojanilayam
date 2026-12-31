@@ -34,12 +34,15 @@
         <div class="st-product-category">{{ $product['category'] }}</div>
         <h3 class="st-product-name overflow-hidden"><a href="{{ $product['url'] }}" class="text-reset">{{ $product['name'] }}</a></h3>
 
-        @if ($product['reviews'] > 0)
-            <div class="st-rating mb-1" aria-label="Rated {{ $product['rating'] }} out of 5">
-                <i class="bi bi-star-fill" aria-hidden="true"></i> {{ number_format($product['rating'], 1) }}
-                <span>({{ $product['reviews'] }})</span>
-            </div>
-        @endif
+        <div class="st-rating lh-1 d-flex flex-wrap align-items-center column-gap-2">
+            @if ($product['reviews'] > 0)
+                <span role="img" aria-label="Rated {{ number_format($product['rating'], 1) }} out of 5 from {{ $product['reviews'] }} {{ Str::plural('review', $product['reviews']) }}"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ number_format($product['rating'], 1) }} ({{ $product['reviews'] }})</span>
+            @else
+                <span>No reviews yet</span>
+            @endif
+            {{-- Opens the review form on the product page; z-2 keeps it above the link that covers the card --}}
+            <a href="{{ route('store.product.reviews.write', $product['slug']) }}" class="pg-card-title position-relative z-2 fw-semibold text-decoration-underline py-2" rel="nofollow">Rate &amp; review<span class="visually-hidden"> {{ $product['name'] }}</span></a>
+        </div>
 
         <div class="d-flex align-items-baseline flex-wrap mt-1">
             <span class="st-price">{{ $product['currency_symbol'] }}{{ number_format($product['price'], 2) }}</span>

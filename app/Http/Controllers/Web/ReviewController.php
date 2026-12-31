@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Booking;
 use App\Models\PujariProfile;
 use App\Models\Pooja;
 use App\Models\Review;
 use App\Services\Priests\PriestReviewEligibility;
+use App\Services\Reviews\ReviewEligibility;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +16,12 @@ use Illuminate\Validation\ValidationException;
 
 class ReviewController extends Controller
 {
-    public function store(Request $request, string $slug): RedirectResponse
+    /**
+     * Review of a pooja, once per pooja, only from a customer who booked it (see
+     * ReviewEligibility), so it always shows "Verified booking". It waits for
+     * approval in admin > Reviews.
+     */
+    public function store(Request $request, string $slug, ReviewEligibility $eligibility): RedirectResponse
     {
         $pooja = $this->publicPooja($slug);
 
@@ -25,7 +30,8 @@ class ReviewController extends Controller
         $backToReviews = redirect()->to($reviewsUrl);
         $validated = $this->validatedReview($request, $reviewsUrl);
 
-        $customerProfile = $request->user()->customerProfile;
+        $user = $request->user();
+        $customerProfile = $user->customerProfile;
 
         if (!$customerProfile) {
             return $backToReviews->with(
@@ -47,13 +53,12 @@ class ReviewController extends Controller
             );
         }
 
-        // A paid or completed booking of this pooja marks the review "Verified booking".
-        $booking = Booking::query()
-            ->where('customer_profile_id', $customerProfile->id)
-            ->where('pooja_id', $pooja->id)
-            ->where(fn ($query) => $query->whereNotNull('payment_confirmed_at')->orWhere('status', 'completed'))
-            ->latest('id')
-            ->first(['id']);
+        // A booking made through a priest has no row in "bookings", so the review keeps no booking id then.
+        $booking = $eligibility->poojaBooking($customerProfile, $pooja);
+
+        if (! $booking && ! $eligibility->hasPriestBooking($user, $pooja)) {
+            return $backToReviews->with('review_error', 'Only customers who have booked this pooja can write a review.');
+        }
 
         Review::create([
             'review_id' => 'REV-' . Str::upper(Str::random(12)),
@@ -65,7 +70,7 @@ class ReviewController extends Controller
             'title' => isset($validated['title']) ? trim(strip_tags($validated['title'])) : null,
             'review_text' => isset($validated['review_text']) ? trim(strip_tags($validated['review_text'])) : null,
             'status' => 'pending',
-            'is_verified' => (bool) $booking,
+            'is_verified' => true,
             'is_featured' => false,
             'customer_visible' => false,
             'submitted_at' => now(),
