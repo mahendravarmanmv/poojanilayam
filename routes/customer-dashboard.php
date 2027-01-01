@@ -31,6 +31,9 @@ Route::prefix('dashboard')
         Route::get('/profile/edit', [CustomerDashboardController::class, 'editProfile'])
             ->name('profile.edit');
 
+        Route::get('/profile/photo', [CustomerDashboardController::class, 'photo'])
+            ->name('profile.photo');
+
         Route::put('/profile', [CustomerDashboardController::class, 'updateProfile'])
             ->name('profile.update');
 

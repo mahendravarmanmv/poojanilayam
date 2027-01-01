@@ -83,7 +83,15 @@ class CustomerAccount
     {
         $path = $this->user->profile?->profile_photo;
 
-        return $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
+        if (! $path) {
+            return null;
+        }
+
+        // A priest's photo lives in the website's public images; a devotee's own photo is private and comes
+        // from storage through a page that only they can open, so no link from public to storage is needed.
+        return str_starts_with($path, 'images/')
+            ? asset($path)
+            : route('dashboard.profile.photo', ['v' => substr(sha1($path), 0, 10)]);
     }
 
     /** Time-of-day greeting in Indian time. */

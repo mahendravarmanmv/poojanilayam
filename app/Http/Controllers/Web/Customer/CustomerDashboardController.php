@@ -216,6 +216,17 @@ class CustomerDashboardController extends Controller
             ->with('success', 'Profile updated successfully.');
     }
 
+    /** The signed-in devotee's own photo. Its address changes with every new photo, so the browser may keep it. */
+    public function photo(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $path = (string) $request->user()->profile?->profile_photo;
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+        abort_unless(str_starts_with($path, 'profile-photos/') && $disk->exists($path), 404);
+
+        return $disk->response($path, null, ['Cache-Control' => 'private, max-age=604800']);
+    }
+
     // ------------------------------------------------------------------
     // Address book
     // ------------------------------------------------------------------
