@@ -23,6 +23,7 @@ use App\Models\PriestBooking;
 use App\Models\PujariProfile;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\Meetings\BookingMeetings;
 use App\Support\SafeMail;
 use Illuminate\Support\Facades\Log;
 
@@ -55,7 +56,9 @@ class TransactionalEmails
             $context = ['booking' => $booking->booking_id];
 
             $user = $booking->customerProfile?->user;
-            SafeMail::send($user?->email ?: $booking->devotee_email, new PoojaBookingConfirmedMail($booking, $needsResolution), $context);
+            $meet = $needsResolution ? null : BookingMeetings::details($booking);
+            SafeMail::send($user?->email ?: $booking->devotee_email, new PoojaBookingConfirmedMail($booking, $needsResolution, $meet), $context,
+                fn () => BookingMeetings::emailed($booking, 'customer', $meet['url'] ?? null));
 
             $details = PoojaBookingConfirmedMail::details($booking);
             unset($details['Your address']);
@@ -92,7 +95,9 @@ class TransactionalEmails
             $context = ['booking' => $booking->booking_number];
             $review = $booking->booking_status === 'payment_review';
 
-            SafeMail::send($booking->email ?: $booking->user?->email, new PriestBookingConfirmedMail($booking), $context);
+            $meet = BookingMeetings::details($booking);
+            SafeMail::send($booking->email ?: $booking->user?->email, new PriestBookingConfirmedMail($booking, $meet), $context,
+                fn () => BookingMeetings::emailed($booking, 'customer', $meet['url'] ?? null));
             // Under review: the team confirms it in the admin panel first, and the priest is told then.
             $emailed = ! $review && self::priestNotice($booking->pujariProfile, $booking);
 
@@ -285,10 +290,11 @@ class TransactionalEmails
         $sent = false;
 
         self::run('priestNotice', function () use ($priest, $booking, $cancelled, &$sent) {
-            $sent = $priest !== null && SafeMail::send($priest->user?->email, new PriestBookingNoticeMail($priest, $booking, $cancelled), [
+            $meet = $cancelled ? null : BookingMeetings::details($booking);
+            $sent = $priest !== null && SafeMail::send($priest->user?->email, new PriestBookingNoticeMail($priest, $booking, $cancelled, $meet), [
                 'booking' => $booking instanceof PriestBooking ? $booking->booking_number : $booking->booking_id,
                 'priest' => $priest->pujari_number,
-            ]);
+            ], fn () => BookingMeetings::emailed($booking, 'priest', $meet['url'] ?? null));
         });
 
         return $sent;

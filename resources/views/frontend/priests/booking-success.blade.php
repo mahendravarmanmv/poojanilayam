@@ -1,5 +1,6 @@
 @extends('layouts.app')
 
+{{-- $isOwner (PriestBookingController::success): anyone else sees no name, contact details, address, payment or link. --}}
 @php
     $priest = $booking->pujariProfile;
     $priest->loadMissing('user.profile');
@@ -22,8 +23,12 @@
     ]);
 @endphp
 
-@section('title', 'Booking Confirmed – ' . $booking->booking_number . ' | Pooja Go')
+@section('title', ($needsReview ? 'Payment Received' : 'Booking Confirmed') . ' | Pooja Go')
 @section('meta_description', 'Your priest booking on Pooja Go is confirmed.')
+
+@if ($isOwner && $meet) {{-- also while the link is being made: it appears on this page by itself --}}
+    @section('private_link', 'yes')
+@endif
 
 @push('head')
     <meta name="robots" content="noindex, nofollow">
@@ -39,7 +44,7 @@
                 @if ($needsReview)
                     Thank you. The time you chose was taken at the same moment, so our team will call you shortly to confirm a slot or refund you in full.
                 @else
-                    Thank you, {{ $booking->first_name }}. {{ $priest->display_name }} will perform {{ $booking->service_name }} for you on {{ $start->format('l, d F Y') }}.
+                    {{ $isOwner ? 'Thank you, ' . $booking->first_name . '.' : 'Thank you.' }} {{ $priest->display_name }} will perform {{ $booking->service_name }} on {{ $start->format('l, d F Y') }}.
                 @endif
             </p>
         </div>
@@ -72,6 +77,7 @@
                                         <div><dt class="bk-muted fw-normal"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>Date &amp; time (IST)</dt><dd class="mb-0 fw-semibold">{{ $start->format('D, d M Y') }} · {{ $start->format('g:i A') }} – {{ $end->format('g:i A') }}</dd></div>
                                     </dl>
                                 </div>
+                                @if ($isOwner)
                                 <div class="col-12 col-md-6">
                                     <dl class="bk-dl small mb-0 vstack gap-3">
                                         <div><dt class="bk-muted fw-normal"><i class="bi bi-person me-2" aria-hidden="true"></i>Booked by</dt><dd class="mb-0 fw-semibold">{{ $booking->first_name }} {{ $booking->last_name }} · {{ $booking->mobile }}</dd></div>
@@ -81,8 +87,15 @@
                                         @endif
                                     </dl>
                                 </div>
+                                @else
+                                <div class="col-12 col-md-6">
+                                    <p class="small mb-3"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>To protect your privacy, the other details are not shown here. They were sent to you by email.</p>
+                                    <a href="{{ route('dashboard.bookings') }}" class="btn pg-btn-maroon rounded-pill px-4" rel="nofollow">{{ auth()->check() ? 'Open My Bookings' : 'Sign in to My Bookings' }}</a>
+                                </div>
+                                @endif
                             </div>
 
+                            @if ($isOwner)
                             <div class="bk-divider my-4"></div>
 
                             <div class="small vstack gap-2 ms-md-auto pp-done-totals">
@@ -95,8 +108,16 @@
                                     <strong class="bk-total-value font-serif">{{ $money($booking->total_amount) }}</strong>
                                 </div>
                             </div>
+                            @endif
                         </div>
                     </article>
+
+                    @if ($meet && $isOwner)
+                        <section class="bk-step rounded-4 p-3 p-sm-4 mt-4 d-print-none" aria-labelledby="ppMeetTitle">
+                            <h2 id="ppMeetTitle" class="bk-h2 font-serif fw-bold mb-3">Join on Google Meet</h2>
+                            @include('frontend.partials._meet', ['button' => 'pg-btn-maroon', 'muted' => 'bk-muted'])
+                        </section>
+                    @endif
 
                     <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 d-print-none">
                         @unless ($needsReview)

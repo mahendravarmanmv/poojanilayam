@@ -213,3 +213,99 @@ it('keeps guests away from cancelling', function () {
     $this->post(route('dashboard.bookings.cancel', ['type' => 'priest', 'reference' => 'PRB-NOPE']), ['confirm' => '1'])
         ->assertRedirect();
 });
+
+/* New bookings are saved as online (App\Services\Booking\ServiceMode); older ones keep the 72/24 hour rule. */
+
+it('gives new pooja and priest bookings the online rule and leaves older ones on theirs', function (string $type, ?string $mode, int $seconds, int $percent, string $rule) {
+    $this->travelTo(Carbon::parse('2027-02-10 22:30:00', 'Asia/Kolkata')); // the start is on another day in India than in UTC
+    $user = accountUser();
+    $start = now('Asia/Kolkata')->addSeconds($seconds);
+    $when = ['booking_date' => $start->toDateString(), 'start_time' => $start->format('H:i:s')];
+    // ₹85 paid: 100.00 less 27.97 discount, plus 18% tax. Everything paid counts, tax included.
+    if ($type === 'pooja') {
+        $booking = cancelPoojaBooking($user, 100, $mode, 'confirmed', 85);
+        $booking->forceFill($when + ['pooja_amount' => 100, 'discount_amount' => 27.97, 'tax_amount' => 12.97])->save();
+    } else {
+        $booking = priestBookingIn($user, 100, $when + ['service_amount' => 72.03, 'tax_amount' => 12.97, 'total_amount' => 85, 'service_mode' => $mode]);
+    }
+    $refund = round(85 * $percent / 100, 2);
+
+    $quote = app(BookingCancellation::class)->quote($type, $booking->fresh());
+    expect($quote)->toMatchArray(['allowed' => true, 'paid' => 85.0, 'percent' => $percent, 'refund' => $refund, 'rule' => $rule]);
+
+    // The page, the saved record, the emails and My Bookings all say the same.
+    Illuminate\Support\Facades\Mail::fake();
+    Illuminate\Support\Facades\Notification::fake();
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    config(['mail.admin_address' => 'team@example.test']);
+    $at = ['type' => $type, 'reference' => $type === 'priest' ? $booking->booking_number : $booking->booking_id];
+    $this->actingAs($user)->get(route('dashboard.bookings.show', $at))->assertOk()->assertSee($quote['rule_text'])
+        ->assertSee('name="shown_refund" value="' . $refund . '"', false)->assertSeeInOrder(['You get back', '₹' . number_format($refund, 2)]);
+    $this->post(route('dashboard.bookings.cancel', $at), ['confirm' => '1', 'shown_refund' => (string) $refund])->assertSessionHasNoErrors();
+
+    $record = BookingCancellation::forBooking($type, $booking->id);
+    expect((float) $record->refund_amount)->toBe($refund)->and((float) $record->paid_amount)->toBe(85.0)->and($record->refund_percent)->toBe($percent)->and($record->policy_rule)->toBe($rule)
+        ->and($record->refund_status)->toBe($refund > 0 ? 'pending' : 'not_applicable')->and($record->refund_processed_at)->toBeNull()
+        ->and($booking->fresh()->service_mode)->toBe($mode);
+    Illuminate\Support\Facades\Mail::assertSent(App\Mail\BookingCancelledMail::class, fn ($mail) => str_contains($mail->render(), '₹' . number_format($refund, 2) . ' (' . $percent . '%)'));
+    Illuminate\Support\Facades\Notification::assertSentOnDemand(App\Notifications\BookingCancelledAlert::class,
+        fn ($alert) => str_contains((string) $alert->toMail((object) [])->render(), '₹' . number_format($refund, 2) . ' (' . $percent . '%)'));
+    $this->get(route('dashboard.bookings.show', $at))->assertOk()->assertSee('Refund (' . $percent . '%)');
+})->with([
+    'new pooja, four days' => ['pooja', 'online', 345600, 100, 'digital_24h'],
+    'older pooja, four days' => ['pooja', 'offline', 345600, 100, 'in_person_72h'],
+    'new priest, four days' => ['priest', 'online', 345600, 100, 'digital_24h'],
+    'older priest, four days' => ['priest', null, 345600, 100, 'in_person_72h'],
+    'new pooja, 45.9 hours' => ['pooja', 'online', 165240, 100, 'digital_24h'],
+    'older pooja, 45.9 hours' => ['pooja', 'offline', 165240, 50, 'in_person_72h'],
+    'new priest, 45.9 hours' => ['priest', 'online', 165240, 100, 'digital_24h'],
+    'older priest, 45.9 hours' => ['priest', null, 165240, 50, 'in_person_72h'],
+    'new pooja, a second over 24 hours' => ['pooja', 'online', 86401, 100, 'digital_24h'],
+    'older pooja, a second over 24 hours' => ['pooja', 'offline', 86401, 50, 'in_person_72h'],
+    'new priest, a second over 24 hours' => ['priest', 'online', 86401, 100, 'digital_24h'],
+    'older priest, a second over 24 hours' => ['priest', null, 86401, 50, 'in_person_72h'],
+    'new pooja, a minute under 24 hours' => ['pooja', 'online', 86340, 0, 'digital_24h'],
+    'older pooja, a minute under 24 hours' => ['pooja', 'offline', 86340, 0, 'in_person_72h'],
+    'new priest, a minute under 24 hours' => ['priest', 'online', 86340, 0, 'digital_24h'],
+    'older priest, a minute under 24 hours' => ['priest', null, 86340, 0, 'in_person_72h'],
+    'new pooja, an hour' => ['pooja', 'online', 3600, 0, 'digital_24h'],
+    'older pooja, an hour' => ['pooja', 'offline', 3600, 0, 'in_person_72h'],
+    'new priest, an hour' => ['priest', 'online', 3600, 0, 'digital_24h'],
+    'older priest, an hour' => ['priest', null, 3600, 0, 'in_person_72h'],
+]);
+
+it('never cancels at another refund than the customer saw', function () {
+    $user = accountUser();
+    $booking = priestBookingIn($user, 24.05, ['service_mode' => 'online']);
+    $at = ['type' => 'priest', 'reference' => $booking->booking_number];
+    $this->actingAs($user)->get(route('dashboard.bookings.show', $at))->assertOk()->assertSee('name="shown_refund" value="2000"', false);
+
+    $this->travel(10)->minutes(); // the 24 hour limit passes while the page is open
+    $this->post(route('dashboard.bookings.cancel', $at), ['confirm' => '1', 'shown_refund' => '2000'])->assertSessionHasErrors('cancel');
+    expect($booking->fresh()->booking_status)->toBe('confirmed')->and(BookingCancellation::forBooking('priest', $booking->id))->toBeNull();
+
+    $this->get(route('dashboard.bookings.show', $at))->assertOk()->assertSee('name="shown_refund" value="0"', false);
+    $this->post(route('dashboard.bookings.cancel', $at), ['confirm' => '1', 'shown_refund' => '0'])->assertSessionHasNoErrors();
+    expect((float) BookingCancellation::forBooking('priest', $booking->id)->refund_amount)->toBe(0.0);
+});
+
+it('blocks online bookings that have started and refunds our own failures in full', function () {
+    $user = accountUser();
+    $service = app(BookingCancellation::class);
+
+    expect($service->quote('priest', priestBookingIn($user, -0.1, ['service_mode' => 'online']))['allowed'])->toBeFalse()
+        ->and($service->quote('pooja', cancelPoojaBooking($user, -0.1, 'online'))['allowed'])->toBeFalse()
+        ->and($service->quote('priest', priestBookingIn($user, 5, ['service_mode' => 'online', 'booking_status' => 'payment_review'])))->toMatchArray(['percent' => 100, 'rule' => 'our_side'])
+        ->and($service->quote('pooja', cancelPoojaBooking($user, 5, 'online', 'payment_received_pending_resolution')))->toMatchArray(['percent' => 100, 'rule' => 'our_side'])
+        // Ready for home visits, and for a server without the new column.
+        ->and($service->quote('priest', priestBookingIn($user, 48, ['service_mode' => 'home']))['percent'])->toBe(50)
+        ->and($service->quote('priest', PriestBooking::query()->select(array_diff(Illuminate\Support\Facades\Schema::getColumnListing('priest_bookings'), ['service_mode']))->find(priestBookingIn($user, 48)->id))['percent'])->toBe(50);
+});
+
+it('publishes the same rule in the Refund Policy and Terms', function () {
+    $this->get(route('refund'))->assertOk()->assertSee('Full refund 24+ hours ahead')->assertSee('More than 24 hours before')->assertSee('Earlier bookings')
+        ->assertSee('performed <strong>online</strong>', false)->assertDontSee('72+ hours')->assertSee('No-show')
+        ->assertSee('you have not joined the Google Meet call within 30 minutes after the booked start time')->assertDontSee('venue')->assertSee('do not join within 10 minutes');
+    $this->get(route('terms'))->assertOk()->assertSee('more than <strong>24 hours</strong> before the start time', false)->assertSee('We do not offer home visits at present')
+        ->assertSee('If you have not joined the Google Meet call within 30 minutes after the booked start time')->assertDontSee('venue');
+});

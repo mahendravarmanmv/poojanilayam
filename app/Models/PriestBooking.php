@@ -36,6 +36,7 @@ class PriestBooking extends Model
         'payment_status',
         'payment_expires_at',
         'terms_accepted_at',
+        'service_mode',
     ];
 
     protected function casts(): array
@@ -97,5 +98,17 @@ class PriestBooking extends Model
         }
 
         return $supported;
+    }
+
+    /** True once migration 2027_01_01_000201 (priest_bookings.service_mode) has run. */
+    public static function supportsServiceMode(): bool
+    {
+        static $supported = null;
+
+        try {
+            return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('priest_bookings', 'service_mode');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

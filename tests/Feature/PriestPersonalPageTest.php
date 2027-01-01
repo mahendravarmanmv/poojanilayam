@@ -96,8 +96,9 @@ it('redirects earlier addresses, capitals and hyphens to the current address', f
 });
 
 it('never lets a priest take an address the website uses', function () {
+    // A priest's address has no dot, so /sitemap.xml counts as "sitemap", like the files below.
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->map(fn ($route) => explode('/', trim($route->uri(), '/'))[0])
+        ->map(fn ($route) => pathinfo(explode('/', trim($route->uri(), '/'))[0], PATHINFO_FILENAME))
         ->filter(fn ($part) => $part !== '' && !str_contains($part, '{'));
     $files = collect(scandir(public_path()))->map(fn ($name) => pathinfo($name, PATHINFO_FILENAME));
 

@@ -549,7 +549,8 @@ it('says how a pooja is performed, without touching the saved mode the refunds r
     [$booking] = emailPendingPoojaBooking($user);
     $booking = $booking->fresh();
 
-    // Booked directly: the database default stays "offline", customers and the team read "Online".
+    // Booked before new bookings saved "online": the saved "offline" stays, customers and the team read "Online".
+    $booking->forceFill(['service_mode' => 'offline'])->save();
     expect($booking->service_mode)->toBe('offline')
         ->and($booking->temple_pooja_id)->toBeNull()
         ->and(PoojaBookingConfirmedMail::details($booking)['Mode'])->toBe('Online')

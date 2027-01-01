@@ -1299,27 +1299,6 @@
 
 
                                     @if(
-                                        $booking['status'] === 'Scheduled'
-                                    )
-
-                                        <a
-                                            href="{{ route('digital-pooja.join-live', ['slug' => \Illuminate\Support\Str::slug($booking['pooja'])]) }}"
-                                            class="btn
-                                                   btn-pn"
-                                        >
-
-                                            <i
-                                                class="bi bi-camera-video me-1"
-                                            ></i>
-
-                                            View Session
-
-                                        </a>
-
-                                    @endif
-
-
-                                    @if(
                                         $booking['photo_video']
                                     )
 

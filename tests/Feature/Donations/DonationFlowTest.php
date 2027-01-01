@@ -112,9 +112,9 @@ it('marks the donation successful and issues one receipt after PayU confirms pay
     $orderId = $GLOBALS['donationOrderId'];
     fakePayu('success', 1001, '403993715500000555');
 
-    $this->post(route('payu.return'), payuPost($orderId, 'success', 1001, 'donation'))
-        ->assertRedirect(route('donation.payment.return', ['order_id' => $orderId]));
-    $this->get(route('donation.payment.return', ['order_id' => $orderId]))
+    $return = $this->post(route('payu.return'), payuPost($orderId, 'success', 1001, 'donation'))->assertRedirect()->headers->get('Location');
+    expect($return)->toStartWith(route('donation.payment.return', ['order_id' => $orderId]));
+    $this->get($return)
         ->assertRedirect(route('donation.success', ['reference' => $donation->reference_id]));
     // Returning twice (refresh) must not duplicate anything.
     $this->get(route('donation.payment.return', ['order_id' => $orderId]))->assertRedirect();
@@ -152,7 +152,7 @@ it('marks a failed attempt and offers a retry', function () {
     $this->get(route('donation.success', ['reference' => $donation->reference_id]))
         ->assertOk()
         ->assertSee('did not go through')
-        ->assertSee('Try again');
+        ->assertSee('Back to donations');
 });
 
 it('accepts only correctly hashed PayU webhooks and syncs the donation', function () {

@@ -9,6 +9,8 @@ use App\Models\PujariProfile;
 use App\Models\PujariService;
 use App\Models\PujariAvailability;
 use App\Models\Tax;
+use App\Services\Booking\ServiceMode;
+use App\Services\Meetings\BookingMeetings;
 use App\Services\Payments\PayuPaymentService;
 use App\Services\Priests\PriestBookingPayments;
 use App\Services\Priests\PriestSlotService;
@@ -351,7 +353,7 @@ class PriestBookingController extends Controller
                 'payment_status' => 'pending',
                 'payment_expires_at' => now()->addMinutes(15),
                 'terms_accepted_at' => now(),
-            ]);
+            ] + (PriestBooking::supportsServiceMode() ? ['service_mode' => ServiceMode::forNewBooking()] : []));
         });
 
         // Link the booking to the signed-in devotee so it shows in their account.
@@ -487,7 +489,17 @@ public function success(string $slug)
         abort(404);
     }
 
-    return view('frontend.priests.booking-success', compact('booking'));
+    // The payment address can be shared and opens this page too, so the customer's details and the Google Meet
+    // link are shown only to the signed-in customer of the booking, or for a guest in the browser it was made in.
+    // Anyone else, also a customer whose session was lost at PayU, sees only that the booking is confirmed.
+    $isOwner = $booking->user_id
+        ? auth()->id() === (int) $booking->user_id
+        : (int) session(self::HOLD_SESSION_KEY) === $booking->id;
+    return view('frontend.priests.booking-success', [
+        'booking' => $booking,
+        'isOwner' => $isOwner,
+        'meet' => $isOwner ? BookingMeetings::details($booking) : null,
+    ]);
 }
 
     /**

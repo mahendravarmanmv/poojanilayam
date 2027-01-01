@@ -30,17 +30,19 @@ class SafeMail
      * Send a mailable to one customer. Returns false when there is no usable address.
      *
      * @param  array<string, scalar|null>  $context  ids only (booking number, order number...), for the log
+     * @param  ?\Closure  $onSent  runs once the email has been handed to the mail server (never when it failed)
      */
-    public static function send(?string $to, Mailable $mail, array $context = []): bool
+    public static function send(?string $to, Mailable $mail, array $context = [], ?\Closure $onSent = null): bool
     {
         $to = self::cleanAddress($to);
         if ($to === null) {
             return false;
         }
 
-        self::dispatch(function () use ($to, $mail, $context) {
+        self::dispatch(function () use ($to, $mail, $context, $onSent) {
             if (self::mode() === 'queue') {
                 Mail::to($to)->queue($mail);
+                $onSent?->__invoke();
 
                 return;
             }
@@ -64,6 +66,7 @@ class SafeMail
                 $fallback->useDefaultSender = true;
                 Mail::to($to)->send($fallback);
             }
+            $onSent?->__invoke();
         }, $mail::class, $context + ['to_domain' => self::domainOf($to)]);
 
         return true;

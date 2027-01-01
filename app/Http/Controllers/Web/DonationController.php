@@ -8,10 +8,12 @@ use App\Models\DonationCampaign;
 use App\Models\DonationPayment;
 use App\Models\DonationType;
 use App\Services\Donation\DonationPaymentService;
+use App\Services\Donation\DonationReceiptAccess;
 use App\Services\Payments\PayuPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,6 +28,8 @@ class DonationController extends Controller
     private const MIN_AMOUNT = 1;
 
     private const MAX_AMOUNT = 1000000;
+
+    private const PRIVATE_PAGE = ['Cache-Control' => 'no-store, private'];
 
     public function index(): View
     {
@@ -100,7 +104,7 @@ class DonationController extends Controller
         ]);
     }
 
-    public function store(Request $request, PayuPaymentService $payu): JsonResponse
+    public function store(Request $request, PayuPaymentService $payu, DonationReceiptAccess $access): JsonResponse
     {
         if (! $request->has('donor_message') && $request->has('message')) {
             $request->merge(['donor_message' => $request->input('message')]);
@@ -192,6 +196,8 @@ class DonationController extends Controller
             return [$donation, $payment];
         });
 
+        $access->remember($request, $donation);
+
         try {
             $payuForm = $payu->checkoutForm(
                 $payment->gateway_order_id,
@@ -234,26 +240,38 @@ class DonationController extends Controller
         ]);
     }
 
-    public function success(Request $request): View
+    /** The receipt for the donor (see DonationReceiptAccess); anyone else with the address sees only the payment status. */
+    public function success(Request $request, DonationReceiptAccess $access): Response|RedirectResponse
     {
-        $reference = (string) $request->query('reference', '');
-        abort_if($reference === '', 404);
+        $reference = $request->query('reference');
+        abort_unless(is_string($reference) && $reference !== '', 404);
 
         $donation = Donation::query()
             ->with(['donationType', 'donationCampaign', 'receipt', 'payments' => fn ($q) => $q->latest('id')])
             ->where('reference_id', $reference)
             ->firstOrFail();
 
-        return view('frontend.donations.success', [
+        // From the receipt email: remember this browser and take the signature out of the address.
+        if ($request->has('signature')) {
+            if ($access->hasEmailSignature($request)) {
+                $access->remember($request, $donation);
+            }
+
+            return redirect()->route('donation.success', ['reference' => $donation->reference_id])->withHeaders(self::PRIVATE_PAGE);
+        }
+
+        return response()->view('frontend.donations.success', [
             'donation' => $donation,
-            'payment' => $donation->payments->first(),
-        ]);
+            'isDonor' => $access->allows($request, $donation),
+            // The receipt email goes out when a PayU payment is confirmed.
+            'emailed' => $donation->status === 'successful' && $donation->donor_email && $donation->payments->first()?->gateway === 'payu',
+        ])->withHeaders(self::PRIVATE_PAGE);
     }
 
     /**
      * Donor is back from PayU (via the shared PayU return URL): verify with PayU, never trust the query string.
      */
-    public function paymentReturn(Request $request, DonationPaymentService $payments): RedirectResponse
+    public function paymentReturn(Request $request, DonationPaymentService $payments, DonationReceiptAccess $access): RedirectResponse
     {
         $orderId = (string) $request->query('order_id', '');
         abort_if($orderId === '', 400, 'Missing payment order ID.');
@@ -268,7 +286,12 @@ class DonationController extends Controller
             report($exception);
         }
 
-        return redirect()->route('donation.success', ['reference' => $payment->donation->reference_id]);
+        // The token is only there when PayU's own post was genuine (PayuController::return).
+        if ($access->redeem($request->query('receipt'), $payment)) {
+            $access->remember($request, $payment->donation);
+        }
+
+        return redirect()->route('donation.success', ['reference' => $payment->donation->reference_id])->withHeaders(self::PRIVATE_PAGE);
     }
 
     private function activeTypes(): Collection

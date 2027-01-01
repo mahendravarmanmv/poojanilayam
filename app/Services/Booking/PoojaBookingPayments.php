@@ -8,6 +8,7 @@ use App\Models\BookingSlot;
 use App\Models\BookingSlotLock;
 use App\Models\BookingStatusHistory;
 use App\Services\Email\TransactionalEmails;
+use App\Services\Meetings\BookingMeetings;
 use App\Services\Payments\PayuPaymentService;
 use App\Services\Priests\PoojaPriests;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ use Throwable;
  */
 class PoojaBookingPayments
 {
-    public function __construct(private readonly PayuPaymentService $payu, private readonly PoojaPriests $priests)
+    public function __construct(private readonly PayuPaymentService $payu, private readonly PoojaPriests $priests, private readonly BookingMeetings $meetings)
     {
     }
 
@@ -190,6 +191,7 @@ class PoojaBookingPayments
         }
 
         if ($justPaidBookingId && ($booking = Booking::query()->find($justPaidBookingId))) {
+            $this->meetings->sync($booking); // the Google Meet link, so that the emails can carry it
             TransactionalEmails::poojaBookingConfirmed($booking, $result === 'resolution_required', $priest === 'unavailable');
         }
 

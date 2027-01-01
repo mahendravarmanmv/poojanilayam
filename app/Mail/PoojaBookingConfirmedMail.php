@@ -10,7 +10,8 @@ use App\Models\Booking;
  */
 class PoojaBookingConfirmedMail extends TransactionalMail
 {
-    public function __construct(public Booking $booking, public bool $needsResolution = false)
+    /** @param  ?array{url: ?string, when: string}  $meet  from BookingMeetings::details() */
+    public function __construct(public Booking $booking, public bool $needsResolution = false, public ?array $meet = null)
     {
     }
 
@@ -40,6 +41,7 @@ class PoojaBookingConfirmedMail extends TransactionalMail
         return [
             'name' => self::firstName($b->devotee_name ?: $b->customerProfile?->user?->name),
             'needsResolution' => $this->needsResolution,
+            'meet' => $this->meet,
             'priest' => $b->assignedPriest()?->display_name,
             'details' => self::details($b),
             'amounts' => self::amounts($b),

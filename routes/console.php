@@ -42,3 +42,9 @@ foreach (['00:10', '06:10'] as $time) {
         ->timezone(\App\Services\Astrology\AstrologyPageContent::TIMEZONE)
         ->withoutOverlapping();
 }
+
+// Google Meet: make the links that could not be made when the booking was paid, and email them.
+\Illuminate\Support\Facades\Schedule::call(fn (\App\Services\Meetings\MeetingLinkSender $links) => $links->run())
+    ->name('meetings:send-links')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

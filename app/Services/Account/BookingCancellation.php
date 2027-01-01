@@ -14,7 +14,9 @@ use App\Models\Notification;
 use App\Models\PriestBooking;
 use App\Models\User;
 use App\Notifications\BookingCancelledAlert;
+use App\Services\Booking\ServiceMode;
 use App\Services\Email\TransactionalEmails;
+use App\Services\Meetings\BookingMeetings;
 use App\Support\SafeMail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +28,12 @@ use Illuminate\Validation\ValidationException;
 /**
  * Customer self-cancellation, following the Cancellation & Refund Policy page:
  *
- *  - In-person poojas and priest bookings: more than 72 hours before the start
- *    100% back, 24 to 72 hours 50%, less than 24 hours nothing.
- *  - Digital (online) poojas and astrology consultations: more than 24 hours
- *    before the start 100% back, otherwise nothing.
+ *  - Online poojas, online priest services and astrology consultations: more than
+ *    24 hours before the start 100% back, otherwise nothing.
+ *  - Poojas and priest bookings not saved as online, which are the ones made
+ *    before these services moved to the online rule (and home visits, if they
+ *    return): more than 72 hours before the start 100% back, 24 to 72 hours 50%,
+ *    less than 24 hours nothing. See App\Services\Booking\ServiceMode.
  *  - Payment taken but the slot could not be confirmed (our side): 100% back.
  *  - Unpaid bookings: cancelled, nothing to refund.
  *  - A booking that has started, is completed or already cancelled cannot be
@@ -41,8 +45,6 @@ use Illuminate\Validation\ValidationException;
 class BookingCancellation
 {
     /** Pooja service modes that are performed online (digital poojas). */
-    public const DIGITAL_MODES = ['online', 'virtual', 'digital', 'live', 'live_stream', 'remote', 'e_pooja'];
-
     private const CANCELLABLE = [
         'pooja' => ['pending_payment', 'confirmed', 'assigned', 'payment_received_pending_resolution'],
         'priest' => ['pending_payment', 'payment_review', 'confirmed'],
@@ -113,12 +115,13 @@ class BookingCancellation
         }
 
         $digital = $this->isDigital($type, $booking);
+        $moreThanADay = $startsAt->getTimestamp() - $now->getTimestamp() > 24 * 3600; // $hours is rounded
 
         [$rule, $percent, $text] = match (true) {
             $paid <= 0 => ['unpaid', 0, 'No payment was taken, so there is nothing to refund.'],
             in_array($status, self::OUR_SIDE, true) => ['our_side', 100, 'Your payment came in after the slot was taken, so you get a full refund.'],
-            $digital && $hours > 24 => ['digital_24h', 100, 'Cancelled more than 24 hours before: 100% refund.'],
-            $digital => ['digital_24h', 0, 'Cancelled less than 24 hours before: no refund for online poojas and consultations.'],
+            $digital && $moreThanADay => ['digital_24h', 100, 'Cancelled more than 24 hours before: 100% refund.'],
+            $digital => ['digital_24h', 0, 'Cancelled within 24 hours of the start time: no refund for online poojas, priest services and consultations.'],
             $hours > 72 => ['in_person_72h', 100, 'Cancelled more than 72 hours before: 100% refund.'],
             $hours >= 24 => ['in_person_72h', 50, 'Cancelled 24 to 72 hours before: 50% refund.'],
             default => ['in_person_72h', 0, 'Cancelled less than 24 hours before: no refund.'],
@@ -136,17 +139,25 @@ class BookingCancellation
     /**
      * Cancel the booking for the signed-in customer and record the refund due.
      * The booking is locked and the rules checked again inside the transaction.
+     *
+     * @param  ?float  $shownRefund  the refund the customer saw before confirming (null: not known)
      */
-    public function cancel(User $user, string $type, object $booking, ?string $reason): CustomerBookingCancellation
+    public function cancel(User $user, string $type, object $booking, ?string $reason, ?float $shownRefund = null): CustomerBookingCancellation
     {
         $reason = filled($reason) ? Str::limit(trim(strip_tags($reason)), 490, '') : null;
 
-        $record = DB::transaction(function () use ($user, $type, $booking, $reason) {
+        $record = DB::transaction(function () use ($user, $type, $booking, $reason, $shownRefund) {
             $fresh = $booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
             $quote = $this->quote($type, $fresh);
 
             if (! $quote['allowed']) {
                 throw ValidationException::withMessages(['cancel' => $quote['blocked_reason']]);
+            }
+
+            // The page was open while the time limit passed: show the new amount before anything is cancelled.
+            if ($shownRefund !== null && abs($shownRefund - $quote['refund']) >= 0.01) {
+                throw ValidationException::withMessages(['cancel' => 'Your booking is not cancelled yet. The refund has changed since you opened this page: it is now ₹'
+                    . number_format($quote['refund'], 2) . '. Please check it and confirm again.']);
             }
 
             $previous = $this->status($type, $fresh);
@@ -183,6 +194,10 @@ class BookingCancellation
             ]);
         });
 
+        if ($type !== 'astrology') {
+            app(BookingMeetings::class)->sync($booking); // its Google Meet link is no longer shown
+        }
+
         $this->notify($user, $type, $booking, $record);
 
         return $record;
@@ -192,7 +207,7 @@ class BookingCancellation
     {
         return match ($type) {
             'astrology' => true,
-            'pooja' => in_array(strtolower((string) $booking->service_mode), self::DIGITAL_MODES, true),
+            'pooja', 'priest' => ServiceMode::isOnline($booking->service_mode),
             default => false,
         };
     }

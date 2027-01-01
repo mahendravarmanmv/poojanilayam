@@ -30,6 +30,15 @@
             'status' => 'Not paid',
         ],
     ][$state];
+
+    // $isDonor (DonationReceiptAccess): anyone else sees no name, amount, message, PAN or numbers.
+    if (! $isDonor) {
+        $copy = [
+            'success' => ['title' => 'Donation received', 'lead' => 'Thank you. The payment for this donation is confirmed.'],
+            'pending' => ['lead' => 'The bank has not confirmed the payment yet. This usually takes a few minutes. Refresh this page to check again.'],
+            'failed' => ['title' => 'The payment did not go through', 'lead' => 'If an amount was debited, the bank will reverse it automatically.'],
+        ][$state] + $copy;
+    }
 @endphp
 
 @section('title', $copy['title'] . ' | Pooja Go')
@@ -58,6 +67,7 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-12 col-lg-8 col-xl-7">
+                @if($isDonor)
                 <div class="don-receipt bg-white overflow-hidden">
                     <div class="don-receipt__head d-flex flex-wrap justify-content-between align-items-center">
                         <div>
@@ -113,9 +123,23 @@
                         </dl>
                     </div>
                 </div>
+                @else
+                <div class="don-receipt bg-white overflow-hidden text-center p-4 p-md-5">
+                    <span class="don-status don-status--{{ $state }} d-inline-flex align-items-center rounded-pill fw-semibold mb-3">{{ $copy['status'] }}</span>
+                    <p class="mb-4">
+                        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>To protect the donor's privacy, the details are not shown here.
+                        @if($emailed)
+                            The receipt is emailed to the donor; the link in that email opens it in full.
+                        @endif
+                    </p>
+                    <a href="{{ route('dashboard.donations') }}" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold" rel="nofollow">{{ auth()->check() ? 'Open My Donations' : 'Sign in to My Donations' }}</a>
+                </div>
+                @endif
 
                 <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-4 don-no-print">
-                    @if($state === 'success')
+                    @if(! $isDonor && $state !== 'pending')
+                        <a href="{{ route('donation.index') }}" class="don-btn don-btn--ghost d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold">Back to donations</a>
+                    @elseif($state === 'success')
                         <button type="button" class="don-btn don-btn--primary d-inline-flex align-items-center justify-content-center rounded-pill fw-semibold" onclick="window.print()">
                             <i class="bi bi-printer"></i> Print receipt
                         </button>
@@ -134,7 +158,7 @@
                     @endif
                 </div>
 
-                @if($state === 'success')
+                @if($isDonor && $state === 'success')
                     <p class="text-center small text-secondary mt-4 mb-0">
                         A copy of these details is saved with your donation. Keep the receipt number for your records.
                     </p>

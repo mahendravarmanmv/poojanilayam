@@ -44,7 +44,7 @@ it('shows the donation receipt time in India time', function (string $paidAt, st
         'donor_email' => 'lakshmi@example.test', 'donor_mobile' => '9876543210', 'purpose' => $code, 'paid_at' => $paidAt,
     ]);
 
-    $this->get(route('donation.success', ['reference' => $donation->reference_id]))->assertOk()->assertSee($shown);
+    $this->followingRedirects()->get(\App\Services\Donation\DonationReceiptAccess::emailUrl($donation))->assertOk()->assertSee($shown);
 })->with([
     'same day' => ['2026-12-23 08:53:15', '23 Dec 2026, 02:23 PM IST'],
     'next day in India' => ['2026-12-22 20:30:00', '23 Dec 2026, 02:00 AM IST'],

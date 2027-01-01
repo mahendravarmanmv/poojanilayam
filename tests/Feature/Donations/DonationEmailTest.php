@@ -136,15 +136,16 @@ it('shows the receipt page details in the email, with the PAN masked', function 
     app(DonationPaymentService::class)->sync($payment);
     $donation->refresh();
 
-    $url = route('donation.success', ['reference' => $donation->reference_id]);
+    $url = App\Services\Donation\DonationReceiptAccess::emailUrl($donation);
     $html = (new DonationReceiptMail($donation))->render();
     $shared = [$donation->receipt->receipt_number, $donation->donation_id, $donation->reference_id, '403993715500000555', '₹11.00',
         $donation->donationType->name, 'Lakshmi Devi', 'For my mother', '23 Dec 2026, 02:23 PM IST', 'AB*****34F'];
 
-    foreach ([...$shared, $url, 'View / print receipt', 'Section 80G'] as $text) {
+    foreach ([...$shared, 'View / print receipt', 'Section 80G'] as $text) {
         expect($html)->toContain($text)->and(EmailText::fromHtml($html))->toContain($text);
     }
-    $page = $this->get($url)->assertOk();
+    expect($html)->toContain(e($url))->and(EmailText::fromHtml($html))->toContain($url);
+    $page = $this->followingRedirects()->get($url)->assertOk();
     foreach ($shared as $text) {
         $page->assertSee($text);
     }

@@ -6,6 +6,7 @@ use App\Models\PriestBooking;
 use App\Models\PriestBookingPayment;
 use App\Models\PujariProfile;
 use App\Services\Email\TransactionalEmails;
+use App\Services\Meetings\BookingMeetings;
 use App\Services\Payments\PayuPaymentService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -17,7 +18,7 @@ use Throwable;
  */
 class PriestBookingPayments
 {
-    public function __construct(private readonly PayuPaymentService $payu)
+    public function __construct(private readonly PayuPaymentService $payu, private readonly BookingMeetings $meetings)
     {
     }
 
@@ -144,6 +145,7 @@ class PriestBookingPayments
         });
 
         if ($justPaidBookingId && ($paidBooking = PriestBooking::query()->find($justPaidBookingId))) {
+            $this->meetings->sync($paidBooking); // the Google Meet link, so that the emails can carry it
             TransactionalEmails::priestBookingConfirmed($paidBooking);
         }
     }

@@ -14,6 +14,7 @@
         </x-email.hero>
     @endif
 
+    <x-email.meet :meet="$meet" :to-priest="true" />
     <x-email.details title="Booking details" :rows="$details" />
     <x-email.details title="Sankalpam" :rows="$sankalpam" />
 

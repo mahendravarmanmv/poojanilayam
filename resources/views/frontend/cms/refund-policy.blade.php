@@ -6,7 +6,7 @@
 
     $legal = [
         'route' => 'refund',
-        'updated' => '2026-12-24', // Razorpay added
+        'updated' => '2027-01-01', // poojas and priest services use the online rule
         'title' => 'Cancellation & Refund Policy',
         'seo_title' => 'Cancellation & Refund Policy | Pooja Go',
         'description' => 'How to cancel or reschedule a pooja, priest or astrology booking, return a store order, and how quickly Pooja Go refunds you.',
@@ -15,9 +15,9 @@
         'read_time' => 8,
         'glance_intro' => 'The key points before you book:',
         'highlights' => [
-            ['bi-calendar-x', 'Full refund 72+ hours ahead', 'Cancel a pooja or priest booking more than 72 hours before the start time for a 100% refund.'],
+            ['bi-calendar-x', 'Full refund 24+ hours ahead', 'Cancel a pooja or priest booking more than 24 hours before the start time for a 100% refund.'],
             ['bi-arrow-repeat', 'One free reschedule', 'Move your booking once at no cost if you ask at least 48 hours before, subject to availability.'],
-            ['bi-shield-check', 'Our fault, your full refund', 'If we or the priest cancel or do not arrive, you get a full refund or a free reschedule.'],
+            ['bi-shield-check', 'Our fault, your full refund', 'If we or the priest cancel or do not join, you get a full refund or a free reschedule.'],
             ['bi-bank', 'Back to your account', 'Approved refunds go to the original payment method and usually reach you in 5 to 7 working days.'],
         ],
         'sections' => [
@@ -51,25 +51,28 @@
 </x-legal.section>
 
 <x-legal.section id="poojas" :sections="$s">
-    <p>When you book, the priest reserves the time for you and samagri may be prepared in advance. Refunds therefore depend on how early you cancel before the booked start time:</p>
+    <p>All poojas and priest services are currently performed <strong>online</strong>; we do not offer home visits at present. When you book, the priest reserves the time for you, so the refund depends on how early you cancel before the booked start time:</p>
     <div class="table-responsive mb-3">
         <table class="table align-middle mb-0">
             <thead>
                 <tr><th scope="col">When you cancel</th><th scope="col">Refund</th></tr>
             </thead>
             <tbody>
-                <tr><td>More than 72 hours before</td><td><strong>100%</strong> of the amount paid</td></tr>
-                <tr><td>24 to 72 hours before</td><td><strong>50%</strong> of the amount paid</td></tr>
-                <tr><td>Less than 24 hours before, or no-show</td><td>No refund</td></tr>
+                <tr><td>More than 24 hours before</td><td><strong>100%</strong> of the amount paid</td></tr>
+                <tr><td>Within 24 hours before, or after the sankalpa has been taken in your name</td><td>No refund</td></tr>
+                <tr><td>No-show</td><td>No refund</td></tr>
             </tbody>
         </table>
     </div>
     <ul>
-        <li>A <strong>no-show</strong> means the venue is not accessible, or no one is available to receive the priest, within 30 minutes of the booked time.</li>
-        <li>Samagri or items already delivered to you are not refundable once the service is cancelled within 72 hours.</li>
+        <li>A <strong>no-show</strong> means you have not joined the Google Meet call within 30 minutes after the booked start time. The booking may then be treated as a no-show, and no refund is given.</li>
+        <li>If the priest does not join or we cannot provide the service, you get a full refund or a free reschedule, as explained in <a href="#our-side">{{ $s['our-side'] }}</a>.</li>
         <li>Extra charges you pay to the priest on the spot (for example, for extra items you request) are between you and the priest and are not refunded through {{ $c['brand'] }}.</li>
         <li>Once a pooja or service has been performed, it cannot be cancelled or refunded.</li>
     </ul>
+    <h3>Earlier bookings</h3>
+    <p>Pooja and priest bookings made before this rule keep the rule they were booked under: 100% back more than 72 hours before the start time, 50% from 24 to 72 hours before, and no refund less than 24 hours before. For those bookings, samagri or items already delivered to you are not refundable once the service is cancelled within 72 hours.</p>
+    <p>For every booking, <strong>My Bookings</strong> shows your exact refund before you confirm the cancellation.</p>
 </x-legal.section>
 
 <x-legal.section id="reschedule" :sections="$s">
@@ -81,7 +84,7 @@
 </x-legal.section>
 
 <x-legal.section id="our-side" :sections="$s">
-    <p>If we have to cancel your booking, the priest cannot attend, or the priest does not arrive within 60 minutes of the booked time without a replacement being arranged, you can choose:</p>
+    <p>If we have to cancel your booking, the priest cannot attend, or the priest does not join the call within 60 minutes of the booked time without a replacement being arranged, you can choose:</p>
     <ul>
         <li>a <strong>100% refund</strong>, or</li>
         <li>a <strong>free reschedule</strong> with the same or an equally qualified priest.</li>

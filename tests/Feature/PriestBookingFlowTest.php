@@ -123,6 +123,7 @@ it('creates a pending booking with the server price and starts payment', functio
     $booking = PriestBooking::query()->where('email', $payload['email'])->firstOrFail();
     expect($booking->booking_status)->toBe('pending_payment')
         ->and((float) $booking->service_amount)->toBe(3100.0)
+        ->and($booking->service_mode)->toBe(PriestBooking::supportsServiceMode() ? 'online' : null) // the online refund rule
         ->and($booking->sankalpam)->toBe('Ravi and Lakshmi, Bharadwaja gotram')
         ->and((new App\Mail\PriestBookingNoticeMail($priest, $booking))->render())->toContain('Bharadwaja gotram')
         ->and($booking->pujari_profile_id)->toBe($priest->id)

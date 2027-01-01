@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\PriestBooking;
 use App\Services\Account\BookingCancellation;
 use App\Services\Account\CustomerAccount;
+use App\Services\Meetings\BookingMeetings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -104,6 +105,7 @@ class CustomerBookingController extends Controller
 
         return $view->with([
             'cancellation' => $cancellation,
+            'meet' => $model instanceof AstrologyBooking ? null : BookingMeetings::details($model),
             'cancelQuote' => $cancellation ? null : $cancellations->quote($type, $model),
             'cancelRulesUrl' => route('refund'),
         ]);
@@ -118,11 +120,13 @@ class CustomerBookingController extends Controller
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
             'confirm' => ['accepted'],
+            'shown_refund' => ['nullable', 'numeric'],
         ], [
             'confirm.accepted' => 'Please tick the box to confirm you want to cancel this booking.',
         ]);
 
-        $record = $cancellations->cancel($request->user(), $type, $model, $validated['reason'] ?? null);
+        $record = $cancellations->cancel($request->user(), $type, $model, $validated['reason'] ?? null,
+            isset($validated['shown_refund']) ? (float) $validated['shown_refund'] : null);
 
         $message = $record->refund_amount > 0
             ? 'Your booking is cancelled. A refund of ₹' . number_format((float) $record->refund_amount, 2) . ' will be sent to your original payment method.'

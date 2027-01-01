@@ -28,7 +28,8 @@
         @yield('title', 'Pooja Go')
     </title>
 
-    @if ($analyticsId = \App\Support\WebsiteAnalytics::measurementId())
+    {{-- Left out where a private link is shown: Google Analytics reports the address of every link clicked. --}}
+    @if (! $__env->hasSection('private_link') && ($analyticsId = \App\Support\WebsiteAnalytics::measurementId()))
     <meta name="pg-analytics" content="{{ $analyticsId }}" data-path="{{ \App\Support\WebsiteAnalytics::pagePath(request()) }}">
     @endif
 

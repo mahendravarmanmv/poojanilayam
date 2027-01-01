@@ -15,6 +15,7 @@
         </x-email.hero>
     @endif
 
+    <x-email.meet :meet="$meet" />
     <x-email.details title="Booking details" :rows="$details" />
     <x-email.details title="Payment" :rows="$amounts" :total="['Total paid', $total]" :stack="false" />
 

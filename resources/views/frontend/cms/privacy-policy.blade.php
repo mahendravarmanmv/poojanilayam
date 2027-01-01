@@ -109,6 +109,7 @@
                 <tr><td>PayU and Razorpay</td><td>Name, contact details, amount and order reference</td><td>To process payments and refunds</td></tr>
                 <tr><td>Email, SMS and messaging providers</td><td>Name, email or phone number and message</td><td>To send OTPs, confirmations and updates</td></tr>
                 <tr><td>Google (Google Analytics)</td><td>Pages visited, approximate location (city), device and browser type, and how you reached us; never your name, contact details or booking details</td><td>To count visitors and improve the website</td></tr>
+                <tr><td>Google (Google Meet)</td><td>We do not send your booking details. When you join, Google receives the name you join with, your sound and video, and technical data such as your IP address and device type</td><td>To hold your online pooja as a video call</td></tr>
                 <tr><td>Hosting and IT service providers</td><td>Data stored on our systems</td><td>To run and secure the Platform</td></tr>
             </tbody>
         </table>

@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Donation;
+use App\Services\Donation\DonationReceiptAccess;
 
 /** Thank-you and receipt for a donation. Sent once, when its PayU payment is verified. */
 class DonationReceiptMail extends TransactionalMail
@@ -34,8 +35,8 @@ class DonationReceiptMail extends TransactionalMail
             'name' => self::firstName($d->donor_name),
             'details' => self::details($d),
             'total' => self::money($d->amount),
-            // Opens without signing in: the long random reference is the key, as on the page after payment.
-            'url' => route('donation.success', ['reference' => $d->reference_id]),
+            // Opens the full receipt without signing in: the link is signed, the reference alone is not enough.
+            'url' => DonationReceiptAccess::emailUrl($d),
             'termsUrl' => route('terms'),
         ];
     }

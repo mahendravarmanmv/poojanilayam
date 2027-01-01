@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PriestBookingPayment;
 use App\Services\Booking\PoojaBookingPayments;
 use App\Services\Donation\DonationPaymentService;
+use App\Services\Donation\DonationReceiptAccess;
 use App\Services\Payments\PayuPaymentService;
 use App\Services\Priests\PriestBookingPayments;
 use App\Services\Store\StoreOrderService;
@@ -59,7 +60,7 @@ class PayuController extends Controller
             }
         }
 
-        return redirect()->to($this->returnUrl($module, $payment), 303);
+        return redirect()->to($this->returnUrl($module, $payment, $hashValid), 303);
     }
 
     public function webhook(Request $request, PayuPaymentService $payu): JsonResponse
@@ -146,12 +147,16 @@ class PayuController extends Controller
         };
     }
 
-    private function returnUrl(string $module, Model $payment): string
+    private function returnUrl(string $module, Model $payment, bool $hashValid): string
     {
         return match ($module) {
             'pooja' => route('pooja.booking.payment.return', ['order_id' => $payment->gateway_order_id]),
             'priest' => route('priest.booking.payment.return', ['order_id' => $payment->gateway_order_id]),
-            'donation' => route('donation.payment.return', ['order_id' => $payment->gateway_order_id]),
+            // The donor may come back without their session, so a genuine return carries a one-time key to the receipt.
+            'donation' => route('donation.payment.return', array_filter([
+                'order_id' => $payment->gateway_order_id,
+                'receipt' => $hashValid ? app(DonationReceiptAccess::class)->returnToken($payment) : null,
+            ])),
             'store' => route('store.payment.return', ['order' => Order::query()->whereKey($payment->payable_id)->value('order_id')]),
         };
     }

@@ -6,7 +6,7 @@
 
     $legal = [
         'route' => 'terms',
-        'updated' => '2026-12-24', // Razorpay added
+        'updated' => '2027-01-01', // poojas and priest services are online
         'title' => 'Terms & Conditions',
         'seo_title' => 'Terms & Conditions | Pooja Go – Pooja, Priest & Store Bookings',
         'description' => 'Terms for using Pooja Go: booking poojas, priests and astrology consultations, store orders, donations, payments and cancellations in India.',
@@ -68,13 +68,13 @@
     <p>{{ $c['brand'] }} helps devotees arrange Hindu religious and spiritual services and buy related products. Through the Platform you can:</p>
     <ul>
         <li>book poojas, homams and other rituals performed online;</li>
-        <li>book a priest (pandit, purohit) for a service of your choice;</li>
+        <li>book a priest (pandit, purohit) for a service of your choice, performed online;</li>
         <li>take part in digital poojas performed on your behalf, with photos, video or live streaming where offered;</li>
         <li>book astrology consultations and request horoscope or kundli reports;</li>
         <li>buy pooja items, idols, books and other products from our store; and</li>
         <li>make donations for causes and occasions listed on the Platform.</li>
     </ul>
-    <p>Some services are performed by independent priests, astrologers, temples and other partners whom we list and coordinate with (see <a href="#partners">section {{ array_search('partners', array_keys($s)) + 1 }}</a>). Service descriptions, inclusions (for example, samagri), duration and photos are given in good faith. Actual rituals may vary slightly with regional traditions, the priest's practice and conditions at the venue.</p>
+    <p>Some services are performed by independent priests, astrologers, temples and other partners whom we list and coordinate with (see <a href="#partners">section {{ array_search('partners', array_keys($s)) + 1 }}</a>). Service descriptions, inclusions (for example, samagri), duration and photos are given in good faith. Actual rituals may vary slightly with regional traditions and the priest's practice.</p>
 </x-legal.section>
 
 <x-legal.section id="bookings" :sections="$s">
@@ -87,10 +87,12 @@
     </ul>
     <h3>On the day of the service</h3>
     <ul>
-        <li>For home or venue services, please make sure the venue is accessible, safe and ready at the booked time, and that someone is present to receive the priest.</li>
-        <li>Items listed as "to be arranged by the devotee" must be ready before the start time. Samagri included in your package will be brought by the priest or delivered, as described on the service page.</li>
-        <li>Travel beyond the service area, parking, special arrangements or extra items you request on the spot may cost extra; the priest or our team will tell you before any such charge.</li>
-        <li>If you are not available or the venue is not accessible within 30 minutes of the booked time, the booking may be treated as a no-show under the <a href="{{ route('refund') }}">Cancellation &amp; Refund Policy</a>.</li>
+        <li>All poojas and priest services are currently performed <strong>online</strong>. We do not offer home visits at present.</li>
+        <li>Please be ready to join the Google Meet call at the booked start time, using the link we send you.</li>
+        <li>Items listed as "to be arranged by the devotee" must be ready before the start time. Samagri included in your package is provided as described on the service page.</li>
+        <li>Special arrangements or extra items you request on the spot may cost extra; the priest or our team will tell you before any such charge.</li>
+        <li>If you have not joined the Google Meet call within 30 minutes after the booked start time, the booking may be treated as a no-show, and no refund is given under the <a href="{{ route('refund') }}#poojas">Cancellation &amp; Refund Policy</a>.</li>
+        <li>If the priest does not join or we cannot provide the service, you get a full refund or a free reschedule.</li>
     </ul>
 </x-legal.section>
 
@@ -144,8 +146,9 @@
 <x-legal.section id="cancellations" :sections="$s">
     <p>How to cancel or reschedule, what you get back and how long a refund takes are explained in our <a href="{{ route('refund') }}">Cancellation &amp; Refund Policy</a>, which forms part of these Terms. In short:</p>
     <ul>
-        <li>The earlier you cancel a pooja, priest or consultation booking, the more you get back.</li>
-        <li>If we or the priest cancel, or the priest does not arrive, you get a full refund or a free reschedule.</li>
+        <li>Cancel a pooja, priest or consultation booking more than <strong>24 hours</strong> before the start time for a <strong>100% refund</strong>. Within 24 hours, there is no refund.</li>
+        <li>Pooja and priest bookings made before this rule keep the rule they were booked under, as set out in the policy.</li>
+        <li>If we or the priest cancel, or the priest does not join, you get a full refund or a free reschedule.</li>
         <li>Approved refunds go back to the original payment method.</li>
     </ul>
 </x-legal.section>

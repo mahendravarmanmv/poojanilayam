@@ -5,6 +5,10 @@
 @section('account_heading', $booking['title'])
 @section('account_lead', $booking['type_label'] . ' booking · ' . $booking['reference'])
 
+@if ($meet) {{-- also while the link is being made: it appears on this page by itself --}}
+    @section('private_link', 'yes')
+@endif
+
 @section('account_actions')
     <a href="{{ route('dashboard.bookings') }}" class="btn ac-hero-btn rounded-pill px-4"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>All bookings</a>
 @endsection
@@ -39,6 +43,15 @@
                     <span class="ac-diya rounded-circle d-none d-sm-inline-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true"><i class="bi bi-fire ac-flame"></i></span>
                 </div>
             </section>
+
+            {{-- ============================ GOOGLE MEET ============================ --}}
+            @if ($meet)
+                <section class="ac-card rounded-4 p-3 p-md-4 mb-4 ac-no-print" aria-labelledby="acMeetTitle">
+                    <p class="ac-kicker text-uppercase fw-semibold mb-1">Join online</p>
+                    <h2 id="acMeetTitle" class="font-serif ac-h2 mb-3">Your pooja on Google Meet</h2>
+                    @include('frontend.partials._meet', ['button' => 'ac-btn', 'muted' => 'ac-muted'])
+                </section>
+            @endif
 
             {{-- ============================ DETAILS ============================ --}}
             <section class="ac-card rounded-4 p-3 p-md-4 mb-4" aria-labelledby="acDetailsTitle">
@@ -170,6 +183,7 @@
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <form method="POST" action="{{ route('dashboard.bookings.cancel', ['type' => $booking['type'], 'reference' => $booking['reference']]) }}" class="modal-content ac-modal rounded-4 border-0">
                     @csrf
+                    <input type="hidden" name="shown_refund" value="{{ $cancelQuote['refund'] }}">
                     <div class="modal-header border-0 pb-0">
                         <div>
                             <p class="ac-kicker text-uppercase fw-semibold mb-1">Cancel booking</p>

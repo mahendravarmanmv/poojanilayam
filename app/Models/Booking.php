@@ -96,8 +96,8 @@ class Booking extends Model
     /**
      * How the pooja is performed, in the words shown to customers and priests (null: not known).
      *
-     * A pooja booked directly saves no mode, so it carries the database default "offline"; all of
-     * these are performed online for now. When home visits start, save "home" on those bookings.
+     * New bookings save "online" (App\Services\Booking\ServiceMode). Older ones booked directly carry
+     * the database default "offline", but they are performed online too.
      * Wording only: refunds read service_mode itself (App\Services\Account\BookingCancellation).
      */
     public function serviceModeLabel(): ?string

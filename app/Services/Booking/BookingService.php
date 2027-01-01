@@ -161,6 +161,7 @@ class BookingService
                 'currency_id' => $currency->id,
                 'booking_id' => $this->uniqueBookingId(),
                 'reference_id' => $this->uniqueReferenceId(),
+                'service_mode' => ServiceMode::forNewBooking(),
                 'status' => 'pending_payment',
                 'booking_date' => $slot->slot_date,
                 'devotee_name' => trim((string) ($data['devotee_name'] ?? '')),

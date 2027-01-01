@@ -130,18 +130,6 @@ Route::prefix('digital-pooja')
 
         Route::get('/{slug}/schedule', [DigitalPoojaController::class, 'schedule'])
             ->name('schedule');
-
-        Route::view('/{slug}/join-live', 'frontend.digital-poojas.join')
-            ->name('join-live');
-
-        Route::view('/{slug}/live', 'frontend.digital-poojas.live')
-            ->name('live');
-
-        Route::view('/{slug}/recording', 'frontend.digital-poojas.recording')
-            ->name('recording');
-
-        Route::view('/{slug}/booking-success', 'frontend.digital-poojas.booking-success')
-            ->name('booking.success');
     });
 
 
@@ -242,7 +230,7 @@ Route::prefix('priests')
         Route::get('/{slug}/book', [PriestController::class, 'book'])
             ->name('book');
 
-        Route::get('/{slug}/booking-success', [PriestBookingController::class, 'success'])->name('booking.success');
+        Route::get('/{slug}/booking-success', [PriestBookingController::class, 'success'])->middleware('cache.headers:no_store;private')->name('booking.success');
 
         Route::get('/{slug}/poojas', [PriestController::class, 'poojas'])
             ->name('poojas');
@@ -588,6 +576,16 @@ Route::view('/500', 'frontend.cms.500')
 
 Route::view('/sitemap', 'frontend.sitemap')
     ->name('sitemap');
+
+// For search engines (named in public/robots.txt). Without session, so it sets no cookie.
+Route::get('/sitemap.xml', \App\Http\Controllers\Web\SitemapController::class)
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->name('sitemap.xml');
 
 
 /*

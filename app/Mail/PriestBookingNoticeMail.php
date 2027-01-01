@@ -15,7 +15,8 @@ use App\Models\PujariProfile;
  */
 class PriestBookingNoticeMail extends TransactionalMail
 {
-    public function __construct(public PujariProfile $priest, public Booking|PriestBooking $booking, public bool $cancelled = false)
+    /** @param  ?array{url: ?string, when: string}  $meet  from BookingMeetings::details() */
+    public function __construct(public PujariProfile $priest, public Booking|PriestBooking $booking, public bool $cancelled = false, public ?array $meet = null)
     {
     }
 
@@ -39,6 +40,7 @@ class PriestBookingNoticeMail extends TransactionalMail
         return [
             'name' => $this->priest->display_name,
             'cancelled' => $this->cancelled,
+            'meet' => $this->meet,
             'service' => $this->service(),
             'when' => $this->startsAt(),
             'details' => $this->cancelled

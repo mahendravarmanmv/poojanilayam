@@ -308,3 +308,11 @@ it('sends the old sample result pages to My Bookings', function () {
     $this->get('/poojas/anything/booking-success')->assertRedirect('/dashboard/bookings');
     $this->get('/poojas/anything/booking-failed')->assertRedirect('/dashboard/bookings');
 });
+
+it('saves a new pooja booking as online, which gives it the online refund rule', function () {
+    fakePayuKeys();
+    [$booking] = bookPoojaSlot($this);
+
+    expect($booking->service_mode)->toBe('online')->and($booking->serviceModeLabel())->toBe('Online')
+        ->and(app(App\Services\Account\BookingCancellation::class)->isDigital('pooja', $booking))->toBeTrue();
+});

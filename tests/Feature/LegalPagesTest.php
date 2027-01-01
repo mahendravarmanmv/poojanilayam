@@ -41,5 +41,9 @@ it('renders every policy page even when the legal config is missing', function (
     expect($html)->toContain($title)
         ->and($html)->toContain('Pooja Go')
         ->and($html)->toContain('[Legal Entity Name]')
-        ->and($html)->toContain(in_array($route, ['privacy', 'terms', 'refund', 'shipping'], true) ? '24 December 2026' : '14 December 2026');
+        ->and($html)->toContain(match ($route) {
+            'terms', 'refund' => '1 January 2027',
+            'privacy', 'shipping' => '24 December 2026',
+            default => '14 December 2026',
+        });
 })->with('legal pages');
