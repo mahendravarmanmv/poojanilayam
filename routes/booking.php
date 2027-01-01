@@ -11,13 +11,16 @@ Route::middleware(['auth', 'customer.profile.complete'])
             ->name('pooja.book');
 
         Route::get('/poojas/{slug}/book/slots', [BookingController::class, 'slots'])
+            ->middleware('throttle:60,1,pooja-slots')
             ->name('pooja.book.slots');
 
         // Priests who are free at the chosen slot (the optional "Choose your priest" step).
         Route::get('/poojas/{slug}/book/priests', [BookingController::class, 'priests'])
+            ->middleware('throttle:60,1,pooja-priests')
             ->name('pooja.book.priests');
 
         Route::post('/poojas/{slug}/book', [BookingController::class, 'store'])
+            ->middleware('throttle:10,1,pooja-book')
             ->name('pooja.book.store');
 		Route::get('/pooja-booking/payment/{payment}', [BookingController::class, 'checkout'])
 			->name('pooja.booking.payment.checkout');

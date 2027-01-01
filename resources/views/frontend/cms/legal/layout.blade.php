@@ -36,7 +36,7 @@
                 'inLanguage' => 'en-IN',
                 'dateModified' => $legalUpdated->toDateString(),
                 'isPartOf' => ['@type' => 'WebSite', 'name' => $legalConfig['brand'], 'url' => route('home')],
-                'publisher' => ['@type' => 'Organization', 'name' => $legalConfig['brand'], 'url' => route('home'), 'logo' => asset('images/favicon.png')],
+                'publisher' => ['@type' => 'Organization', 'name' => $legalConfig['brand'], 'url' => route('home'), 'logo' => asset('images/favicon-512.png')],
             ],
         ],
     ];
@@ -57,7 +57,7 @@
     <meta property="og:title" content="{{ $legal['seo_title'] }}">
     <meta property="og:description" content="{{ $legal['description'] }}">
     <meta property="og:url" content="{{ $legalUrl }}">
-    <meta property="og:image" content="{{ asset('images/favicon.png') }}">
+    <meta property="og:image" content="{{ asset('images/favicon-512.png') }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{{ $legal['seo_title'] }}">
     <meta name="twitter:description" content="{{ $legal['description'] }}">

@@ -77,7 +77,7 @@ Route::prefix('poojas')
         // Pooja wishlist (heart on the Poojas page cards)
         Route::middleware('auth')->group(function () {
             Route::post('/wishlist/{pooja}', [PoojaWishlistController::class, 'toggle'])
-                ->whereNumber('pooja')->middleware('throttle:60,1')->name('wishlist.toggle');
+                ->whereNumber('pooja')->middleware('throttle:60,1,pooja-wishlist')->name('wishlist.toggle');
             Route::get('/wishlist/{pooja}/save', [PoojaWishlistController::class, 'saveAfterLogin'])
                 ->whereNumber('pooja')->name('wishlist.save');
         });
@@ -87,7 +87,7 @@ Route::prefix('poojas')
 
         // "Check availability" box on the details page (free slots on a date).
         Route::get('/{slug}/availability', [PoojaController::class, 'availability'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,pooja-availability')
             ->name('availability');
 
         // Poojas offered by priests: open times, then on to the chosen (or a free) priest.
@@ -107,7 +107,7 @@ Route::prefix('poojas')
             ->name('reviews.write');
 
 		Route::post('/{slug}/reviews', [ReviewController::class, 'store'])
-		->middleware('auth')
+		->middleware(['auth', 'throttle:10,1,pooja-review'])
 		->name('reviews.store');
     });
 
@@ -219,7 +219,7 @@ Route::prefix('priests')
         // Priest wishlist (heart on the Priests page cards)
         Route::middleware('auth')->group(function () {
             Route::post('/wishlist/{priest}', [PriestWishlistController::class, 'toggle'])
-                ->whereNumber('priest')->middleware('throttle:60,1')->name('wishlist.toggle');
+                ->whereNumber('priest')->middleware('throttle:60,1,priest-wishlist')->name('wishlist.toggle');
             Route::get('/wishlist/{priest}/save', [PriestWishlistController::class, 'saveAfterLogin'])
                 ->whereNumber('priest')->name('wishlist.save');
         });
@@ -241,11 +241,11 @@ Route::prefix('priests')
 		->name('reviews.write');
 
 		Route::post('/{slug}/reviews', [ReviewController::class, 'storePriest'])
-		->middleware('auth')
+		->middleware(['auth', 'throttle:10,1,priest-review'])
 		->name('reviews.store');
 		
 		Route::post('/{slug}/book', [PriestBookingController::class, 'store'])
-		->middleware('throttle:10,1')
+		->middleware('throttle:10,1,priest-book')
 		->name('booking.store');
 		
 		Route::get('/booking/payment-return', [PriestBookingController::class, 'paymentReturn'])
@@ -310,7 +310,7 @@ Route::prefix('store')
         Route::get('/products/{slug}', [StoreCatalogController::class, 'show'])->name('product');
         Route::get('/category/{slug}', [StoreCatalogController::class, 'category'])->name('category');
         Route::post('/serviceability', [StoreCatalogController::class, 'serviceability'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,store-serviceability')
             ->name('serviceability');
 
         Route::middleware('auth')->group(function () {
@@ -318,37 +318,37 @@ Route::prefix('store')
             Route::post('/wishlist/items', [StoreWishlistController::class, 'add'])->name('wishlist.add');
             // "Log in to review": after signing in, back to the review form of this product.
             Route::get('/products/{slug}/reviews', [StoreReviewController::class, 'write'])->name('product.reviews.write');
-            Route::post('/products/{slug}/reviews', [StoreReviewController::class, 'store'])->middleware('throttle:10,1')->name('product.reviews.store');
+            Route::post('/products/{slug}/reviews', [StoreReviewController::class, 'store'])->middleware('throttle:10,1,store-review')->name('product.reviews.store');
             Route::delete('/wishlist/items', [StoreWishlistController::class, 'remove'])->name('wishlist.remove');
 
             Route::get('/cart', [StoreCartController::class, 'index'])->name('cart');
-            Route::post('/cart/items', [StoreCartController::class, 'add'])->middleware('throttle:60,1')->name('cart.add');
-            Route::patch('/cart/items', [StoreCartController::class, 'update'])->middleware('throttle:60,1')->name('cart.update');
+            Route::post('/cart/items', [StoreCartController::class, 'add'])->middleware('throttle:60,1,store-cart-add')->name('cart.add');
+            Route::patch('/cart/items', [StoreCartController::class, 'update'])->middleware('throttle:60,1,store-cart-update')->name('cart.update');
             Route::delete('/cart/items', [StoreCartController::class, 'remove'])->name('cart.remove');
             Route::delete('/cart', [StoreCartController::class, 'clear'])->name('cart.clear');
 
             Route::get('/buy-now/{slug}', [StoreCheckoutController::class, 'buyNow'])->middleware('throttle:60,1,store-buy-now')->name('buy-now');
             Route::get('/checkout', [StoreCheckoutController::class, 'index'])->name('checkout');
-            Route::post('/checkout/address', [StoreCheckoutController::class, 'storeCheckoutAddress'])->name('checkout.address.store');
-            Route::post('/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+            Route::post('/checkout/address', [StoreCheckoutController::class, 'storeCheckoutAddress'])->middleware('throttle:20,1,store-address')->name('checkout.address.store');
+            Route::post('/checkout', [StoreCheckoutController::class, 'store'])->middleware('throttle:10,1,store-checkout')->name('checkout.store');
 
             Route::get('/orders/{order}/pay', [StorePaymentController::class, 'pay'])->name('payment.pay');
             Route::get('/orders/{order}/payment-return', [StorePaymentController::class, 'paymentReturn'])->name('payment.return');
             Route::post('/orders/{order}/payment-verify', [StorePaymentController::class, 'verifyRazorpay'])->middleware('throttle:20,1,store-pay-verify')->name('payment.verify');
             Route::get('/orders/{order}/payment-failed', [StorePaymentController::class, 'failed'])->name('payment.failed');
             Route::get('/orders/{order}/confirmation', [StorePaymentController::class, 'confirmation'])->name('order.confirmation');
-            Route::post('/orders/{order}/reorder', [StorePaymentController::class, 'reorder'])->name('order.reorder');
+            Route::post('/orders/{order}/reorder', [StorePaymentController::class, 'reorder'])->middleware('throttle:20,1,store-reorder')->name('order.reorder');
 
             // Older two-step checkout URLs.
             Route::get('/payment', [StoreCheckoutController::class, 'legacyPayment'])->name('payment');
-            Route::post('/payment/place-order', [StoreCheckoutController::class, 'store'])->name('payment.place-order');
+            Route::post('/payment/place-order', [StoreCheckoutController::class, 'store'])->middleware('throttle:10,1,store-checkout')->name('payment.place-order');
             Route::get('/order-success', [StoreCheckoutController::class, 'success'])->name('order.success');
             Route::get('/order-failed', [StoreCheckoutController::class, 'success'])->name('order.failed');
         });
 
         // Public order tracking entry point.
         Route::get('/track-order', [CustomerOrderController::class, 'trackLookup'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,store-track')
             ->name('track-order');
     });
 
@@ -392,7 +392,7 @@ Route::prefix('donations')
 
         // Submit donation request
         Route::post('/donate', 'store')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,donate')
             ->name('submit');
 
         // Donation confirmation page
@@ -457,6 +457,7 @@ Route::prefix('support')
                 ->name('raise-ticket');
 
             Route::post('/raise-ticket', [SupportController::class, 'storeTicket'])
+                ->middleware('throttle:5,1,ticket-new')
                 ->name('raise-ticket.store');
 
             Route::get('/tickets', [SupportController::class, 'tickets'])
@@ -466,6 +467,7 @@ Route::prefix('support')
                 ->name('ticket');
 
             Route::post('/ticket/{ticket}/reply', [SupportController::class, 'replyToTicket'])
+                ->middleware('throttle:10,1,ticket-reply')
                 ->name('ticket.reply');
 
             Route::post('/ticket/{ticket}/close', [SupportController::class, 'closeTicket'])
@@ -475,6 +477,7 @@ Route::prefix('support')
                 ->name('feedback');
 
             Route::post('/feedback', [SupportController::class, 'submitFeedback'])
+                ->middleware('throttle:5,1,feedback')
                 ->name('feedback.submit');
         });
     });
@@ -490,7 +493,7 @@ Route::get('/search', [SearchController::class, 'index'])
     ->name('search');
 
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,newsletter')
     ->name('newsletter.subscribe');
 
 

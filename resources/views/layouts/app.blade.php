@@ -33,7 +33,29 @@
     <meta name="pg-analytics" content="{{ $analyticsId }}" data-path="{{ \App\Support\WebsiteAnalytics::pagePath(request()) }}">
     @endif
 
-    @stack('head')
+    @php
+        $headTags = $__env->yieldPushContent('head');
+        $pageSeo = \App\Support\PageSeo::defaults(request(), $headTags, $__env->hasSection('private_link'));
+        $pageTitle = html_entity_decode(trim($__env->yieldContent('title', 'Pooja Go')), ENT_QUOTES);
+        $pageDescription = html_entity_decode(trim($__env->yieldContent('meta_description', 'Pooja Go - Bringing devotion closer to your home.')), ENT_QUOTES);
+    @endphp
+    {!! $headTags !!}
+    @if ($pageSeo['robots'])
+    <meta name="robots" content="{{ $pageSeo['robots'] }}">
+    @endif
+    @if ($pageSeo['canonical'])
+    <link rel="canonical" href="{{ $pageSeo['canonical'] }}">
+    @endif
+    @if ($pageSeo['social'])
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pooja Go">
+    <meta property="og:locale" content="en_IN">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $pageSeo['canonical'] ?? url()->current() }}">
+    <meta property="og:image" content="{{ asset('images/favicon-512.png') }}">
+    <meta name="twitter:card" content="summary">
+    @endif
 
     @vite([
         'resources/css/app.css',

@@ -14,7 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
     
 
 	->withMiddleware(function (Middleware $middleware): void {
-    $middleware->web(append: [
+    // Also on error pages and on addresses that do not exist.
+    $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
+
+    $middleware->web(prepend: [
+        \App\Http\Middleware\OneSiteAddress::class,
+    ], append: [
+        \App\Http\Middleware\EnsureAccountIsActive::class,
         \App\Http\Middleware\ComingSoonMiddleware::class,
     ]);
 

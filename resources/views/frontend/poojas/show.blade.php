@@ -62,7 +62,7 @@
         . ($tier ? ' From ' . $money($tier['final']) . '.' : '')
         . ' Secure booking on Pooja Go.'
     ), 158, '…');
-    $seoImage = $mainImage ?: asset('images/favicon.png');
+    $seoImage = $mainImage ?: asset('images/favicon-512.png');
 
     $productLd = array_filter([
         '@type' => 'Product',

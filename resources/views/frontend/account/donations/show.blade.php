@@ -24,7 +24,7 @@
     <article class="ac-card rounded-4 overflow-hidden">
         <header class="ac-next p-4 p-md-5 text-center rounded-0 border-0">
             <div class="position-relative">
-                <img src="{{ asset('images/favicon.png') }}" alt="" width="48" height="48" class="mb-2">
+                <img src="{{ asset('images/favicon-192.png') }}" alt="" width="48" height="48" class="mb-2">
                 <p class="ac-next-soft ac-kicker text-uppercase fw-semibold mb-1">{{ $paid ? 'Receipt of offering' : 'Offering' }}</p>
                 <p class="ac-next-title font-serif mb-1 ac-num">₹{{ number_format((float) $donation->amount, 2) }}</p>
                 @if ($paid && $amountWords)<p class="ac-next-soft small mb-0">{{ $amountWords }}</p>@endif

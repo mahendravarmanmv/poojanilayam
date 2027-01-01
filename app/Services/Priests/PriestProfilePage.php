@@ -176,7 +176,7 @@ class PriestProfilePage
             'seoUrl' => $url,
             'seoTitle' => $title,
             'seoDescription' => $description,
-            'seoImage' => $photo ?: asset('images/logo.png'),
+            'seoImage' => $photo ?: asset('images/favicon-512.png'),
             'structured' => [
                 '@context' => 'https://schema.org',
                 '@graph' => [[

@@ -18,7 +18,7 @@
 @section('account_content')
     {{-- Printed receipt header --}}
     <div class="d-none d-print-block mb-4">
-        <img src="{{ asset('images/favicon.png') }}" alt="Pooja Go" width="48" height="48">
+        <img src="{{ asset('images/favicon-192.png') }}" alt="Pooja Go" width="48" height="48">
         <h1 class="h4 mt-2 mb-0">Pooja Go · Booking receipt</h1>
         <p class="mb-0">{{ $booking['title'] }} · {{ $booking['reference'] }}</p>
     </div>

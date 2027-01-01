@@ -164,7 +164,7 @@
             {{-- Brand --}}
             <div class="col-12 col-lg-4 text-center text-lg-start pg-footer-brand">
                 <a href="{{ url('/') }}" class="d-inline-block mb-3">
-                    <img src="{{ asset('images/logo-white.webp') }}" alt="PoojaGo" class="img-fluid pg-footer-logo" loading="lazy">
+                    <img src="{{ asset('images/logo-white-520.webp') }}" alt="PoojaGo" width="520" height="174" class="img-fluid pg-footer-logo" loading="lazy">
                 </a>
 
                 <p class="pg-footer-muted mb-4 mx-auto mx-lg-0 pg-footer-about">

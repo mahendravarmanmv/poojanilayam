@@ -11,6 +11,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Short pauses of the live database should not break a page.
+        $this->app->bind('db.connector.mysql', \App\Database\RetryingMySqlConnector::class);
+
         // Store services cache settings and taxes for one request.
         $this->app->scoped(\App\Services\Store\StoreSettings::class);
         $this->app->scoped(\App\Services\Store\StorePricing::class);

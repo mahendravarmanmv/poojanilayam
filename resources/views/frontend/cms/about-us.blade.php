@@ -102,7 +102,7 @@
                 '@id' => route('home') . '#organization',
                 'name' => 'Pooja Go',
                 'url' => route('home'),
-                'logo' => asset('images/favicon.png'),
+                'logo' => asset('images/favicon-512.png'),
                 'description' => $abDescription,
                 'areaServed' => 'IN',
                 'knowsAbout' => ['Pooja booking', 'Hindu priests', 'Astrology', 'Pooja samagri', 'Donations'],
@@ -140,7 +140,7 @@
     <meta property="og:title" content="{{ $abTitle }}">
     <meta property="og:description" content="{{ $abDescription }}">
     <meta property="og:url" content="{{ $abUrl }}">
-    <meta property="og:image" content="{{ asset('images/favicon.png') }}">
+    <meta property="og:image" content="{{ asset('images/favicon-512.png') }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{{ $abTitle }}">
     <meta name="twitter:description" content="{{ $abDescription }}">

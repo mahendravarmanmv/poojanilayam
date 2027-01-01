@@ -1,11 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Pooja Go | Modern Divine')
+@section('title', 'Pooja Go | Book Poojas, Verified Priests & Pooja Samagri')
 
 @section(
     'meta_description',
-    'Discover authentic poojas, sacred temples, trusted priests, digital spiritual services, astrology and pooja samagri with Pooja Go.'
+    'Book poojas and homams with verified priests at home or online, shop pooja samagri, read your daily horoscope and donate, all in one place with Pooja Go.'
 )
+
+@push('head')
+    @php
+        $homeStructured = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                ['@type' => 'Organization', '@id' => route('home') . '#organization', 'name' => 'Pooja Go', 'url' => route('home'), 'logo' => asset('images/favicon-512.png')],
+                ['@type' => 'WebSite', '@id' => route('home') . '#website', 'name' => 'Pooja Go', 'alternateName' => 'PoojaGo', 'url' => route('home'), 'inLanguage' => 'en-IN', 'publisher' => ['@id' => route('home') . '#organization']],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($homeStructured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
 @section('content')
 
@@ -195,11 +208,11 @@
                         <div class="pj-media position-relative overflow-hidden">
                             <div class="pg-card-media ratio ratio-4x3 overflow-hidden">
                                 <img
-                                    src="{{ $pooja['image'] ?: asset('images/home/ganapathi.jpg') }}"
+                                    src="{{ $pooja['image'] ?: asset('images/home/ganapathi.webp') }}"
                                     alt="{{ $pooja['name'] }}"
                                     class="object-fit-cover"
                                     loading="lazy"
-                                    onerror="this.onerror=null;this.src='{{ asset('images/home/ganapathi.jpg') }}'"
+                                    onerror="this.onerror=null;this.src='{{ asset('images/home/ganapathi.webp') }}'"
                                 >
                             </div>
 
@@ -523,7 +536,7 @@
                 <div class="col-lg-6">
                     <div class="w-100 h-100">
                         <img
-                            src="{{ asset('images/home/hero2.jpg') }}"
+                            src="{{ asset('images/home/hero2.webp') }}"
                             class="w-100 h-100 digital-pooja-image"
                             alt="Digital Pooja"
                             loading="lazy"

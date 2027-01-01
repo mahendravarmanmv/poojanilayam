@@ -26,7 +26,7 @@
         . ($product['price_available'] ? ' Buy online for ' . $money($product['price']) . '.' : '')
         . ' Secure packaging, fast delivery.'
     ), 158, '…');
-    $seoImage = $mainImage ? asset($mainImage['path']) : asset('images/favicon.png');
+    $seoImage = $mainImage ? asset($mainImage['path']) : asset('images/favicon-512.png');
     $productLd = array_filter([
         '@type' => 'Product',
         '@id' => $product['url'] . '#product',

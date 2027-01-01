@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Priests | Pooja Go')
+@section('title', 'Book Verified Priests and Pandits Online | Pooja Go')
 
 @section(
     'meta_description',
-    'Find trusted priests for poojas, rituals and devotional services through Pooja Go.'
+    'Find verified priests and pandits for your pooja, homam or vratham. Compare languages, experience, reviews and prices, then book online with Pooja Go.'
 )
 
 @php

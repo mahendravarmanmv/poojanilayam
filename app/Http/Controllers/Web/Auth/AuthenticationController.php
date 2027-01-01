@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\EmailOneTimeCode;
 use App\Notifications\PasswordResetLink;
 use App\Services\Auth\CustomerRegistrar;
+use App\Services\Auth\OtherSessions;
 use App\Services\Email\TransactionalEmails;
 use App\Support\SafeMail;
 use Illuminate\Http\RedirectResponse;
@@ -16,12 +17,18 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthenticationController extends Controller
 {
     private const MAX_OTP_ATTEMPTS = 5;
+
+    /** Wrong passwords for one account, from anywhere, before it has to wait (each address is also limited by the route). */
+    private const MAX_LOGIN_FAILURES = 20;
+
+    private const LOGIN_WAIT_SECONDS = 900;
 
     public function __construct(private readonly CustomerRegistrar $registrar)
     {
@@ -46,6 +53,15 @@ public function login(Request $request): RedirectResponse
 
     $identifier = trim($data['identifier']);
 
+    $failures = 'login-failures:' . sha1(Str::lower($identifier));
+    if (RateLimiter::tooManyAttempts($failures, self::MAX_LOGIN_FAILURES)) {
+        return back()
+            ->withInput($request->except('password'))
+            ->withErrors([
+                'identifier' => 'Too many wrong passwords. Please try again in 15 minutes, or use "Forgot password?" to set a new one.',
+            ]);
+    }
+
     $user = User::query()
         ->where(function ($query) use ($identifier) {
             $query->where('email', $identifier)
@@ -54,12 +70,16 @@ public function login(Request $request): RedirectResponse
         ->first();
 
     if (!$user || !Hash::check($data['password'], $user->password)) {
+        RateLimiter::hit($failures, self::LOGIN_WAIT_SECONDS);
+
         return back()
             ->withInput($request->except('password'))
             ->withErrors([
                 'identifier' => 'Invalid email/mobile or password.',
             ]);
     }
+
+    RateLimiter::clear($failures);
 
     if ($user->status !== 'active') {
         return back()
@@ -237,6 +257,10 @@ public function login(Request $request): RedirectResponse
         $verification->update(['verified_at' => now()]);
 
         $user = $verification->user_id ? User::find($verification->user_id) : null;
+        if ($user && $user->status !== 'active') {
+            return redirect()->route('auth.login')->withErrors(['identifier' => 'Your account is not active.']);
+        }
+
         if ($user) {
             // First ever verification of a new account: send the welcome email once.
             $isNewAccount = $data['purpose'] === 'registration' && !$user->email_verified_at && !$user->mobile_verified_at;
@@ -351,9 +375,12 @@ public function forgotPassword(Request $request): RedirectResponse
 
         DB::transaction(function () use ($user, $data) {
             $user->update(['password' => $data['password']]);
-            $user->sessions()->delete();
+            // Whoever was signed in with the old password is signed out everywhere.
+            OtherSessions::end($user);
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         });
+
+        RateLimiter::clear('login-failures:' . sha1(Str::lower($user->email)));
 
         TransactionalEmails::passwordChanged($user, 'reset');
 

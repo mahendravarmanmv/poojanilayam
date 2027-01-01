@@ -61,7 +61,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
 
             {{-- Brand --}}
             <a href="{{ route('home') }}" class="navbar-brand d-flex align-items-center py-1 me-xl-4">
-                <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid pn-brand-logo pg-logo">
+                <img src="{{ asset('images/logo-white-520.webp') }}" alt="Pooja Go" width="520" height="174" class="img-fluid w-auto pn-brand-logo pg-logo">
             </a>
 
             {{-- Mobile actions --}}
@@ -178,7 +178,7 @@ $headerUserInitial = $headerUserName ? mb_strtoupper(mb_substr(trim($headerUserN
     <div class="offcanvas offcanvas-end pn-mobile-menu pg-offcanvas border-0" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
 
         <div class="offcanvas-header pg-offcanvas-head text-white py-3">
-            <img src="{{ asset('images/logo-white.webp') }}" alt="Pooja Go" class="img-fluid pg-m-logo" id="mobileMenuLabel">
+            <img src="{{ asset('images/logo-white-520.webp') }}" alt="Pooja Go" width="520" height="174" class="img-fluid w-auto pg-m-logo" id="mobileMenuLabel">
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
         </div>
 

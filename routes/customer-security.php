@@ -21,5 +21,6 @@ Route::prefix('dashboard')
             ->name('change-password');
 
         Route::put('/change-password', [CustomerSecurityController::class, 'updatePassword'])
+            ->middleware('throttle:10,1,change-password')
             ->name('change-password.update');
     });

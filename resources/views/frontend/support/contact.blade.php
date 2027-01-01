@@ -52,7 +52,7 @@
                 '@id' => route('home') . '#organization',
                 'name' => 'Pooja Go',
                 'url' => route('home'),
-                'logo' => asset('images/favicon.png'),
+                'logo' => asset('images/favicon-512.png'),
                 'email' => $contactInfo['email'],
                 'telephone' => $contactInfo['phone'],
                 'contactPoint' => [$ctContactPoint],
@@ -74,7 +74,7 @@
     <meta property="og:title" content="{{ $ctTitle }}">
     <meta property="og:description" content="{{ $ctDescription }}">
     <meta property="og:url" content="{{ $ctUrl }}">
-    <meta property="og:image" content="{{ asset('images/favicon.png') }}">
+    <meta property="og:image" content="{{ asset('images/favicon-512.png') }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{{ $ctTitle }}">
     <meta name="twitter:description" content="{{ $ctDescription }}">

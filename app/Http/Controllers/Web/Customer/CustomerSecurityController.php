@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Services\Auth\OtherSessions;
 use App\Services\Email\TransactionalEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,10 +49,14 @@ class CustomerSecurityController extends Controller
             'password' => Hash::make($validated['new_password']),
         ])->save();
 
+        // This device stays signed in; every other one is signed out.
+        $request->session()->regenerate();
+        OtherSessions::end($user, $request->session()->getId());
+
         TransactionalEmails::passwordChanged($user, 'account');
 
         return redirect()
             ->route('dashboard.change-password')
-            ->with('success', 'Password changed successfully.');
+            ->with('success', 'Password changed successfully. Other devices were signed out.');
     }
 }
