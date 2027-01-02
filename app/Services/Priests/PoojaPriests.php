@@ -73,20 +73,20 @@ class PoojaPriests
                         ->whereNull('l.released_at')
                         ->where(fn ($open) => $open->whereNull('l.expires_at')->orWhere('l.expires_at', '>', now())))))
             ->toBase()
-            ->get(['booking_assignments.pujari_profile_id as priest_id', 'b.booking_date', 'b.start_time', 'b.end_time', 'p.duration_minutes'])
+            ->get(['booking_assignments.pujari_profile_id as priest_id', 'b.booking_date', 'b.start_time', 'b.end_time', Booking::minutesColumn()])
             ->groupBy('priest_id')
             ->map(fn ($rows) => $rows->map(fn ($row) => [substr((string) $row->booking_date, 0, 10), (string) $row->start_time, self::endOf((string) $row->start_time, (string) $row->end_time, $row->duration_minutes)])->all())
             ->all();
     }
 
     /**
-     * Priests who perform this pooja, are open and have no other booking for the whole time,
-     * the most experienced first.
+     * Priests who perform this pooja, are open and have no other booking for the whole time they
+     * take themselves, the most experienced first.
      */
     public function free(Pooja $pooja, string $date, string $start, string $end, ?int $exceptBookingId = null, ?int $exceptCustomerProfileId = null, ?array $onlyIds = null): Collection
     {
         $day = Carbon::parse($date, PriestSlotService::TIMEZONE)->startOfDay();
-        [$start, $end] = [self::clock($start), self::endOf($start, $end, $pooja->duration_minutes)];
+        $start = self::clock($start);
         $ticked = Pooja::priestTicksAvailable() ? $pooja->priests()->pluck('pujari_profiles.id')->map(fn ($id) => (int) $id)->all() : [];
 
         $priests = self::visible()
@@ -95,8 +95,10 @@ class PoojaPriests
             ->get()
             ->filter(fn (PujariProfile $priest) => $ticked !== []
                 ? in_array($priest->id, $ticked, true)
-                : $priest->services->contains(fn ($service) => self::samePooja($pooja->name, $service->service_name)))
-            ->filter(fn (PujariProfile $priest) => $this->isOpen($priest, $day, $start, $end));
+                : $priest->services->contains(fn ($service) => PriestPoojas::samePooja($pooja->name, $service->service_name)))
+            ->keyBy('id');
+        $ends = $priests->map(fn (PujariProfile $priest) => self::endOf($start, $end, PriestPoojas::minutes($pooja, $priest)));
+        $priests = $priests->filter(fn (PujariProfile $priest) => $this->isOpen($priest, $day, $start, $ends[$priest->id]));
 
         if ($priests->isEmpty()) {
             return collect();
@@ -106,19 +108,19 @@ class PoojaPriests
         $direct = PriestBooking::query()
             ->whereIn('pujari_profile_id', $ids)
             ->where('booking_date', $day->toDateString())
-            ->where('start_time', '<', $end)
+            ->where('start_time', '<', $ends->max())
             ->where('end_time', '>', $start)
             ->where(fn ($query) => $query
                 ->whereIn('booking_status', PriestSlotService::HOLDING_STATUSES)
                 ->orWhere(fn ($pending) => $pending
                     ->where('booking_status', 'pending_payment')
                     ->where('payment_expires_at', '>', now())))
-            ->pluck('pujari_profile_id')->map(fn ($id) => (int) $id)->all();
+            ->get(['pujari_profile_id', 'start_time']);
         $poojas = self::poojaTimes($ids, $day->toDateString(), $day->toDateString(), $exceptBookingId, $exceptCustomerProfileId);
 
         return $priests
-            ->reject(fn (PujariProfile $priest) => in_array($priest->id, $direct, true)
-                || collect($poojas[$priest->id] ?? [])->contains(fn ($taken) => $start < $taken[2] && $end > $taken[1]))
+            ->reject(fn (PujariProfile $priest) => $direct->contains(fn ($taken) => $taken->pujari_profile_id === $priest->id && self::clock($taken->start_time) < $ends[$priest->id])
+                || collect($poojas[$priest->id] ?? [])->contains(fn ($taken) => $start < $taken[2] && $ends[$priest->id] > self::clock($taken[1])))
             ->sortBy([
                 fn ($a, $b) => (int) $b->experience_years <=> (int) $a->experience_years,
                 fn ($a, $b) => $a->id <=> $b->id,
@@ -166,7 +168,10 @@ class PoojaPriests
                 ['booking_id' => $booking->id, 'is_primary' => true],
                 ['pujari_profile_id' => $priest->id, 'assigned_by_user_id' => null, 'status' => 'assigned', 'assigned_at' => now()]
             );
-            $booking->update(['status' => 'assigned']);
+            // The time of a priest the devotee picked was saved with the booking already.
+            $minutes = $current ? $booking->poojaMinutes() : null;
+            $minutes ??= PriestPoojas::minutes($booking->pooja, $priest) ?? $booking->poojaMinutes();
+            $booking->update(['status' => 'assigned'] + (Booking::supportsDuration() ? ['duration_minutes' => $minutes] : []));
             $this->history($booking, 'assigned', 'Priest assigned: ' . $priest->display_name . ($current ? ', as you asked.' : '.'));
 
             return 'assigned';
@@ -203,26 +208,6 @@ class PoojaPriests
                 && self::clock($item->start_time) <= $start && self::clock($item->end_time) >= $end)
             && ! $windows->contains(fn ($item) => $item->status === 'unavailable'
                 && $start < self::clock($item->end_time) && $end > self::clock($item->start_time));
-    }
-
-    /**
-     * Priests type their services freely ("Grah Pravesh", "Griha Pravesham"), so names are compared
-     * by their consonants, without the word pooja. Every word of the pooja must be found.
-     */
-    public static function samePooja(string $pooja, string $service): bool
-    {
-        $words = function (string $name): array {
-            $name = strtr(Str::lower(Str::ascii($name)) . ' ', ['havan' => 'homam', 'homa ' => 'homam ', 'x' => 'ks', 'w' => 'v']);
-            $list = array_diff(preg_split('/[^a-z]+/', $name, -1, PREG_SPLIT_NO_EMPTY), ['pooja', 'puja', 'poojan', 'pujan', 'sri', 'shri', 'the']);
-
-            return array_values(array_unique(array_filter(array_map(
-                fn ($word) => $word[0] . preg_replace('/[aeiouh]+/', '', substr($word, 1)), $list))));
-        };
-        $offered = $words($service);
-        $wanted = $words($pooja);
-
-        return $wanted !== [] && collect($wanted)->every(fn ($word) => collect($offered)->contains(fn ($other) => $word === $other
-            || (min(strlen($word), strlen($other)) >= 3 && (str_starts_with($word, $other) || str_starts_with($other, $word)))));
     }
 
     private function history(Booking $booking, string $to, string $remarks): void

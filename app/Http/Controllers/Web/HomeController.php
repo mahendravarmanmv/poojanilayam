@@ -7,6 +7,7 @@ use App\Models\Pooja;
 use App\Models\Product;
 use App\Models\PujariProfile;
 use App\Services\Priests\PriestOffers;
+use App\Support\PoojaTime;
 use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
@@ -63,9 +64,7 @@ class HomeController extends Controller
                     'description' => $pooja->short_description
                         ?: $pooja->description
                         ?: 'Discover this sacred pooja and its traditional significance.',
-                    'duration' => $pooja->duration_minutes
-                        ? $pooja->duration_minutes . ' Mins'
-                        : 'As per ritual',
+                    'duration' => PoojaTime::of($pooja),
 						'rating' => $pooja->approved_reviews_avg_rating !== null
 						? number_format((float) $pooja->approved_reviews_avg_rating, 1)
 						: '—',

@@ -4,7 +4,7 @@
 
 @section(
     'meta_description',
-    'Search Pooja Go for poojas, temples, priests, digital pooja, astrology services, products, donations and spiritual content.'
+    'Search Pooja Go for poojas, verified priests, astrology and pooja samagri, by name or by any common spelling.'
 )
 
 @section('content')
@@ -87,7 +87,7 @@
                             value="{{ $keyword }}"
                             class="form-control
                                    border-start-0"
-                            placeholder="Search poojas, temples, priests, products..."
+                            placeholder="Search poojas, priests, products..."
                             autocomplete="off"
                             aria-label="Search Pooja Go"
                         >
@@ -139,7 +139,7 @@
      RESULTS SECTION
 ============================================================ --}}
 
-<section class="py-5">
+<section class="py-4 py-lg-5">
 
     <div class="container">
 
@@ -166,11 +166,11 @@
 
                         <div
                             class="card-body
-                                   p-4"
+                                   p-3 p-lg-4"
                         >
 
                             <div
-                                class="d-flex
+                                class="d-none d-lg-flex
                                        justify-content-between
                                        align-items-center
                                        mb-3"
@@ -202,12 +202,13 @@
 
 
                             <hr
-                                class="border-warning-subtle"
+                                class="d-none d-lg-block border-warning-subtle"
                             >
 
 
                             <h3
-                                class="small
+                                class="d-none d-lg-block
+                                       small
                                        fw-semibold
                                        text-pn-brown
                                        mb-3"
@@ -217,8 +218,7 @@
 
 
                             <div
-                                class="vstack
-                                       gap-2"
+                                class="d-flex flex-wrap flex-lg-column flex-lg-nowrap column-gap-3 row-gap-1 row-gap-lg-2"
                                 id="searchFilters"
                             >
 
@@ -227,7 +227,7 @@
                                 )
 
                                     <div
-                                        class="form-check"
+                                        class="form-check mb-0 py-1 py-lg-0"
                                     >
 
                                         <input
@@ -267,7 +267,8 @@
                     {{-- Helpful Search Tips --}}
 
                     <div
-                        class="bg-pn-cream
+                        class="d-none d-lg-block
+                               bg-pn-cream
                                rounded-5
                                p-4
                                mt-4"
@@ -302,7 +303,7 @@
                             </li>
 
                             <li class="mb-2">
-                                Search by temple name.
+                                Search by priest name or language.
                             </li>
 
                             <li class="mb-2">
@@ -740,9 +741,8 @@
                                    mb-0"
                         >
 
-                            Discover poojas, temples, priests,
-                            digital pooja, astrology services,
-                            products and devotional content.
+                            Discover poojas, verified priests, astrology and
+                            pooja samagri.
 
                         </p>
 

@@ -225,6 +225,15 @@
 .pg-m-name { font-size: clamp(.92rem, 3.8vw, 1.02rem); color: #6b1420; }
 .pg-m-card .pg-m-hint { color: #3f2a22; font-size: .74rem; }
 
+/* Small phones: more room for the words and a little less for the art, so no title is cut off */
+@media (max-width: 429.98px) {
+    .pg-m-text { width: 57%; padding-left: 0; }
+    .pg-m-name { font-size: clamp(.82rem, 4vw, 1rem); }
+    .pg-m-art { width: 48%; }
+    .pg-tint-rose .pg-m-art, .pg-tint-lilac .pg-m-art { left: -.3rem; width: 41%; }
+    .pg-tint-blush .pg-m-art { width: 54%; }
+}
+
 .pg-m-go {
     right: .55rem; bottom: .55rem;
     width: 30px; height: 30px;

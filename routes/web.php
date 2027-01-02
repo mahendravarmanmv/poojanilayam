@@ -25,6 +25,7 @@ use App\Http\Controllers\Web\CmsController;
 use App\Http\Controllers\Web\NewsletterController;
 use App\Http\Controllers\Web\SupportController;
 use App\Http\Controllers\Web\SearchController;
+use App\Http\Controllers\Web\SmallPhotoController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -41,6 +42,12 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Small copies of photos for phones. Only the first visit comes here; after that the saved file is sent directly.
+// Without the web group: a picture needs no session or cookie, so it can be cached by anyone.
+Route::get('/photos/640/{folder}/{file}', SmallPhotoController::class)
+    ->where(['folder' => 'admin|products|priests|poojas|home', 'file' => '[A-Za-z0-9][A-Za-z0-9._-]*\.webp'])
+    ->withoutMiddleware('web')->middleware('throttle:240,1,photo-small')->name('photo.small');
 
 
 /*
@@ -323,6 +330,7 @@ Route::prefix('store')
 
             Route::get('/cart', [StoreCartController::class, 'index'])->name('cart');
             Route::post('/cart/items', [StoreCartController::class, 'add'])->middleware('throttle:60,1,store-cart-add')->name('cart.add');
+            Route::get('/cart/add/{slug}', [StoreCartController::class, 'addAfterLogin'])->middleware('throttle:60,1,store-cart-add-login')->name('cart.add-after-login');
             Route::patch('/cart/items', [StoreCartController::class, 'update'])->middleware('throttle:60,1,store-cart-update')->name('cart.update');
             Route::delete('/cart/items', [StoreCartController::class, 'remove'])->name('cart.remove');
             Route::delete('/cart', [StoreCartController::class, 'clear'])->name('cart.clear');

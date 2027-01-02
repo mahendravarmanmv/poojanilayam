@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pooja;
 use App\Models\PujariService;
 use App\Services\Priests\PriestSlotService;
+use App\Support\PoojaTime;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -113,7 +114,7 @@ class PoojaPriestController extends Controller
         // The visitor's own unpaid attempt does not count, so they can pick that time again.
         $booked = $this->slots->bookedRanges($service->pujariProfile, null, (int) session(PriestBookingController::HOLD_SESSION_KEY) ?: null);
 
-        return $this->slots->slots($service->pujariProfile, max(5, (int) ($service->duration_minutes ?: 60)), $booked, null, $date);
+        return $this->slots->slots($service->pujariProfile, PoojaTime::service($service), $booked, null, $date);
     }
 
     private function toPriest(PujariService $service, string $date, string $time, bool $assigned = false): RedirectResponse

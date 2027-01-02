@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Temple;
 use App\Models\TempleEvent;
 use App\Models\TemplePooja;
+use App\Support\PoojaTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -162,7 +163,7 @@ class TempleController extends Controller
     {
         $temple = $this->publicTemple($slug);
         $templePoojas = TemplePooja::query()
-            ->with(['pooja.category', 'pricing.currency', 'schedules'])
+            ->with(['pooja.category', 'pooja.priestServices', 'pricing.currency', 'schedules'])
             ->where('temple_id', $temple->id)
             ->where('status', 'active')
             ->orderBy('sort_order')
@@ -173,7 +174,7 @@ class TempleController extends Controller
             'name' => $tp->pooja?->name ?? 'Temple Pooja',
             'description' => $tp->description ?: $tp->pooja?->short_description ?: $tp->pooja?->description ?: 'Traditional devotional service.',
             'time' => $this->scheduleLabel($tp),
-            'duration' => $tp->pooja?->duration_minutes ? $tp->pooja->duration_minutes . ' mins' : 'As per ritual',
+            'duration' => PoojaTime::of($tp->pooja),
             'price' => $this->displayPrice($tp),
         ])->values()->all();
 

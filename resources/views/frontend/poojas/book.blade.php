@@ -9,11 +9,6 @@
     $money = fn ($value) => $sym . number_format((float) $value, 2);
     $poojaUrl = route('pooja.show', ['slug' => $pooja->slug]);
     $category = $pooja->category?->name ?? 'Pooja';
-    $duration = $pooja->duration_minutes
-        ? ($pooja->duration_minutes >= 60
-            ? intdiv($pooja->duration_minutes, 60) . ' ' . Str::plural('hr', intdiv($pooja->duration_minutes, 60)) . ($pooja->duration_minutes % 60 ? ' ' . $pooja->duration_minutes % 60 . ' mins' : '')
-            : $pooja->duration_minutes . ' mins')
-        : null;
 
     $pricingTiers = collect($pricingTiers ?? [])->values();
     $chosenPricingId = (string) old('pooja_pricing_id', $selectedPricing?->id);
@@ -89,7 +84,6 @@
                             <span class="bk-badge badge rounded-pill text-uppercase mb-2">{{ $category }}</span>
                             <h1 class="bk-title font-serif fw-bold mb-1">Book {{ $pooja->name }}</h1>
                             <div class="bk-meta small d-flex flex-wrap column-gap-3 row-gap-1">
-                                @if ($duration)<span><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ $duration }}</span>@endif
                                 <span><i class="bi bi-patch-check me-1" aria-hidden="true"></i>Verified Vedic priests</span>
                                 <span class="d-none d-sm-inline"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Secure payment</span>
                             </div>
@@ -479,7 +473,8 @@
                                     @endif
                                     <div class="lh-sm pd-minw-0">
                                         <strong class="d-block font-serif bk-summary-name">{{ $pooja->name }}</strong>
-                                        @if ($duration)<span class="small bk-summary-sub">{{ $duration }}</span>@endif
+                                        {{-- The chosen priest's own time --}}
+                                        <span class="small bk-summary-sub" data-bk-sum-duration></span>
                                     </div>
                                 </div>
                             </div>
@@ -621,6 +616,7 @@
         var choice = $('[data-bk-priest]:checked') || $('#priestAny');
         choice.checked = true;
         setAll('[data-bk-sum-priest]', choice.dataset.name);
+        setAll('[data-bk-sum-duration]', choice.dataset.time || '');
     }
     function loadPriests() {
         var slot = $('[data-bk-slot]:checked');

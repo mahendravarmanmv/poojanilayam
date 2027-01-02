@@ -17,6 +17,7 @@ use App\Models\Currency;
 use App\Models\FamilyMember;
 use App\Models\PoojaExtraOption;
 use App\Services\Priests\PoojaPriests;
+use App\Services\Priests\PriestPoojas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -106,8 +107,9 @@ class BookingService
 
             $this->availability->assertAvailable($slot);
 
-            if ($priestId && $this->priests->free($pooja, $slot->slot_date->toDateString(), (string) $slot->start_time, (string) $slot->end_time,
-                null, $customerProfile->id, [$priestId])->isEmpty()) {
+            $picked = $priestId ? $this->priests->free($pooja, $slot->slot_date->toDateString(), (string) $slot->start_time, (string) $slot->end_time,
+                null, $customerProfile->id, [$priestId])->first() : null;
+            if ($priestId && ! $picked) {
                 throw new \DomainException('The priest you chose is no longer free at this time. Please choose another priest, or let us choose one for you.');
             }
 
@@ -177,7 +179,8 @@ class BookingService
                 'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'customer_notes' => $data['customer_notes'] ?? null,
-            ] + (Booking::supportsTaxDetails() ? ['tax_details' => $taxDetails] : []));
+            ] + (Booking::supportsTaxDetails() ? ['tax_details' => $taxDetails] : [])
+              + (Booking::supportsDuration() ? ['duration_minutes' => $picked ? PriestPoojas::minutes($pooja, $picked) : null] : []));
 
             BookingStatusHistory::query()->create([
                 'booking_id' => $booking->id,

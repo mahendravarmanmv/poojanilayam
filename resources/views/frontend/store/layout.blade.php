@@ -8,6 +8,7 @@
      data-login-url="{{ route('auth.login') }}"
      data-cart-url="{{ route('store.cart') }}"
      data-cart-add-url="{{ route('store.cart.add') }}"
+     data-cart-add-login-url="{{ route('store.cart.add-after-login', '__slug__') }}"
      data-cart-update-url="{{ route('store.cart.update') }}"
      data-cart-remove-url="{{ route('store.cart.remove') }}"
      data-checkout-url="{{ route('store.checkout') }}"

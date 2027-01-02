@@ -21,6 +21,7 @@
                             <div class="pd-minw-0 lh-sm">
                                 <h3 class="h6 fw-bold mb-1"><a href="{{ $priest['url'] }}" class="pd-ink">{{ $priest['name'] }}</a></h3>
                                 <span class="small pd-muted">{{ implode(' · ', array_filter([$priest['reviews'] ? '★ ' . number_format($priest['rating'], 1) . ' (' . $priest['reviews'] . ')' : '', $priest['experience'] ? $priest['experience'] . '+ years' : '', $priest['location']])) }}</span>
+                                <span class="d-block small pd-muted mt-1"><i class="bi bi-clock me-1" aria-hidden="true"></i>Takes {{ $priest['time'] }}</span>
                                 @if ($priest['languages'])<span class="d-block small pd-muted mt-1">Speaks {{ $priest['languages'] }}</span>@endif
                             </div>
                         </div>

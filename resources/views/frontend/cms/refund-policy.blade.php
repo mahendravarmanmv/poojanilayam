@@ -6,7 +6,7 @@
 
     $legal = [
         'route' => 'refund',
-        'updated' => '2027-01-01', // poojas and priest services use the online rule
+        'updated' => '2027-01-02', // a priest's late limit is 30 minutes, as for customers
         'title' => 'Cancellation & Refund Policy',
         'seo_title' => 'Cancellation & Refund Policy | Pooja Go',
         'description' => 'How to cancel or reschedule a pooja, priest or astrology booking, return a store order, and how quickly Pooja Go refunds you.',
@@ -84,7 +84,7 @@
 </x-legal.section>
 
 <x-legal.section id="our-side" :sections="$s">
-    <p>If we have to cancel your booking, the priest cannot attend, or the priest does not join the call within 60 minutes of the booked time without a replacement being arranged, you can choose:</p>
+    <p>If we have to cancel your booking, the priest cannot attend, or the priest does not join the call within 30 minutes of the booked time without a replacement being arranged, you can choose:</p>
     <ul>
         <li>a <strong>100% refund</strong>, or</li>
         <li>a <strong>free reschedule</strong> with the same or an equally qualified priest.</li>

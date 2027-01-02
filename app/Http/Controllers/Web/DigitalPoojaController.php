@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\DigitalPoojaTemplate;
+use App\Support\PoojaTime;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -16,6 +17,7 @@ class DigitalPoojaController extends Controller
             ->with([
                 'pooja.category',
                 'pooja.detail',
+                'pooja.priestServices',
                 'pooja.gods' => fn ($query) => $query
                     ->wherePivot('is_active', true)
                     ->orderByPivot('sort_order'),
@@ -138,7 +140,7 @@ class DigitalPoojaController extends Controller
             'image' => $media?->file_path,
             'description' => $pooja?->short_description ?: ($template->description ?: 'Digital Pooja details are being prepared.'),
             'price' => $pricing?->amount !== null ? (float) $pricing->amount : null,
-            'duration' => $pooja?->duration_minutes ? $pooja->duration_minutes . ' Mins' : 'Not specified',
+            'duration' => PoojaTime::of($pooja),
             'rating' => '—',
             'reviews' => '—',
             'language' => 'Configured during scheduling',

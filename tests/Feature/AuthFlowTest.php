@@ -108,7 +108,7 @@ it('validates registration fields with friendly messages', function () {
             'password' => 'Secret#12345',
             'password_confirmation' => 'Secret#12345',
         ])
-        ->assertSessionHasErrors(['email' => 'Email or mobile number is required.']);
+        ->assertSessionHasErrors(['email' => 'Enter your email. We send your code there.']);
 });
 
 it('registers with email, emails the OTP and signs in after verification', function () {

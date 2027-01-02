@@ -1481,6 +1481,7 @@
                             </div>
 
 
+                            @if ($pooja['duration'])
                             <div
                                 class="d-flex
                                        justify-content-between
@@ -1501,6 +1502,7 @@
                                 </strong>
 
                             </div>
+                            @endif
 
 
                             <div

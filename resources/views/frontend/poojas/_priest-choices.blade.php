@@ -10,9 +10,11 @@
                 $languages = $priest->languages->map(fn ($item) => $item->language?->name)->filter()->unique()->take(3)->implode(', ');
                 $years = (int) $priest->experience_years;
                 $isPicked = $picked === $priest->id;
+                $minutes = \App\Services\Priests\PriestPoojas::minutes($pooja, $priest);
+                $time = $minutes ? \App\Support\PoojaTime::label($minutes) : '';
             @endphp
             <div @class(['col', 'd-none' => $loop->index >= $shown && ! $isPicked]) data-bk-priest-col>
-                <input type="radio" class="btn-check" name="priest_id" id="priest{{ $priest->id }}" value="{{ $priest->id }}" data-bk-priest data-name="{{ $priest->display_name }}" @checked($isPicked)>
+                <input type="radio" class="btn-check" name="priest_id" id="priest{{ $priest->id }}" value="{{ $priest->id }}" data-bk-priest data-time="{{ $time }}" data-name="{{ $priest->display_name }}" @checked($isPicked)>
                 <label for="priest{{ $priest->id }}" class="bk-pkg d-flex align-items-center gap-3 w-100 h-100 rounded-4 p-3">
                     <span class="bk-radio rounded-circle flex-shrink-0" aria-hidden="true"></span>
                     <span class="bk-summary-img d-block rounded-circle overflow-hidden flex-shrink-0">
@@ -25,6 +27,7 @@
                     <span class="flex-grow-1 pd-minw-0 lh-sm">
                         <strong class="d-block bk-ink text-break">{{ $priest->display_name }}</strong>
                         @if ($years || $priest->location)<span class="d-block small bk-muted mt-1">{{ collect([$years ? $years . ' ' . Str::plural('year', $years) . ' experience' : null, $priest->location])->filter()->implode(' · ') }}</span>@endif
+                        @if ($time)<span class="d-block small bk-muted mt-1"><i class="bi bi-clock me-1" aria-hidden="true"></i>Takes {{ $time }}</span>@endif
                         @if ($languages)<span class="d-block small bk-muted mt-1">Speaks {{ $languages }}</span>@endif
                     </span>
                 </label>

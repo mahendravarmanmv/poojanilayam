@@ -375,6 +375,7 @@
                     </span>
 
 
+                    @if ($pooja['duration'])
                     <span
                         class="text-secondary"
                     >
@@ -388,6 +389,7 @@
                         {{ $pooja['duration'] }}
 
                     </span>
+                    @endif
 
                 </div>
 
@@ -934,6 +936,7 @@
                             </div>
 
 
+                            @if ($pooja['duration'])
                             <div
                                 class="d-flex
                                        justify-content-between"
@@ -952,6 +955,7 @@
                                 </strong>
 
                             </div>
+                            @endif
 
 
                             <div

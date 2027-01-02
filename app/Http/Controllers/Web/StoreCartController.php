@@ -10,6 +10,7 @@ use App\Services\Store\StoreCartCalculator;
 use App\Services\Store\StoreInventory;
 use App\Services\Store\StorePricing;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,24 @@ class StoreCartController extends Controller
             'cart' => $calculation,
             'maxQuantity' => $this->pricing->settings()->maxQuantityPerItem(),
         ]);
+    }
+
+    /**
+     * Add to cart tapped while logged out: login (or sign-up) brings the customer back here,
+     * the product goes into the cart and they return to its page.
+     */
+    public function addAfterLogin(Request $request, string $slug): RedirectResponse
+    {
+        $product = Product::query()->where('slug', $slug)->where('active', true)->whereHas('category', fn ($q) => $q->where('active', true))->first();
+        if (! $product) {
+            return redirect()->route('store.index')->with('error', 'This product is no longer available.');
+        }
+
+        $quantity = filter_var($request->query('quantity', 1), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => $this->pricing->settings()->maxQuantityPerItem()]]);
+        $request->merge(['product_id' => $product->id, 'quantity' => $quantity ?: 1]);
+        $answer = $this->add($request)->getData(true);
+
+        return redirect()->route('store.product', $product->slug)->with($answer['success'] ? 'success' : 'error', $answer['message']);
     }
 
     public function add(Request $request): JsonResponse

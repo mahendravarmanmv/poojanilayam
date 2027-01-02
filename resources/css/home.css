@@ -138,6 +138,12 @@ li:hover > .pg-trust-icon { background: var(--pg-gold-400); color: var(--pg-maro
     .pg-hero-lead { text-shadow: 0 1px 10px rgba(0, 0, 0, .7); }
 }
 @media (max-width: 575.98px) {
+    .pg-hero { /* the same view of the photo, cut to phone width: a quarter of the download */
+        background:
+            linear-gradient(180deg, rgba(31, 4, 2, .45) 0%, rgba(31, 4, 2, .6) 45%, rgba(31, 4, 2, .85) 100%),
+            url("/images/home/hero-phone.webp") 92% center / cover no-repeat,
+            var(--pg-maroon-900);
+    }
     .pg-quick-link span { font-size: .7rem; }
     .pg-quick-link img { width: 36px; height: 36px; }
 }

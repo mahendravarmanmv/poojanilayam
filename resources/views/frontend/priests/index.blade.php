@@ -134,7 +134,7 @@
                                     <img src="{{ filter_var($priest['image'], FILTER_VALIDATE_URL) ? $priest['image'] : asset($priest['image']) }}"
                                          class="object-fit-cover w-100 h-100"
                                          alt="{{ $priest['name'] }}"
-                                         loading="lazy">
+                                         loading="lazy" {{ \App\Support\SmallPhoto::attributes($priest['image'], '(max-width: 767.98px) 44vw, 360px') }}>
                                 @else
                                     @include('frontend.priests._no-photo', ['name' => $priest['name'], 'lotus' => true])
                                 @endif

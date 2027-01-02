@@ -8,6 +8,7 @@ use App\Models\PujariService;
 use App\Models\PujariServicePackage;
 use App\Models\Review;
 use App\Http\Controllers\Web\PoojaController;
+use App\Support\PoojaTime;
 use Illuminate\Support\Collection;
 
 /** The priests who perform a pooja of the central list, each with their own packages and prices. */
@@ -75,7 +76,7 @@ class PriestOffers
                 'experience' => $service->pujariProfile->experience_years,
                 'location' => trim((string) $service->pujariProfile->location),
                 'languages' => $service->pujariProfile->languages->map(fn ($item) => $item->language?->name)->filter()->implode(', '),
-                'minutes' => (int) $service->duration_minutes,
+                'time' => PoojaTime::label(PoojaTime::service($service)),
                 'packages' => self::packages($service)->map(fn ($package) => $package + ['url' => self::bookUrl($service, $package['id'])])->all(),
             ])->values()->all();
     }

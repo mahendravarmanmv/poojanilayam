@@ -72,7 +72,8 @@ it('keeps the card content in its usual order and shows the discount', function 
 
     $this->get(route('pooja.index'))
         ->assertOk()
-        ->assertSeeInOrder(['Test Homams', 'Multiple locations', 'Alpha Homam', 'About Alpha Homam', 'No reviews yet', '60 Mins', 'Verified', 'Starting from', '₹800', '₹1,000', '20% OFF', 'View'])
+        ->assertSeeInOrder(['Test Homams', 'Multiple locations', 'Alpha Homam', 'About Alpha Homam', 'No reviews yet', 'Verified', 'Starting from', '₹800', '₹1,000', '20% OFF', 'View'])
+        ->assertDontSee('60 Mins')->assertDontSee('As per ritual') // no priest offers it, so no time
         ->assertDontSee('data-pn-listing', false);
 });
 

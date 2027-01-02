@@ -13,6 +13,7 @@ use App\Models\Tax;
 use App\Services\Booking\BookingAvailabilityService;
 use App\Services\Priests\PriestOffers;
 use App\Services\Reviews\ReviewEligibility;
+use App\Support\PoojaTime;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -489,7 +490,7 @@ class PoojaController extends Controller
             'image' => $this->imagePath($pooja),
             'category' => $pooja->category?->name ?? 'Pooja',
             'description' => $pooja->short_description ?: $pooja->description ?: 'Traditional devotional service.',
-            'duration' => $pooja->duration_minutes ? $pooja->duration_minutes . ' Mins' : 'As per ritual',
+            'duration' => PoojaTime::of($pooja),
 			'rating' => $pooja->reviews_count > 0
 			? number_format((float) $pooja->reviews_avg_rating, 1)
 			: '—',
@@ -537,8 +538,8 @@ class PoojaController extends Controller
             'images' => array_values($images),
             'short_description' => trim((string) $pooja->short_description),
             'description' => trim((string) ($pooja->description ?: $pooja->short_description)),
-            'duration' => $pooja->duration_minutes ? $this->durationLabel((int) $pooja->duration_minutes) : null,
-            'duration_minutes' => $pooja->duration_minutes ? (int) $pooja->duration_minutes : null,
+            'duration' => PoojaTime::of($pooja),
+            'duration_varies' => PoojaTime::varies($pooja),
             'tiers' => $tiers,
             'default_tier' => $defaultTier,
             'currency_symbol' => $defaultTier['currency_symbol'] ?? '₹',
@@ -594,18 +595,6 @@ class PoojaController extends Controller
             })
             ->values()
             ->all();
-    }
-
-    /** 45 -> "45 mins", 90 -> "1 hr 30 mins", 120 -> "2 hrs". */
-    private function durationLabel(int $minutes): string
-    {
-        if ($minutes < 60) {
-            return $minutes . ' mins';
-        }
-        $hours = intdiv($minutes, 60);
-        $rest = $minutes % 60;
-
-        return $hours . ' ' . Str::plural('hr', $hours) . ($rest ? ' ' . $rest . ' mins' : '');
     }
 
     /** Admin text with one item per line (or a JSON list) -> clean list without bullets or numbering. */

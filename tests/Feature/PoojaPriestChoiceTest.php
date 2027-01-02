@@ -261,8 +261,7 @@ it('uses only the priests ticked for the pooja once anyone is ticked', function 
     choicePriests($this, $this->laterSlotId)->assertSee('Ticked Pandit');
 });
 
-it('keeps a priest busy for the whole pooja when its slots are shorter', function () {
-    $this->pooja->update(['duration_minutes' => 90]);
+it('keeps a priest busy for their own full time when the slots are shorter', function () {
     DB::table('booking_slots')->where('id', $this->slotId)->update(['end_time' => '10:00:00']);
     DB::table('booking_slots')->where('id', $this->laterSlotId)->update(['start_time' => '10:00:00', 'end_time' => '11:00:00']);
     $priest = choicePriest('Long Pooja Pandit');
@@ -370,7 +369,7 @@ it('closes the priest\'s own booking page for the time of an assigned pooja', fu
 });
 
 it('recognises the same pooja under different spellings', function (string $pooja, string $service, bool $same) {
-    expect(PoojaPriests::samePooja($pooja, $service))->toBe($same);
+    expect(App\Services\Priests\PriestPoojas::samePooja($pooja, $service))->toBe($same);
 })->with([
     ['Griha Pravesh Pooja', 'Grah Pravesh', true],
     ['Griha Pravesh Pooja', 'Griha Pravesham', true],
@@ -383,3 +382,37 @@ it('recognises the same pooja under different spellings', function (string $pooj
     ['Shiva Pooja', 'Vishnu Pooja', false],
     ['Durga Pooja', 'Pooja', false],
 ]);
+
+it('uses and keeps the chosen priest\'s own time', function () {
+    $quick = choicePriest('Quick Pandit');
+    $slow = choicePriest('Slow Pandit', ['Griha Pravesham'], ['experience_years' => 1]);
+    $slow->services()->update(['duration_minutes' => 150]);
+
+    $this->actingAs($this->user)->get(route('pooja.book', $this->pooja->slug))->assertOk()->assertDontSee('1 hr 30 mins');
+    choicePriests($this)->assertSeeInOrder(['Quick Pandit', 'Takes 1 hr 30 mins', 'Slow Pandit', 'Takes 2 hrs 30 mins']);
+
+    choiceBook($this, null, ['priest_id' => $slow->id]);
+    $booking = choicePay($this);
+    expect($booking->duration_minutes)->toBe(150);
+
+    // Busy until 11:30, so the 10:30 slot is only for the other priest.
+    choicePriests($this, $this->laterSlotId)->assertSee('Quick Pandit')->assertDontSee('Slow Pandit');
+
+    // A later change of the priest's time leaves the booking alone, in My Bookings and in the diary.
+    $slow->services()->update(['duration_minutes' => 30]);
+    $this->get(route('dashboard.bookings.show', ['type' => 'pooja', 'reference' => $booking->booking_id]))->assertOk()->assertSee('150 minutes');
+    choicePriests($this, $this->laterSlotId)->assertDontSee('Slow Pandit');
+
+    // Nobody chosen: the assigned priest's time is saved.
+    choiceBook($this, choiceUser());
+    expect(choicePay($this))->duration_minutes->toBe(90)->assignedPriest()->id->toBe($quick->id);
+});
+
+it('does not offer a priest whose own time runs into another booking', function () {
+    $slow = choicePriest('Slow Pandit');
+    $slow->services()->update(['duration_minutes' => 150]);
+    accountPriestBooking(['pujari_profile_id' => $slow->id, 'pujari_service_id' => $slow->services()->value('id'), 'booking_date' => $this->day, 'start_time' => '11:00:00', 'end_time' => '12:00:00']);
+    choicePriest('Quick Pandit');
+
+    choicePriests($this)->assertSee('Quick Pandit')->assertDontSee('Slow Pandit');
+});

@@ -1,7 +1,7 @@
 @extends('frontend.auth._layout')
 
 @section('title', 'Verify Your Account | Pooja Go')
-@section('meta_description', 'Enter the one-time code sent to your email or mobile to verify your Pooja Go account.')
+@section('meta_description', 'Enter the one-time code sent to your email to verify your Pooja Go account.')
 @section('auth_robots', 'noindex, nofollow')
 
 @section('auth_icon', 'bi-shield-check')

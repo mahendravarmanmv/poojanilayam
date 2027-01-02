@@ -122,7 +122,7 @@
                             <div class="col" role="listitem">
                                 <button type="button" class="pdp-thumb w-100 p-0 rounded-3 overflow-hidden {{ $index === 0 ? 'is-active' : '' }}" data-gallery-thumb
                                         data-src="{{ asset($image['path']) }}" data-alt="{{ $image['alt'] }}" aria-label="Show image {{ $index + 1 }}" aria-current="{{ $index === 0 ? 'true' : 'false' }}">
-                                    <span class="ratio ratio-1x1 d-block"><img src="{{ asset($image['path']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="120" height="120"></span>
+                                    <span class="ratio ratio-1x1 d-block"><img src="{{ asset($image['path']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="120" height="120" {{ \App\Support\SmallPhoto::attributes($image['path'], '120px') }}></span>
                                 </button>
                             </div>
                         @endforeach
@@ -196,7 +196,7 @@
                     <div class="row g-2" data-pdp-cta>
                         <div class="col-6">
                             <button type="button" class="btn btn-pn-outline btn-lg w-100 pdp-btn d-inline-flex align-items-center justify-content-center gap-2"
-                                    data-add-to-cart data-product-id="{{ $product['id'] }}" data-qty-input="#productQty">
+                                    data-add-to-cart data-product-id="{{ $product['id'] }}" data-slug="{{ $product['slug'] }}" data-qty-input="#productQty">
                                 <i class="bi bi-cart3" aria-hidden="true"></i> Add to Cart
                             </button>
                         </div>
@@ -449,7 +449,7 @@
                             <article class="pdp-card h-100 bg-white rounded-4 overflow-hidden position-relative">
                                 <a href="{{ $item['url'] }}" class="ratio ratio-4x3 d-block pdp-card-media" tabindex="-1" aria-hidden="true">
                                     @if ($item['image'])
-                                        <img src="{{ asset($item['image']) }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="400" height="300">
+                                        <img src="{{ asset($item['image']) }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="400" height="300" {{ \App\Support\SmallPhoto::attributes($item['image'], '(max-width: 767.98px) 50vw, 320px') }}>
                                     @else
                                         <span class="pdp-placeholder d-flex align-items-center justify-content-center"><i class="bi bi-flower2"></i></span>
                                     @endif
@@ -508,7 +508,7 @@
                 <button type="button" data-qty-step="1" aria-label="Increase quantity" tabindex="-1"><i class="bi bi-plus" aria-hidden="true"></i></button>
             </div>
             <div class="col col-sm-6 col-lg-4 d-flex gap-1 gap-sm-2">
-                <button type="button" class="btn btn-pn-outline pdp-bar-btn w-50 px-1 text-nowrap" tabindex="-1" data-add-to-cart data-product-id="{{ $product['id'] }}" data-qty-input="#productQty">
+                <button type="button" class="btn btn-pn-outline pdp-bar-btn w-50 px-1 text-nowrap" tabindex="-1" data-add-to-cart data-product-id="{{ $product['id'] }}" data-slug="{{ $product['slug'] }}" data-qty-input="#productQty">
                     <i class="bi bi-cart3 me-1 d-none d-md-inline" aria-hidden="true"></i>Add to Cart
                 </button>
                 <button type="button" class="btn btn-pn pdp-bar-btn w-50 px-1 text-nowrap" tabindex="-1" data-buy-now="{{ route('store.buy-now', $product['slug']) }}" data-qty-input="#productQty">Buy Now</button>

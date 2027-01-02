@@ -163,7 +163,7 @@ class CustomerBookingController extends Controller
             'Email' => $booking->devotee_email,
             'Gotra' => $booking->sankalpam?->gotram,
             'Nakshatra' => $booking->sankalpam?->nakshatram,
-            'Duration' => $pooja?->duration_minutes ? $pooja->duration_minutes . ' minutes' : null,
+            'Duration' => $booking->poojaMinutes() ? $booking->poojaMinutes() . ' minutes' : null,
             'Temple' => $booking->templePooja?->temple?->name,
             'Priest' => $booking->assignedPriest()?->display_name
                 ?? ($booking->requestedPriest() ? $booking->requestedPriest()->display_name . ' (your choice, not confirmed yet)' : 'Our team will assign a priest'),

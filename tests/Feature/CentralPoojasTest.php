@@ -68,8 +68,8 @@ it('rejects wrong packages and repeats what was typed', function () {
 
 it('does not create a second request for the same name, and links a listed name', function () {
     $listed = centralPooja('Zqlisted Homam');
-    $first = PriestPoojas::request('Zqnew Pooja', 60);
-    expect(PriestPoojas::request('zqnew  puja', 60)->id)->toBe($first->id)
+    $first = PriestPoojas::request('Zqnew Pooja');
+    expect(PriestPoojas::request('zqnew  puja')->id)->toBe($first->id)
         ->and(PriestPoojas::values(PriestPoojas::tidy([poojaRow('new:zqlisted homam')]))[0]['pooja_id'])->toBe($listed->id);
 });
 
@@ -200,4 +200,28 @@ it('lets the customer choose a priest, or picks the lowest-priced free one', fun
     accountPriestBooking(['pujari_profile_id' => $morning->pujari_profile_id, 'pujari_service_id' => $morning->id, 'booking_date' => $day, 'start_time' => '06:00:00', 'end_time' => '07:30:00']);
     expect($times(['date' => $day])->json('times.*.value'))->toBe(['07:30']);
     $go(['time' => '06:00'])->assertRedirect(route('pooja.show', ['slug' => $pooja->slug, 'date' => $day]) . '#availability')->assertSessionHas('pooja_plan_error');
+});
+
+it('shows the time of the priests, never one saved with the pooja', function () {
+    Pooja::query()->update(['is_featured' => false]); // the home page shows the first eight
+    $pooja = centralPooja('Zqtimed Vratham', ['duration_minutes' => 95, 'is_featured' => true]);
+    $page = fn () => $this->get(route('pooja.show', $pooja->slug))->assertOk();
+
+    // Nobody offers it yet: no time anywhere.
+    $page()->assertDontSee('1 hr 35 mins')->assertDontSee('The ritual takes about')->assertDontSee('Duration');
+
+    $first = offeringPriest($pooja, [['price' => '3000']]);
+    $first->update(['duration_minutes' => 150]);
+    $page()->assertSee('About 2 hrs 30 mins')->assertSee('Duration 2 hrs 30 mins.')->assertDontSee('depending on the priest')->assertDontSee('1 hr 35 mins');
+
+    $second = offeringPriest($pooja, [['price' => '2000']]);
+    $page()->assertSee('1 hr 30 mins to 2 hrs 30 mins, depending on the priest')->assertSee('Takes 1 hr 30 mins')->assertSee('₹3,000 · Takes 2 hrs 30 mins');
+    foreach ([route('pooja.index', ['search' => 'Zqtimed']), route('home')] as $url) {
+        $this->get($url)->assertOk()->assertSee('1 hr 30 mins to 2 hrs 30 mins');
+    }
+
+    // A priest who is not on the website does not count.
+    $second->pujariProfile->update(['is_active' => false]);
+    $page()->assertSee('About 2 hrs 30 mins')->assertDontSee('1 hr 30 mins to');
+    expect(PriestPoojas::request('Zqasked Homam')->fresh()->duration_minutes)->toBeNull();
 });

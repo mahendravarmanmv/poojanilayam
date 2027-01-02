@@ -326,22 +326,22 @@
     .pj-sort { width: 100%; }
     .pj-media { margin: .45rem .45rem 0; border-radius: .7rem; }
     .pj-body { padding: .65rem .65rem .75rem; }
-    .pj-tag { max-width: 60%; padding: .12rem .45rem; font-size: .62rem; }
-    .pj-location { font-size: .64rem; }
+    .pj-tag { max-width: 72%; padding: .12rem .45rem; font-size: .7rem; }
+    .pj-location { font-size: .75rem; }
     .pj-name { font-size: .95rem; }
-    .pj-desc { font-size: .76rem; }
-    .pj-stars { font-size: .64rem; }
-    .pj-rating-count, .pj-no-reviews { font-size: .66rem; }
+    .pj-desc { font-size: .8rem; }
+    .pj-stars, .pj-rating-count, .pj-no-reviews { font-size: .75rem; }
+    .pj-stars a { padding-block: .6rem !important; }
     .pj-meta { gap: .3rem !important; }
-    .pj-meta span { padding: .12rem .4rem; font-size: .66rem; }
+    .pj-meta span { padding: .12rem .35rem; font-size: .7rem; }
     .pj-foot { padding-top: .55rem; gap: .3rem !important; }
-    .pj-from { font-size: .62rem; }
+    .pj-from { font-size: .75rem; }
     .pj-price { font-size: 1rem; }
-    .pj-was, .pj-off { font-size: .62rem; }
-    .pj-btn { padding: .32rem .6rem; font-size: .74rem; }
+    .pj-was, .pj-off { font-size: .7rem; }
+    .pj-btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 40px; padding: .32rem .6rem; font-size: .8rem; }
     .pj-btn i { margin-left: .15rem !important; }
-    .pj-featured { padding: .15rem .45rem; font-size: .6rem; }
-    .pj-wish { width: 30px; height: 30px; font-size: .8rem; }
+    .pj-featured { padding: .15rem .45rem; font-size: .7rem; }
+    .pj-wish { width: 38px; height: 38px; font-size: .95rem; }
 }
 @media (max-width: 359.98px) {
     .pj-col { width: 100%; }

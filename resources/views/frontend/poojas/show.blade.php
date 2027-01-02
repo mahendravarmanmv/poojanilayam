@@ -25,14 +25,14 @@
     // The hero already shows the short description, so "About" never repeats the same sentence.
     if (! $paragraphs || trim((string) $pooja['description']) === trim((string) $pooja['short_description'])) {
         $paragraphs = [$pooja['name'] . ' is performed by our verified Vedic priests, with the full sankalpam in your name and gotram.'
-            . ($pooja['duration'] ? ' The ritual takes about ' . $pooja['duration'] . '.' : '') . ($priests ? ' Choose a day and time above. You can also choose your priest, or we pick the lowest-priced one who is free.' : ' Choose a date above to see the open muhurtham slots.')];
+            . ($pooja['duration'] ? ' The ritual takes about ' . $pooja['duration'] . ($pooja['duration_varies'] ? ', depending on the priest' : '') . '.' : '') . ($priests ? ' Choose a day and time above. You can also choose your priest, or we pick the lowest-priced one who is free.' : ' Choose a date above to see the open muhurtham slots.')];
     }
     $aboutText = implode(' ', $paragraphs);
     $hasPreparation = $pooja['samagri'] || $pooja['instructions'];
 
     // "At a glance" facts: only things this pooja really has (no vague placeholders).
     $facts = array_values(array_filter([
-        $pooja['duration'] ? ['bi-hourglass-split', 'Duration', 'About ' . $pooja['duration']] : null,
+        $pooja['duration'] ? ['bi-hourglass-split', 'Duration', $pooja['duration_varies'] ? $pooja['duration'] . ', depending on the priest' : 'About ' . $pooja['duration']] : null,
         ['bi-patch-check', 'Performed by', $priests ? count($priests) . ' verified ' . Str::plural('priest', count($priests)) : 'Verified Vedic priests'],
         $tiers && ! $priests ? ['bi-basket2', 'Samagri', $samagriTiers->count() === count($tiers) ? 'Included' : ($samagriTiers->isNotEmpty() ? 'Included in ' . $samagriTiers->pluck('title')->implode(' / ') : 'Arranged by you')] : null,
         $pooja['modes'] ? ['bi-geo-alt', 'Where', implode(' / ', $pooja['modes'])] : null,
@@ -193,7 +193,7 @@
                                     <button type="button" class="pd-thumb w-100 p-0 rounded-3 overflow-hidden {{ $index === 0 ? 'is-active' : '' }}"
                                             data-pd-thumb="{{ $image }}" aria-label="Show photo {{ $index + 1 }}" aria-current="{{ $index === 0 ? 'true' : 'false' }}">
                                         <span class="ratio ratio-4x3 d-block">
-                                            <img src="{{ $image }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="160" height="120">
+                                            <img src="{{ $image }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="160" height="120" {{ \App\Support\SmallPhoto::attributes($image, '160px') }}>
                                         </span>
                                     </button>
                                 </div>
@@ -651,7 +651,7 @@
                             <article class="pd-rel-card h-100 bg-white rounded-4 overflow-hidden position-relative">
                                 <div class="ratio ratio-4x3 pd-rel-media">
                                     @if ($relImage)
-                                        <img src="{{ $relImage }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="400" height="300">
+                                        <img src="{{ $relImage }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy" width="400" height="300" {{ \App\Support\SmallPhoto::attributes($relImage, '(max-width: 767.98px) 50vw, 320px') }}>
                                     @else
                                         <span class="pd-placeholder d-flex align-items-center justify-content-center"><i class="bi bi-flower1"></i></span>
                                     @endif
@@ -681,7 +681,7 @@
                                                 <span class="pd-muted">Contact for price</span>
                                             @endif
                                         </span>
-                                        <span class="pd-muted text-nowrap">{{ $related['duration'] }}</span>
+                                        <span class="pd-muted text-end">{{ $related['duration'] }}</span>
                                     </div>
                                     <div class="small mt-1">
                                         @if ((int) $related['reviews'] > 0)
@@ -976,12 +976,13 @@
             tabs.forEach(function (t) { var s = document.querySelector(t.getAttribute('href')); if (s) spy.observe(s); });
         }
 
-        // Sticky booking bar: shown once the main buttons scroll out of view.
+        // Sticky booking bar: shown once the main buttons scroll out of view; on phones also before they are reached.
+        var phone = window.matchMedia('(max-width: 767.98px)');
         var bar = document.querySelector('[data-pd-bar]');
         var cta = document.querySelector('[data-pd-cta]');
         if (bar && cta && 'IntersectionObserver' in window) {
             new IntersectionObserver(function (entries) {
-                var show = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+                var show = !entries[0].isIntersecting && (entries[0].boundingClientRect.top < 0 || phone.matches);
                 bar.classList.toggle('is-visible', show);
                 bar.setAttribute('aria-hidden', show ? 'false' : 'true');
                 bar.querySelectorAll('a').forEach(function (a) { a.tabIndex = show ? 0 : -1; });

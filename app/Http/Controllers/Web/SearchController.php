@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\AstrologyService;
-use App\Models\Blog;
-use App\Models\DigitalPoojaTemplate;
 use App\Models\Pooja;
 use App\Models\Product;
 use App\Models\PujariProfile;
-use App\Models\Temple;
+use App\Support\SearchWords;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -27,12 +25,9 @@ class SearchController extends Controller
         $categories = [
             'All',
             'Pooja',
-            'Digital Pooja',
-            'Temples',
             'Priests',
             'Astrology',
             'Products',
-            'Blogs',
         ];
 
         return view('frontend.search.results', [
@@ -44,20 +39,28 @@ class SearchController extends Controller
 
     private function search(string $keyword)
     {
-        $now = now();
         $results = collect();
+
+        // Other spellings of the same word. The lists are short, so names are compared here rather than in the database.
+        $words = SearchWords::of(Str::limit($keyword, 100, ''));
+        $poojaIds = $this->alike($words, Pooja::query()->where('is_active', true)->where('status', 'active')->get(['id', 'name', 'short_description']), ['name', 'short_description']);
+        $productIds = $this->alike($words, Product::query()->where('active', true)->limit(2000)->get(['id', 'name', 'short_description']), ['name', 'short_description']);
+        // "pandit" or "priest" alone lists the priests.
+        $anyPriest = $words === SearchWords::of('priest');
 
         $results = $results->merge(
             Pooja::query()
                 ->where('is_active', true)
                 ->where('status', 'active')
-                ->where(function ($query) use ($keyword) {
+                ->where(function ($query) use ($keyword, $poojaIds) {
                     $this->matchColumns($query, $keyword, ['name', 'short_description', 'description']);
+                    $query->orWhereIn('id', $poojaIds);
                 })
                 ->with(['media' => fn ($query) => $query
                     ->where('is_active', true)
                     ->orderByDesc('is_featured')
                     ->orderBy('sort_order')])
+                ->when($poojaIds, fn ($query) => $query->orderByRaw('id IN (' . implode(',', array_map('intval', $poojaIds)) . ') DESC'))
                 ->orderBy('name')
                 ->limit(10)
                 ->get()
@@ -74,72 +77,11 @@ class SearchController extends Controller
         );
 
         $results = $results->merge(
-            DigitalPoojaTemplate::query()
-                ->where('active', true)
-                ->whereHas('pooja', function ($query) use ($keyword) {
-                    $query->where('is_active', true)
-                        ->where('status', 'active');
-                })
-                ->where(function ($query) use ($keyword) {
-                    $query->where('name', 'like', "%{$keyword}%")
-                        ->orWhere('description', 'like', "%{$keyword}%")
-                        ->orWhereHas('pooja', function ($pooja) use ($keyword) {
-                            $this->matchColumns($pooja, $keyword, ['name', 'short_description', 'description']);
-                        });
-                })
-                ->with(['pooja.media' => fn ($query) => $query
-                    ->where('is_active', true)
-                    ->orderByDesc('is_featured')
-                    ->orderBy('sort_order')])
-                ->orderBy('name')
-                ->limit(10)
-                ->get()
-                ->map(fn (DigitalPoojaTemplate $item) => $this->result(
-                    'Digital Pooja',
-                    'bi-camera-video',
-                    $item->pooja?->name ?: $item->name,
-                    $item->pooja?->short_description ?: $item->description,
-                    route('digital-pooja.show', ['slug' => $item->pooja?->slug ?: $item->template_code]),
-                    $item->pooja?->media?->first()?->file_path,
-                    $item->created_at,
-                    $keyword
-                ))
-        );
-
-        $results = $results->merge(
-            Temple::query()
-                ->where('status', 'active')
-                ->where('verification_status', 'approved')
-                ->where(function ($query) use ($keyword) {
-                    $query->where('name', 'like', "%{$keyword}%")
-                        ->orWhere('description', 'like', "%{$keyword}%")
-                        ->orWhereHas('profile', function ($profile) use ($keyword) {
-                            $profile->where('short_description', 'like', "%{$keyword}%")
-                                ->orWhere('full_description', 'like', "%{$keyword}%");
-                        });
-                })
-                ->with('profile')
-                ->orderBy('name')
-                ->limit(10)
-                ->get()
-                ->map(fn (Temple $item) => $this->result(
-                    'Temples',
-                    'bi-building',
-                    $item->name,
-                    $item->profile?->short_description ?: $item->description,
-                    route('temple.show', ['slug' => $item->slug]),
-                    null,
-                    $item->created_at,
-                    $keyword
-                ))
-        );
-
-        $results = $results->merge(
             PujariProfile::query()
                 ->where('is_active', true)
                 ->where('profile_status', '!=', 'incomplete')
                 ->where('verification_status', 'approved')
-                ->where(function ($query) use ($keyword) {
+                ->when(! $anyPriest, fn ($priests) => $priests->where(function ($query) use ($keyword) {
                     $query->where('display_name', 'like', "%{$keyword}%")
                         ->orWhere('bio', 'like', "%{$keyword}%")
                         ->orWhereHas('experiences', function ($experience) use ($keyword) {
@@ -150,7 +92,7 @@ class SearchController extends Controller
                         ->orWhereHas('languages.language', function ($language) use ($keyword) {
                             $language->where('name', 'like', "%{$keyword}%");
                         });
-                })
+                }))
                 ->with('experiences')
                 ->orderBy('display_name')
                 ->limit(10)
@@ -194,13 +136,15 @@ class SearchController extends Controller
         $results = $results->merge(
             Product::query()
                 ->where('active', true)
-                ->where(function ($query) use ($keyword) {
+                ->where(function ($query) use ($keyword, $productIds) {
+                    $query->whereIn('id', $productIds);
                     $this->matchColumns($query, $keyword, ['name', 'sku', 'short_description', 'description']);
                 })
                 ->with(['category', 'images' => fn ($query) => $query
                     ->where('active', true)
                     ->orderByDesc('featured')
                     ->orderBy('sort_order')])
+                ->when($productIds, fn ($query) => $query->orderByRaw('id IN (' . implode(',', array_map('intval', $productIds)) . ') DESC'))
                 ->orderByDesc('featured')
                 ->orderBy('sort_order')
                 ->orderBy('name')
@@ -218,40 +162,6 @@ class SearchController extends Controller
                 ))
         );
 
-        $results = $results->merge(
-            Blog::query()
-                ->where('active', true)
-                ->whereIn('status', ['published', 'publish'])
-                ->where(function ($query) use ($now) {
-                    $query->whereNull('published_at')
-                        ->orWhere('published_at', '<=', $now);
-                })
-                ->where(function ($query) use ($now) {
-                    $query->whereNull('unpublished_at')
-                        ->orWhere('unpublished_at', '>', $now);
-                })
-                ->where(function ($query) use ($keyword) {
-                    $this->matchColumns($query, $keyword, ['title', 'excerpt', 'content']);
-                })
-                ->with(['media' => fn ($query) => $query
-                    ->where('active', true)
-                    ->orderByDesc('featured')
-                    ->orderBy('sort_order')])
-                ->orderByDesc('published_at')
-                ->limit(10)
-                ->get()
-                ->map(fn (Blog $item) => $this->result(
-                    'Blogs',
-                    'bi-journal-text',
-                    $item->title,
-                    $item->excerpt ?: Str::limit(strip_tags((string) $item->content), 180),
-                    route('blog.show', ['slug' => $item->slug]),
-                    $item->featured_image_path ?: $item->media->first()?->file_path,
-                    $item->published_at ?: $item->created_at,
-                    $keyword
-                ))
-        );
-
         return $results
             ->sort(function (array $a, array $b) {
                 $scoreCompare = $b['score'] <=> $a['score'];
@@ -265,6 +175,12 @@ class SearchController extends Controller
                 unset($result['score']);
                 return $result;
             });
+    }
+
+    /** Ids of the rows whose name or short text has every word searched for, in any common spelling. */
+    private function alike(array $words, $rows, array $columns): array
+    {
+        return $rows->filter(fn ($row) => SearchWords::match($words, implode(' ', array_map(fn ($column) => (string) $row->{$column}, $columns))))->pluck('id')->all();
     }
 
     private function matchColumns($query, string $keyword, array $columns): void
@@ -293,6 +209,7 @@ class SearchController extends Controller
         $score += Str::startsWith($titleLower, $term) ? 60 : 0;
         $score += Str::contains($titleLower, $term) ? 35 : 0;
         $score += Str::contains(Str::lower($description), $term) ? 10 : 0;
+        $score += SearchWords::match(SearchWords::of($keyword), $title) ? 40 : 0;
 
         return [
             'type' => $type,

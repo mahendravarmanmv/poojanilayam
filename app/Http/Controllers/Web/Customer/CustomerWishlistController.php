@@ -14,6 +14,7 @@ use App\Models\Wishlist;
 use App\Models\WishlistItem;
 use App\Services\Priests\PriestOffers;
 use App\Services\Store\StoreCatalog;
+use App\Support\PoojaTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -142,7 +143,7 @@ class CustomerWishlistController extends Controller
                 'url' => route('pooja.show', $pooja->slug),
                 'image' => $images->imagePath($pooja),
                 'category' => $pooja->category?->name ?? 'Pooja',
-                'duration' => $pooja->duration_minutes ? $pooja->duration_minutes . ' min' : null,
+                'duration' => PoojaTime::of($pooja),
                 'price' => $amount !== null && $amount > 0 ? $amount : null,
                 'symbol' => $price?->currency?->symbol ?: '₹',
             ];

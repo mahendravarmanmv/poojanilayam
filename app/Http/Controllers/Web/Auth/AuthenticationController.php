@@ -89,11 +89,11 @@ public function login(Request $request): RedirectResponse
             ]);
     }
 
-    // Generate an email OTP if the user logs in with an unverified email.
+    // New accounts are verified by email. Until then a login, by email or by mobile, sends a fresh code to the email.
     if (
         $user->email &&
-        strcasecmp($identifier, $user->email) === 0 &&
-        !$user->email_verified_at
+        !$user->email_verified_at &&
+        (strcasecmp($identifier, $user->email) === 0 || !$user->mobile_verified_at)
     ) {
         $otp = (string) random_int(100000, 999999);
 
@@ -107,11 +107,13 @@ public function login(Request $request): RedirectResponse
             'attempts' => 0,
         ]);
 
+        $request->session()->put([
+            'auth_pending_destination' => $user->email,
+            'auth_pending_purpose' => 'registration',
+        ]);
+
         $redirect = redirect()
-            ->route('auth.otp-verification', [
-                'destination' => $user->email,
-                'purpose' => 'registration',
-            ])
+            ->route('auth.otp-verification')
             ->with(
                 'warning',
                 'Please verify your email with the OTP before logging in.'
@@ -127,19 +129,11 @@ public function login(Request $request): RedirectResponse
         return $redirect;
     }
 
-    // Preserve the existing mobile verification flow.
-    if (
-        $user->mobile &&
-        $identifier === $user->mobile &&
-        !$user->mobile_verified_at
-    ) {
-        return redirect()->route('auth.otp-verification', [
-            'destination' => $user->mobile,
-            'purpose' => 'registration',
-        ])->with(
-            'warning',
-            'Please verify your mobile number with the OTP before logging in.'
-        );
+    // No SMS service is connected, so an older account without an email cannot receive a code: our team helps.
+    if (!$user->email && !$user->mobile_verified_at) {
+        return back()
+            ->withInput($request->except('password'))
+            ->withErrors(['identifier' => 'This account has no email address to verify. Please contact us and we will help you log in.']);
     }
 
     Auth::login($user, (bool) ($data['remember'] ?? false));
@@ -158,26 +152,22 @@ public function login(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['nullable', 'email', 'max:191', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'mobile' => ['nullable', 'regex:/^[6-9][0-9]{9}$/', 'unique:users,mobile'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
+            'email.required' => 'Enter your email. We send your code there.',
             'email.unique' => 'This email is already registered. Please login instead.',
             'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'mobile.unique' => 'This mobile number is already registered. Please login instead.',
         ]);
 
-        if (empty($data['email']) && empty($data['mobile'])) {
-            return back()->withInput($request->except('password', 'password_confirmation'))->withErrors([
-                'email' => 'Email or mobile number is required.',
-            ]);
-        }
-
+        // The code always goes by email: no SMS service is connected.
         [$user, $destination, $channel, $otp] = DB::transaction(function () use ($data) {
             $user = $this->registrar->create($data);
 
-            $channel = !empty($user->mobile) ? 'mobile' : 'email';
-            $destination = !empty($user->mobile) ? $user->mobile : $user->email;
+            $channel = 'email';
+            $destination = $user->email;
             $otp = (string) random_int(100000, 999999);
 
             OtpVerification::create([
@@ -199,12 +189,10 @@ public function login(Request $request): RedirectResponse
             'auth_pending_channel' => $channel,
         ]);
 
-        if ($channel === 'email') {
-            $this->sendEmailOtp($user, $otp);
-        }
+        $this->sendEmailOtp($user, $otp);
 
         $redirect = redirect()->route('auth.otp-verification')
-            ->with('success', 'Registration successful. Please verify the OTP sent to your registered contact.');
+            ->with('success', 'Registration successful. Please enter the code we sent to your email.');
 
         // Development-only OTP visibility. Never expose OTPs outside local development.
         if (app()->environment('local')) {

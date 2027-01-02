@@ -14,6 +14,7 @@ use App\Services\Meetings\BookingMeetings;
 use App\Services\Payments\PayuPaymentService;
 use App\Services\Priests\PriestBookingPayments;
 use App\Services\Priests\PriestSlotService;
+use App\Support\PoojaTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -118,7 +119,7 @@ class PriestBookingController extends Controller
             ]);
         }
 
-        $duration = max(5, (int) ($service->duration_minutes ?: 60));
+        $duration = PoojaTime::service($service);
 
         if (!$end->equalTo($start->copy()->addMinutes($duration))) {
             throw ValidationException::withMessages([

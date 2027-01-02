@@ -14,6 +14,7 @@ use App\Services\Priests\PriestProfilePage;
 use App\Services\Priests\PriestReviewEligibility;
 use App\Services\Priests\PriestSlotService;
 use App\Services\Priests\PriestsPageContent;
+use App\Support\PoojaTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -463,8 +464,8 @@ class PriestController extends Controller
                 'description' => trim((string) $service->description),
                 'price' => round((float) $service->offers()->min(fn ($package) => $package->payable()), 2),
                 'packages' => PriestOffers::packages($service)->all(),
-                'duration' => max(5, (int) ($service->duration_minutes ?: 60)),
-                'duration_label' => $this->formatDuration(max(5, (int) ($service->duration_minutes ?: 60))),
+                'duration' => PoojaTime::service($service),
+                'duration_label' => PoojaTime::label(PoojaTime::service($service)),
             ])
             ->values();
     }
@@ -542,17 +543,5 @@ class PriestController extends Controller
     private function formatExperience(?int $years): string
     {
         return $years !== null ? $years . '+ Years' : '';
-    }
-
-    private function formatDuration(int $minutes): string
-    {
-        if ($minutes < 60) {
-            return $minutes . ' mins';
-        }
-
-        $hours = intdiv($minutes, 60);
-        $rest = $minutes % 60;
-
-        return $hours . ' ' . ($hours === 1 ? 'hr' : 'hrs') . ($rest ? ' ' . $rest . ' mins' : '');
     }
 }

@@ -34,7 +34,7 @@ class PriestPageLink extends Model
         'donations', 'blog', 'support', 'search', 'newsletter', 'pages', 'system', 'sitemap', 'dashboard',
         'booking', 'bookings', 'poojabooking', 'admin', 'auth', 'login', 'payments', 'joinaspriest', 'priestupdate', 'up', 'storage',
         // Folders and files in public/
-        'build', 'css', 'js', 'images', 'fonts', 'favicon', 'robots', 'index', 'hot', 'vendor', 'assets', 'uploads',
+        'build', 'css', 'js', 'images', 'fonts', 'favicon', 'photos', 'robots', 'index', 'hot', 'vendor', 'assets', 'uploads',
         // Likely future pages and official-sounding names
         'home', 'about', 'aboutus', 'contact', 'contactus', 'help', 'faq', 'terms', 'privacy', 'refund', 'shipping',
         'disclaimer', 'careers', 'testimonials', 'register', 'signup', 'signin', 'logout', 'password', 'account',

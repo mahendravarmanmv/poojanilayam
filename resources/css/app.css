@@ -23,6 +23,7 @@
 @import "./account.css";    /* devotee account: dashboard, bookings, orders, donations, profile */
 @import "./contact.css";    /* Contact Us page */
 @import "./about.css";      /* About Us page */
+@import "./phone-forms.css"; /* phones: form boxes that iPhones must not zoom into */
 @import "./priest-join.css"; /* priest registration page */
 @import "./cart.css";       /* store cart page */
 @import "./toast.css";      /* notification popup, all pages */

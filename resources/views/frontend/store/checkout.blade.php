@@ -210,6 +210,22 @@
                 </aside>
             </div>
         </div>
+
+        {{-- Phones and tablets: total and pay button stay in reach until the order summary scrolls into view --}}
+        @if (! $noAddresses && $selectedServiceable && ($paymentOptions['online'] || $paymentOptions['cod']))
+        <div class="pd-bar fixed-bottom d-lg-none" data-pay-bar="[data-place-order]">
+            <div class="container d-flex align-items-center justify-content-between gap-3 py-2">
+                <div class="lh-sm">
+                    <div class="pd-bar-name">Total</div>
+                    <strong class="pd-bar-price">{{ $money($cart['total']) }}</strong>
+                </div>
+                <button type="submit" class="btn pg-btn-gold rounded-pill px-4" data-pay-bar-button>
+                    <span data-label-online @class(['d-none' => ! in_array($defaultMethod, $paymentOptions['online'], true)])>Pay securely</span>
+                    <span data-label-cod @class(['d-none' => in_array($defaultMethod, $paymentOptions['online'], true)])>Place order</span>
+                </button>
+            </div>
+        </div>
+        @endif
     </form>
 </div>
 </div>
@@ -229,8 +245,8 @@
     form.querySelectorAll('input[name="payment_method"]').forEach(input => {
         input.addEventListener('change', () => {
             const online = input.value !== 'cod';
-            form.querySelector('[data-label-online]')?.classList.toggle('d-none', !online);
-            form.querySelector('[data-label-cod]')?.classList.toggle('d-none', online);
+            form.querySelectorAll('[data-label-online]').forEach(label => label.classList.toggle('d-none', !online));
+            form.querySelectorAll('[data-label-cod]').forEach(label => label.classList.toggle('d-none', online));
         });
     });
 
@@ -243,6 +259,7 @@
             return;
         }
         button.disabled = true;
+        form.querySelector('[data-pay-bar-button]')?.setAttribute('disabled', '');
         button.innerHTML = '<span class="spinner-border st-spinner me-2" aria-hidden="true"></span>Placing your order…';
     });
 

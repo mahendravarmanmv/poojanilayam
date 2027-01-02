@@ -289,6 +289,7 @@
 .ac-tone-secondary { color: var(--pg-maroon-800); background: var(--ac-cream); }
 
 @media (max-width: 575.98px) {
+    .ac-page .btn-sm, .ac-page .input-group-sm > .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; } /* easy to tap */
     .ac-avatar { width: 58px; height: 58px; }
     .ac-avatar-inner { font-size: 1.25rem; }
     .ac-step { font-size: .62rem; }

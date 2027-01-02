@@ -217,6 +217,7 @@ class BookingController extends Controller
             ->firstOrFail();
 
         return view('frontend.poojas._priest-choices', [
+            'pooja' => $pooja,
             'priests' => $priests->free($pooja, $slot->slot_date->toDateString(), (string) $slot->start_time, (string) $slot->end_time,
                 null, $request->user()->customerProfile?->id),
             'picked' => (int) ($validated['picked'] ?? 0),

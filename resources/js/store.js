@@ -10,6 +10,7 @@ import { pgToast } from './toast';
     const urls = {
         login: root.dataset.loginUrl,
         cartAdd: root.dataset.cartAddUrl,
+        cartAddLogin: root.dataset.cartAddLoginUrl,
         cartUpdate: root.dataset.cartUpdateUrl,
         cartRemove: root.dataset.cartRemoveUrl,
         cartPage: root.dataset.cartUrl,
@@ -110,7 +111,13 @@ import { pgToast } from './toast';
         const button = event.target.closest('[data-add-to-cart]');
         if (!button || button.disabled) return;
         event.preventDefault();
-        if (!authed) { window.location.href = urls.login; return; }
+        if (!authed) {
+            // Login first; the product is then added and the customer returns to its page.
+            window.location.href = button.dataset.slug
+                ? `${urls.cartAddLogin.replace('__slug__', encodeURIComponent(button.dataset.slug))}?quantity=${chosenQuantity(button)}`
+                : urls.login;
+            return;
+        }
 
         busy(button, true);
         try {

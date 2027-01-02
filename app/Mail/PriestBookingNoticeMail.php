@@ -79,7 +79,7 @@ class PriestBookingNoticeMail extends TransactionalMail
         }
 
         $shared = PoojaBookingConfirmedMail::details($b);
-        $minutes = $b->pooja?->duration_minutes;
+        $minutes = $b->poojaMinutes();
 
         return [
             'Booking number' => $shared['Booking reference'],

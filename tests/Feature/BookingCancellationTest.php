@@ -305,7 +305,8 @@ it('blocks online bookings that have started and refunds our own failures in ful
 it('publishes the same rule in the Refund Policy and Terms', function () {
     $this->get(route('refund'))->assertOk()->assertSee('Full refund 24+ hours ahead')->assertSee('More than 24 hours before')->assertSee('Earlier bookings')
         ->assertSee('performed <strong>online</strong>', false)->assertDontSee('72+ hours')->assertSee('No-show')
-        ->assertSee('you have not joined the Google Meet call within 30 minutes after the booked start time')->assertDontSee('venue')->assertSee('do not join within 10 minutes');
+        ->assertSee('you have not joined the Google Meet call within 30 minutes after the booked start time')->assertDontSee('venue')->assertSee('do not join within 10 minutes')
+        ->assertSee('the priest does not join the call within 30 minutes of the booked time')->assertDontSee('60 minutes');
     $this->get(route('terms'))->assertOk()->assertSee('more than <strong>24 hours</strong> before the start time', false)->assertSee('We do not offer home visits at present')
         ->assertSee('If you have not joined the Google Meet call within 30 minutes after the booked start time')->assertDontSee('venue');
 });

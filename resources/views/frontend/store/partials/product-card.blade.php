@@ -11,7 +11,7 @@
 <article class="st-product-card position-relative d-flex h-100 bg-white overflow-hidden" @isset($wishlistCard) data-wishlist-card @endisset>
     <a href="{{ $product['url'] }}" class="st-product-media position-relative d-block overflow-hidden" tabindex="-1" aria-hidden="true">
         @if ($product['image'])
-            <img src="{{ asset($product['image']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="400" height="400">
+            <img src="{{ asset($product['image']) }}" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" width="400" height="400" {{ \App\Support\SmallPhoto::attributes($product['image'], '(max-width: 767.98px) 44vw, 360px') }}>
         @else
             <span class="st-placeholder"><i class="bi bi-flower2"></i></span>
         @endif
@@ -62,7 +62,7 @@
             @if ($product['in_stock'])
                 <div class="row row-cols-1 row-cols-xl-2 g-2">
                     <div class="col">
-                        <button type="button" class="btn st-btn st-btn-outline w-100 px-1 text-nowrap" data-add-to-cart data-product-id="{{ $product['id'] }}">
+                        <button type="button" class="btn st-btn st-btn-outline w-100 px-1 text-nowrap" data-add-to-cart data-product-id="{{ $product['id'] }}" data-slug="{{ $product['slug'] }}">
                             Add to cart<span class="visually-hidden">: {{ $product['name'] }}</span>
                         </button>
                     </div>

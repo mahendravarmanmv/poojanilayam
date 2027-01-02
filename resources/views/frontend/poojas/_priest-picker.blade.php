@@ -23,13 +23,14 @@
                                 <h3 class="h6 fw-bold pd-ink mb-1">{{ $priest['name'] }}</h3>
                                 <div class="small pd-muted d-flex flex-wrap column-gap-3 row-gap-1">
                                     @if ($priest['reviews'])<span><i class="bi bi-star-fill pd-stars me-1" aria-hidden="true"></i>{{ number_format($priest['rating'], 1) }} ({{ $priest['reviews'] }} {{ Str::plural('review', $priest['reviews']) }})</span>@else<span><i class="bi bi-star me-1" aria-hidden="true"></i>No reviews yet</span>@endif
+                                    <span><i class="bi bi-clock me-1" aria-hidden="true"></i>Takes {{ $priest['time'] }}</span>
                                     @if ($priest['experience'])<span><i class="bi bi-award me-1" aria-hidden="true"></i>{{ $priest['experience'] }}+ years</span>@endif
                                     @if ($priest['location'])<span><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ $priest['location'] }}</span>@endif
                                     @if ($priest['languages'])<span><i class="bi bi-translate me-1" aria-hidden="true"></i>{{ $priest['languages'] }}</span>@endif
                                 </div>
                             </div>
                             <button type="button" class="btn pg-btn-maroon btn-sm rounded-pill px-3 flex-shrink-0" data-bs-dismiss="modal" aria-pressed="false" data-pd-pick="{{ $priest['service_id'] }}" data-name="{{ $priest['name'] }}"
-                                    data-about="{{ (count($priest['packages']) > 1 ? 'From ' : '') . $money($from) }}" aria-label="Select {{ $priest['name'] }}">Select</button>
+                                    data-about="{{ (count($priest['packages']) > 1 ? 'From ' : '') . $money($from) . ' · Takes ' . $priest['time'] }}" aria-label="Select {{ $priest['name'] }}">Select</button>
                         </div>
                         <ul class="list-unstyled small mb-0 mt-2 border-top pp-line pt-2 vstack gap-1">
                             @foreach ($priest['packages'] as $option)

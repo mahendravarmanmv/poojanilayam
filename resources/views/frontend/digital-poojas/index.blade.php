@@ -852,6 +852,7 @@
                                        mb-4"
                             >
 
+                                @if ($pooja['duration'])
                                 <span>
 
                                     <i
@@ -863,6 +864,7 @@
                                     {{ $pooja['duration'] }}
 
                                 </span>
+                                @endif
 
 
                                 <span>

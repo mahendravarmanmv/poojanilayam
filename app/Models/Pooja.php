@@ -23,7 +23,6 @@ class Pooja extends Model
         'slug',
         'short_description',
         'description',
-        'duration_minutes',
         'status',
         'is_featured',
         'is_active',
@@ -33,7 +32,6 @@ class Pooja extends Model
     protected function casts(): array
     {
         return [
-            'duration_minutes' => 'integer',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',

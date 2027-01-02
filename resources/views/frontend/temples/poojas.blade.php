@@ -142,10 +142,9 @@
                                     {{ $pooja['time'] }}
                                 </span>
 
-                                <span>
-                                    <i class="bi bi-hourglass-split me-2 text-pn-primary"></i>
-                                    {{ $pooja['duration'] }}
-                                </span>
+                                @if ($pooja['duration'])
+                                    <span><i class="bi bi-hourglass-split me-2 text-pn-primary"></i>{{ $pooja['duration'] }}</span>
+                                @endif
                             </div>
 
                             <div class="d-flex justify-content-between align-items-end mt-auto">

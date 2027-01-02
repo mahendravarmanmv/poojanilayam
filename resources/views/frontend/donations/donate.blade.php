@@ -272,6 +272,17 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Phones and tablets: amount and donate button stay in reach until the summary scrolls into view --}}
+            <div class="pd-bar fixed-bottom d-lg-none" data-pay-bar="#continueDonationButton">
+                <div class="container d-flex align-items-center justify-content-between gap-3 py-2">
+                    <div class="lh-sm">
+                        <div class="pd-bar-name">Your donation</div>
+                        <strong class="pd-bar-price" id="barAmount">₹{{ number_format((float) old('amount', $selectedAmount)) }}</strong>
+                    </div>
+                    <button type="submit" class="btn pg-btn-gold rounded-pill px-4" data-pay-bar-button>Donate securely</button>
+                </div>
+            </div>
         </form>
         @endif
     </div>
@@ -291,6 +302,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const pan = document.getElementById('donorPan');
     const presets = form.querySelectorAll('input[name="preset_amount"]');
     const summaryAmount = document.getElementById('summaryAmount');
+    const barAmount = document.getElementById('barAmount');
+    const barButton = form.querySelector('[data-pay-bar-button]');
     const summaryType = document.getElementById('summaryType');
     const summaryDonor = document.getElementById('summaryDonor');
     const button = document.getElementById('continueDonationButton');
@@ -302,6 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const value = Number(amountInput.value);
         presets.forEach((radio) => { radio.checked = Number(radio.value) === value; });
         summaryAmount.textContent = format(value);
+        barAmount.textContent = format(value);
     }
 
     presets.forEach((radio) => radio.addEventListener('change', function () {
@@ -361,6 +375,7 @@ document.addEventListener('DOMContentLoaded', function () {
         errorBox.classList.add('d-none');
         const original = button.innerHTML;
         button.disabled = true;
+        barButton.disabled = true;
         button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Starting secure payment...';
 
         try {
@@ -405,6 +420,7 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Donation payment error:', error);
             showErrors(Array.isArray(error) ? error : [error.message || 'Something went wrong. Please try again.']);
             button.disabled = false;
+            barButton.disabled = false;
             button.innerHTML = original;
         }
     });

@@ -259,18 +259,22 @@
     .pr-filter .row { --bs-gutter-x: .6rem; --bs-gutter-y: .75rem; }
     .pr-label { font-size: .68rem; letter-spacing: .04em; }
     .pr-control, .pr-search-btn { min-height: 44px; font-size: .9rem; }
-    .pr-control.form-select { padding-left: .85rem; padding-right: 2rem; background-position: right .7rem center; }
+
+    .pr-control { font-size: 1rem; } /* under 16px, iPhones zoom in when the box is tapped */
+    .pr-control.form-select { padding-left: .5rem; padding-right: 1.5rem; background-position: right .45rem center; }
     .pr-search-btn { padding: 0 .9rem; }
 
     .pr-media { margin: .45rem .45rem 0; border-radius: .7rem; }
     .pr-body { padding: .7rem .7rem .8rem; }
     .pr-name { font-size: .98rem; }
-    .pr-stars { font-size: .7rem; }
-    .pr-chip { padding: .2rem .45rem; font-size: .6rem; }
-    .pr-icon-btn { width: 28px; height: 28px; font-size: .75rem; }
+    .pr-speciality { font-size: .72rem; letter-spacing: .06em; }
+    .pr-stars { font-size: .75rem; }
+    .pr-stars a { padding-block: .6rem !important; }
+    .pr-chip { padding: .2rem .45rem; font-size: .7rem; }
+    .pr-icon-btn { width: 36px; height: 36px; font-size: .9rem; }
     .pr-tools { gap: .3rem !important; }
     .pr-actions { gap: .4rem !important; padding-top: .6rem; }
-    .pr-actions .btn { min-height: 34px; font-size: .8rem; }
+    .pr-actions .btn { min-height: 40px; font-size: .85rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

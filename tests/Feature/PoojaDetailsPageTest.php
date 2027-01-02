@@ -70,7 +70,7 @@ it('shows the redesigned page with packages, price, SEO and real facts only', fu
     $this->get(route('pooja.show', $pooja->slug))
         ->assertOk()
         ->assertSee('<meta property="og:title" content="Grand Homam – Book Online with Verified Priests | Pooja Go">', false)
-        ->assertSee('Short about Grand Homam. Duration 1 hr 30 mins.', false)
+        ->assertSee('Short about Grand Homam. From ₹800.', false)
         ->assertSee('rel="canonical" href="' . route('pooja.show', $pooja->slug) . '"', false)
         ->assertSee('"@type":"Product"', false)
         ->assertDontSee('breadcrumb', false)
@@ -81,7 +81,7 @@ it('shows the redesigned page with packages, price, SEO and real facts only', fu
         ->assertSee('Peace at home')
         ->assertSee('Sankalpam')
         ->assertSee('Ghee')
-        ->assertSee('1 hr 30 mins')
+        ->assertDontSee('1 hr 30 mins') // only priests know the time, and none offers it
         ->assertDontSee('Multiple locations')
         ->assertDontSee('As per selected service')
         ->assertDontSee('style="', false);

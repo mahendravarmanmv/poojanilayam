@@ -28,3 +28,6 @@ Thumbs.db
 
 # Screenshots taken while checking page designs (never deploy or commit)
 /*-screenshots/
+
+# Small copies of uploaded photos, made by the site itself (App\Support\SmallPhoto)
+/public/photos

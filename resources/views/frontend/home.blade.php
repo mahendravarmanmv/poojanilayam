@@ -8,6 +8,8 @@
 )
 
 @push('head')
+    {{-- Phones: fetch the banner photo early, it is the first thing a visitor sees --}}
+    <link rel="preload" as="image" href="/images/home/hero-phone.webp" media="(max-width: 575.98px)" fetchpriority="high">
     @php
         $homeStructured = [
             '@context' => 'https://schema.org',
@@ -212,7 +214,8 @@
                                     alt="{{ $pooja['name'] }}"
                                     class="object-fit-cover"
                                     loading="lazy"
-                                    onerror="this.onerror=null;this.src='{{ asset('images/home/ganapathi.webp') }}'"
+                                    {{ \App\Support\SmallPhoto::attributes($pooja['image'], '(max-width: 767.98px) 50vw, 400px') }}
+                                    onerror="this.onerror=null;this.removeAttribute('srcset');this.src='{{ asset('images/home/ganapathi.webp') }}'"
                                 >
                             </div>
 
@@ -226,7 +229,7 @@
 
                         <div class="card-body p-3 p-md-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-3 small text-secondary mb-1 mb-md-2">
-                                <span><i class="bi bi-clock me-1 pg-gold-icon"></i>{{ $pooja['duration'] }}</span>
+                                @if ($pooja['duration'])<span><i class="bi bi-clock me-1 pg-gold-icon"></i>{{ $pooja['duration'] }}</span>@endif
                                 @if ($pooja['reviews'] > 0)
                                     <span><i class="bi bi-star-fill me-1 text-warning"></i>{{ $pooja['rating'] }} ({{ $pooja['reviews'] }})</span>
                                 @else
@@ -381,6 +384,7 @@
                                                 class="object-fit-cover"
                                                 alt="{{ $priest['name'] }}"
                                                 loading="lazy"
+                                                {{ \App\Support\SmallPhoto::attributes($priest['image'], '(max-width: 767.98px) 50vw, 400px') }}
                                             >
                                         @else
                                             @include('frontend.priests._no-photo', ['name' => $priest['name']])
@@ -627,6 +631,7 @@
                                     class="object-fit-cover"
                                     alt="{{ $product['name'] }}"
                                     loading="lazy"
+                                    {{ \App\Support\SmallPhoto::attributes($product['image'], '(max-width: 767.98px) 50vw, 400px') }}
                                 >
                             @else
                                 <div class="d-flex align-items-center justify-content-center pg-priest-placeholder">

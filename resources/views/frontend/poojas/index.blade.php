@@ -239,7 +239,8 @@
                                 <div class="pj-media position-relative overflow-hidden">
                                     <a href="{{ $detailsUrl }}" class="ratio ratio-16x9 d-block" tabindex="-1" aria-hidden="true">
                                         <img src="{{ $pooja['image'] ?: asset('images/poojas/pooja_6_primary_1792339607.jpg') }}"
-                                             class="w-100 h-100 object-fit-cover" alt="" loading="lazy">
+                                             class="w-100 h-100 object-fit-cover" alt="" loading="{{ $loop->index < 2 ? 'eager' : 'lazy' }}"
+                                             {{ \App\Support\SmallPhoto::attributes($pooja['image'], '(max-width: 767.98px) 44vw, 420px') }}>
                                     </a>
                                     <div class="pj-media-shade position-absolute top-0 start-0 end-0 bottom-0 pe-none" aria-hidden="true"></div>
 
@@ -299,7 +300,7 @@
                                     </div>
 
                                     <div class="pj-meta d-flex flex-wrap align-items-center gap-2 mb-3">
-                                        <span class="d-inline-flex align-items-center"><i class="bi bi-clock"></i> {{ $pooja['duration'] }}</span>
+                                        @if ($pooja['duration'])<span class="d-inline-flex align-items-center"><i class="bi bi-clock"></i> {{ $pooja['duration'] }}</span>@endif
                                         <span class="d-inline-flex align-items-center"><i class="bi bi-patch-check"></i> Verified</span>
                                     </div>
 

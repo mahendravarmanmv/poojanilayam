@@ -1,6 +1,7 @@
 import './bootstrap';
 import './toast';
 import './store';
+import './pay-bar';
 import './auth';
 import './legal';
 import './account';

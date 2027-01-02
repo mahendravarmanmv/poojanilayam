@@ -39,19 +39,20 @@
             </div>
         </div>
 
-        <div class="row g-2">
+        <div class="row g-2 mb-2">
             <div class="col-12 col-sm-6">
-                <label for="email" class="form-label fw-semibold small mb-1 pg-auth-label">Email</label>
+                <label for="email" class="form-label fw-semibold small mb-1 pg-auth-label">Email <span class="text-danger">*</span></label>
                 <div class="input-group has-validation">
                     <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                     <input type="email" id="email" name="email" value="{{ old('email') }}"
                            class="form-control @error('email') is-invalid @enderror"
-                           placeholder="Your email" autocomplete="email" maxlength="191">
+                           placeholder="Your email" autocomplete="email" maxlength="191" required>
                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
+                <div class="form-text mt-1"><i class="bi bi-info-circle me-1"></i>We send your code to this email.</div>
             </div>
             <div class="col-12 col-sm-6">
-                <label for="mobile" class="form-label fw-semibold small mb-1 pg-auth-label">Mobile</label>
+                <label for="mobile" class="form-label fw-semibold small mb-1 pg-auth-label">Mobile <span class="text-secondary fw-normal">(optional)</span></label>
                 <div class="input-group has-validation">
                     <span class="input-group-text small fw-semibold">+91</span>
                     <input type="tel" id="mobile" name="mobile" value="{{ old('mobile') }}"
@@ -61,7 +62,6 @@
                 </div>
             </div>
         </div>
-        <div class="form-text mt-1 mb-2"><i class="bi bi-info-circle me-1"></i>Give at least one: email or mobile number.</div>
 
         <div class="row g-2 mb-3">
             <div class="col-12 col-sm-6">
@@ -95,7 +95,7 @@
         <button type="submit" class="btn pg-btn-maroon btn-lg w-100 rounded-pill" data-pg-busy-text="Creating account...">
             Create Account <i class="bi bi-arrow-right ms-1"></i>
         </button>
-        <p class="small text-secondary text-center mt-2 mb-0">We'll send a one-time code to verify your email or mobile.</p>
+        <p class="small text-secondary text-center mt-2 mb-0">We'll send a one-time code to verify your email.</p>
         <p class="small text-secondary text-center mt-1 mb-0">By creating an account you agree to our <a href="{{ route('terms') }}" class="pg-auth-link" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="{{ route('privacy') }}" class="pg-auth-link" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </form>
 @endsection
